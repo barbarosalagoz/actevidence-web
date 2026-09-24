@@ -42,7 +42,9 @@ export function articleSchema(input: {
     mainEntityOfPage: new URL(input.path, site.url).href,
     datePublished: input.published.toISOString().slice(0, 10),
     dateModified: input.modified.toISOString().slice(0, 10),
-    author: input.authors.map((name) => ({ '@type': 'Person', name })),
+    author: input.authors.map((name) =>
+      name === site.name ? { '@type': 'Organization', name, url: site.url } : { '@type': 'Person', name },
+    ),
     publisher: { '@type': 'Organization', name: site.name, url: site.url },
     inLanguage: 'en',
   };

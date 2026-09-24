@@ -1,0 +1,153 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ButtonLink from '@/components/ui/ButtonLink.astro';
+import Callout from '@/components/ui/Callout.astro';
+import { formatDate, isoDate } from '@/lib/dates';
+import { publishedResources, resourceSlug, type Resource } from '@/lib/resources';
+import { articleSchema } from '@/lib/structured-data';
+
+export async function getStaticPaths() {
+  const entries = await publishedResources('en');
+  return entries.map((entry) => ({ params: { slug: resourceSlug(entry) }, props: { entry } }));
+}
+
+interface Props {
+  entry: Resource;
+}
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const d = entry.data;
+---
+
+<BaseLayout
+  title={d.title}
+  description={d.description}
+  ogType="article"
+  structuredData={[
+    articleSchema({
+      title: d.title,
+      description: d.description,
+      path: Astro.url.pathname,
+      published: d.published,
+      modified: d.lastReviewed,
+      authors: d.authors,
+    }),
+  ]}
+>
+  <article class="container article" aria-labelledby="article-title">
+    <header class="article__header">
+      <p class="eyebrow"><a href="/resources/">Resources</a></p>
+      <h1 id="article-title">{d.title}</h1>
+      <p class="lede">{d.description}</p>
+      <dl class="article__dates mono">
+        <div>
+          <dt>Last reviewed</dt>
+          <dd><time datetime={isoDate(d.lastReviewed)}>{formatDate(d.lastReviewed)}</time></dd>
+        </div>
+        <div>
+          <dt>Published</dt>
+          <dd><time datetime={isoDate(d.published)}>{formatDate(d.published)}</time></dd>
+        </div>
+        <div>
+          <dt>By</dt>
+          <dd>{d.authors.join(', ')}</dd>
+        </div>
+      </dl>
+    </header>
+
+    <div class="prose">
+      <Content />
+    </div>
+
+    {
+      d.sources.length > 0 && (
+        <section class="article__sources" aria-labelledby="sources-title">
+          <h2 id="sources-title">Official sources</h2>
+          <ol>
+            {d.sources.map((s) => (
+              <li>
+                <a href={s.url} rel="noopener" hreflang="en">
+                  {s.title}
+                </a>
+                <span class="mono article__source-meta">
+                  {s.publisher}
+                  {s.updated && <> · page updated {formatDate(s.updated)}</>} · accessed {formatDate(s.accessed)}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )
+    }
+
+    <Callout title="Not legal advice" tone="limits" headingLevel={2}>
+      <p>
+        This article is educational. It explains the text of Article 50 and official European Commission material as of
+        the review date above. It does not assess any specific system and is not legal advice.
+      </p>
+    </Callout>
+
+    <div class="article__cta">
+      <ButtonLink href="/contact/?topic=review">Request an Article 50 review</ButtonLink>
+      <ButtonLink href="/team-training/" variant="secondary">Team training</ButtonLink>
+    </div>
+  </article>
+</BaseLayout>
+
+<style>
+  .article {
+    padding-block: clamp(3rem, 7vw, 5rem) var(--section-space);
+  }
+  .article__header {
+    max-width: 46rem;
+    padding-bottom: 2rem;
+    margin-bottom: 2.5rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .article__header h1 {
+    font-size: var(--step-4);
+  }
+  .article__dates {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 2.5rem;
+    margin: 1.5rem 0 0;
+    font-size: 0.8rem;
+  }
+  .article__dates dt {
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .article__dates dd {
+    margin: 0.2rem 0 0;
+  }
+  .article__sources {
+    max-width: 42rem;
+    margin-block: 3rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--line);
+  }
+  .article__sources h2 {
+    font-size: var(--step-1);
+  }
+  .article__sources ol {
+    padding-left: 1.25rem;
+  }
+  .article__sources li {
+    margin-bottom: 1rem;
+  }
+  .article__source-meta {
+    display: block;
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  .article__cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 2.5rem;
+  }
+</style>
