@@ -1,0 +1,149 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHero from '@/components/layout/PageHero.astro';
+import Placeholder from '@/components/ui/Placeholder.astro';
+import Section from '@/components/ui/Section.astro';
+import { site } from '@/config/site';
+import { useCopy } from '@/i18n';
+import { organizationSchema } from '@/lib/structured-data';
+
+const { about: c } = useCopy('en');
+const a = site.legalEntity.address;
+---
+
+<BaseLayout title={c.meta.title} description={c.meta.description} structuredData={[organizationSchema()]}>
+  <PageHero eyebrow={c.hero.eyebrow} title={c.hero.title} lede={c.hero.lede} />
+
+  <Section labelledby="independence-title">
+    <div class="two-col">
+      <div>
+        <h2 id="independence-title">{c.independence.title}</h2>
+        {c.independence.paragraphs.map((p) => <p>{p}</p>)}
+      </div>
+      <div>
+        <h2 id="principles-title">{c.principles.title}</h2>
+        <dl class="principles">
+          {
+            c.principles.items.map((p) => (
+              <div>
+                <dt>{p.title}</dt>
+                <dd class="muted">{p.text}</dd>
+              </div>
+            ))
+          }
+        </dl>
+      </div>
+    </div>
+  </Section>
+
+  <Section tone="white" labelledby="founder-title">
+    <div class="founder">
+      <div class="founder__photo">
+        <Placeholder label={c.founder.photoPlaceholder} block>
+          Founder photo to be supplied. Use a real, recent photo with the founder's consent.
+        </Placeholder>
+      </div>
+      <div>
+        <p class="eyebrow">{c.founder.eyebrow}</p>
+        <h2 id="founder-title">{c.founder.name}</h2>
+        <p class="founder__role">{c.founder.role}</p>
+        {c.founder.paragraphs.map((p) => <p>{p}</p>)}
+        <dl class="founder__facts">
+          <div>
+            <dt>{c.founder.languagesLabel}</dt>
+            <dd>{site.founder.languages.join(', ')}</dd>
+          </div>
+          <div>
+            <dt>Open source</dt>
+            <dd><a href={site.founder.barkeepUrl} rel="noopener">{c.founder.barkeepLabel}</a></dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+  </Section>
+
+  <Section labelledby="entity-title" tight>
+    <h2 id="entity-title" class="entity-title">{c.entity.title}</h2>
+    <p>
+      {site.legalEntity.relationship}<br />
+      {a.street}, {a.locality}, {a.region}, {a.country}
+    </p>
+    <p>Contact: <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a></p>
+  </Section>
+</BaseLayout>
+
+<style>
+  .two-col {
+    display: grid;
+    gap: 3rem;
+  }
+  .two-col h2 {
+    font-size: var(--step-2);
+  }
+  @media (min-width: 64rem) {
+    .two-col {
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 5rem;
+    }
+  }
+  .principles div {
+    padding-block: 0.9rem;
+    border-top: 1px solid var(--line);
+  }
+  .principles dt {
+    font-weight: 600;
+  }
+  .principles dd {
+    margin: 0.2rem 0 0;
+  }
+  .founder {
+    display: grid;
+    gap: 2.5rem;
+    align-items: start;
+  }
+  @media (min-width: 48rem) {
+    .founder {
+      grid-template-columns: 16rem 1fr;
+      gap: 4rem;
+    }
+  }
+  .founder__photo {
+    aspect-ratio: 4 / 5;
+    display: grid;
+  }
+  .founder__photo :global(.placeholder) {
+    justify-content: center;
+  }
+  .founder__role {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: 0.85rem;
+    color: var(--accent);
+    margin-top: -0.5rem;
+  }
+  .founder > div:last-child {
+    max-width: 42rem;
+  }
+  .founder__facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 3rem;
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--line);
+  }
+  .founder__facts dt {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .founder__facts dd {
+    margin: 0.25rem 0 0;
+  }
+  .entity-title {
+    font-size: var(--step-1);
+  }
+</style>
