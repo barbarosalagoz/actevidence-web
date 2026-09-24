@@ -15,7 +15,12 @@ const LATIN_EXT =
 /** @param {string} file @param {number} weight */
 const variants = (file, weight) => [
   { src: [`./src/assets/fonts/${file}-latin-${weight}-normal.woff2`], weight, style: 'normal', unicodeRange: [LATIN] },
-  { src: [`./src/assets/fonts/${file}-latin-ext-${weight}-normal.woff2`], weight, style: 'normal', unicodeRange: [LATIN_EXT] },
+  {
+    src: [`./src/assets/fonts/${file}-latin-ext-${weight}-normal.woff2`],
+    weight,
+    style: 'normal',
+    unicodeRange: [LATIN_EXT],
+  },
 ];
 
 export default defineConfig({

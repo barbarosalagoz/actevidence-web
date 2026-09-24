@@ -11,9 +11,9 @@ const { contact: c } = useCopy('en');
 const f = c.form.fields;
 
 // Cloudflare Turnstile is the only third-party resource on the site, and only on this page.
-Astro.csp.insertScriptResource("'self'");
-Astro.csp.insertScriptResource('https://challenges.cloudflare.com');
-Astro.csp.insertDirective('frame-src https://challenges.cloudflare.com');
+Astro.csp?.insertScriptResource("'self'");
+Astro.csp?.insertScriptResource('https://challenges.cloudflare.com');
+Astro.csp?.insertDirective('frame-src https://challenges.cloudflare.com');
 ---
 
 <BaseLayout title={c.meta.title} description={c.meta.description}>
@@ -38,16 +38,16 @@ Astro.csp.insertDirective('frame-src https://challenges.cloudflare.com');
 
       <form id="review-form" action="/api/review-request/" method="post" novalidate>
         <fieldset class="topic" data-field="topic">
-          <legend>{c.form.topic.label} <span class="field__req">(required)</span></legend>
+          <legend>
+            {c.form.topic.label} <span class="field__req">(required)</span>
+          </legend>
           <div class="topic__options">
-            {
-              c.form.topic.options.map((o, i) => (
-                <label class="topic__option">
-                  <input type="radio" name="topic" value={o.value} checked={i === 0} aria-describedby="f-topic-error" />
-                  <span>{o.label}</span>
-                </label>
-              ))
-            }
+            {c.form.topic.options.map((o, i) => (
+              <label class="topic__option">
+                <input type="radio" name="topic" value={o.value} checked={i === 0} aria-describedby="f-topic-error" />
+                <span>{o.label}</span>
+              </label>
+            ))}
           </div>
           <p id="f-topic-error" class="field__error" data-error></p>
         </fieldset>
@@ -127,24 +127,34 @@ Astro.csp.insertDirective('frame-src https://challenges.cloudflare.com');
         <div class="field consent" data-field="consent">
           <label class="consent__label">
             <input type="checkbox" name="consent" id="f-consent" required aria-describedby="f-consent-error" />
-            <span>{f.consent.label} <a href="/privacy/">Privacy notice</a>.</span>
+            <span>
+              {f.consent.label} <a href="/privacy/">privacy notice</a>.
+            </span>
           </label>
           <p id="f-consent-error" class="field__error" data-error></p>
         </div>
 
         <div id="turnstile-slot" class="turnstile-slot"></div>
 
-        <button type="submit" class="btn btn--primary submit">{c.form.submit}</button>
+        <button type="submit" class="btn btn--primary submit">
+          {c.form.submit}
+        </button>
       </form>
     </div>
 
     <aside class="contact__aside" aria-labelledby="next-title">
       <h2 id="next-title">{c.aside.title}</h2>
       <ol>
-        {c.aside.items.map((i) => <li>{i}</li>)}
+        {c.aside.items.map((i) => (
+          <li>{i}</li>
+        ))}
       </ol>
-      <p>{c.aside.privacy} <a href="/privacy/">{c.aside.privacyLink}</a>.</p>
-      <p>Prefer email? <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a></p>
+      <p>
+        {c.aside.privacy} <a href="/privacy/">{c.aside.privacyLink}</a>.
+      </p>
+      <p>
+        Prefer email? <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>
+      </p>
     </aside>
   </div>
 </BaseLayout>

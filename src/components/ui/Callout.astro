@@ -10,7 +10,9 @@ const H = `h${headingLevel}` as 'h2' | 'h3';
 
 <aside class:list={['callout', `callout--${tone}`]} aria-label={title}>
   {title && <H class="callout__title">{title}</H>}
-  <div class="callout__body"><slot /></div>
+  <div class="callout__body">
+    <slot />
+  </div>
 </aside>
 
 <style>

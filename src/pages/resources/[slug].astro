@@ -37,17 +37,23 @@ const d = entry.data;
 >
   <article class="container article" aria-labelledby="article-title">
     <header class="article__header">
-      <p class="eyebrow"><a href="/resources/">Resources</a></p>
+      <p class="eyebrow">
+        <a href="/resources/">Resources</a>
+      </p>
       <h1 id="article-title">{d.title}</h1>
       <p class="lede">{d.description}</p>
       <dl class="article__dates mono">
         <div>
           <dt>Last reviewed</dt>
-          <dd><time datetime={isoDate(d.lastReviewed)}>{formatDate(d.lastReviewed)}</time></dd>
+          <dd>
+            <time datetime={isoDate(d.lastReviewed)}>{formatDate(d.lastReviewed)}</time>
+          </dd>
         </div>
         <div>
           <dt>Published</dt>
-          <dd><time datetime={isoDate(d.published)}>{formatDate(d.published)}</time></dd>
+          <dd>
+            <time datetime={isoDate(d.published)}>{formatDate(d.published)}</time>
+          </dd>
         </div>
         <div>
           <dt>By</dt>
@@ -60,26 +66,24 @@ const d = entry.data;
       <Content />
     </div>
 
-    {
-      d.sources.length > 0 && (
-        <section class="article__sources" aria-labelledby="sources-title">
-          <h2 id="sources-title">Official sources</h2>
-          <ol>
-            {d.sources.map((s) => (
-              <li>
-                <a href={s.url} rel="noopener" hreflang="en">
-                  {s.title}
-                </a>
-                <span class="mono article__source-meta">
-                  {s.publisher}
-                  {s.updated && <> · page updated {formatDate(s.updated)}</>} · accessed {formatDate(s.accessed)}
-                </span>
-              </li>
-            ))}
-          </ol>
-        </section>
-      )
-    }
+    {d.sources.length > 0 && (
+      <section class="article__sources" aria-labelledby="sources-title">
+        <h2 id="sources-title">Official sources</h2>
+        <ol>
+          {d.sources.map((s) => (
+            <li>
+              <a href={s.url} rel="noopener" hreflang="en">
+                {s.title}
+              </a>
+              <span class="mono article__source-meta">
+                {s.publisher}
+                {s.updated && <> · page updated {formatDate(s.updated)}</>} · accessed {formatDate(s.accessed)}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </section>
+    )}
 
     <Callout title="Not legal advice" tone="limits" headingLevel={2}>
       <p>
@@ -90,7 +94,9 @@ const d = entry.data;
 
     <div class="article__cta">
       <ButtonLink href="/contact/?topic=review">Request an Article 50 review</ButtonLink>
-      <ButtonLink href="/team-training/" variant="secondary">Team training</ButtonLink>
+      <ButtonLink href="/team-training/" variant="secondary">
+        Team training
+      </ButtonLink>
     </div>
   </article>
 </BaseLayout>

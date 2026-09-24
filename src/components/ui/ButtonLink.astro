@@ -9,7 +9,9 @@ type Props = HTMLAttributes<'a'> & {
 const { href, variant = 'primary', onDark = false, class: className, ...rest } = Astro.props;
 ---
 
-<a href={href} class:list={['btn', `btn--${variant}`, { 'btn--on-dark': onDark }, className]} {...rest}><slot /></a>
+<a href={href} class:list={['btn', `btn--${variant}`, { 'btn--on-dark': onDark }, className]} {...rest}>
+  <slot />
+</a>
 
 <style is:global>
   .btn {

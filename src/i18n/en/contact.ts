@@ -36,8 +36,7 @@ export const contact = {
         hint: 'A few sentences are enough.',
       },
       consent: {
-        label:
-          'I agree that ActEvidence may use the details in this form to reply to my request, as described in the privacy notice.',
+        label: 'I agree that ActEvidence may use the details in this form to reply to my request, as described in the',
       },
     },
     required: 'required',

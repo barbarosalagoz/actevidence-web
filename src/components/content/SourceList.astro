@@ -12,21 +12,21 @@ const sources = ids ? officialSources.filter((s) => ids.includes(s.id)) : offici
 ---
 
 <div class="sources">
-  <h2 id={headingId} class="sources__title">{title}</h2>
+  <h2 id={headingId} class="sources__title">
+    {title}
+  </h2>
   <ul class="plain-list">
-    {
-      sources.map((s) => (
-        <li class="sources__item">
-          <a href={s.url} rel="noopener" hreflang="en">
-            {s.title}
-          </a>
-          <span class="sources__meta mono">
-            {s.publisher}
-            {'updated' in s && <> · page updated {formatDate(s.updated)}</>} · accessed {formatDate(s.accessed)}
-          </span>
-        </li>
-      ))
-    }
+    {sources.map((s) => (
+      <li class="sources__item">
+        <a href={s.url} rel="noopener" hreflang="en">
+          {s.title}
+        </a>
+        <span class="sources__meta mono">
+          {s.publisher}
+          {'updated' in s && <> · page updated {formatDate(s.updated)}</>} · accessed {formatDate(s.accessed)}
+        </span>
+      </li>
+    ))}
   </ul>
 </div>
 

@@ -13,14 +13,16 @@ const a = site.legalEntity.address;
 >
   <h2>Who is responsible</h2>
   <p>
-    {site.legalEntity.relationship} The controller of personal data processed through this website is {
-      site.legalEntity.name
-    }, {a.street}, {a.locality}, {a.region}, {a.country}. Contact: <a href={`mailto:${site.contactEmail}`}
-      >{site.contactEmail}</a
-    >.
+    {site.legalEntity.relationship} The controller of personal data processed through this website is{' '}
+    {site.legalEntity.name}, {a.street}, {a.locality}, {a.region}, {a.country}. Contact:{' '}
+    <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>.
   </p>
-  <p><Placeholder label="Company registration details (trade registry, tax number) if required" /></p>
-  <p><Placeholder label="EU representative under GDPR Article 27, if required" /></p>
+  <p>
+    <Placeholder label="Company registration details (trade registry, tax number) if required" />
+  </p>
+  <p>
+    <Placeholder label="EU representative under GDPR Article 27, if required" />
+  </p>
 
   <h2>What we collect and why</h2>
   <h3>Review and workshop requests</h3>
@@ -33,8 +35,12 @@ const a = site.legalEntity.address;
     The form is delivered to our inbox by email. The website does not store submissions in a database, and does not
     store them in your browser.
   </p>
-  <p><Placeholder label="Legal basis for processing request data (e.g. steps prior to a contract / legitimate interest)" /></p>
-  <p><Placeholder label="Retention period for request emails" /></p>
+  <p>
+    <Placeholder label="Legal basis for processing request data (e.g. steps prior to a contract / legitimate interest)" />
+  </p>
+  <p>
+    <Placeholder label="Retention period for request emails" />
+  </p>
 
   <h3>Spam protection</h3>
   <p>
@@ -42,14 +48,18 @@ const a = site.legalEntity.address;
     Turnstile runs only on the contact page and processes technical signals from your browser. We also apply rate limits
     based on your IP address, which is used transiently and not stored by us.
   </p>
-  <p><Placeholder label="Confirm Cloudflare Turnstile data processing description and link Cloudflare's privacy policy" /></p>
+  <p>
+    <Placeholder label="Confirm Cloudflare Turnstile data processing description and link Cloudflare's privacy policy" />
+  </p>
 
   <h3>Hosting and server logs</h3>
   <p>
     The website is hosted on Cloudflare. As with any website, Cloudflare processes technical data such as IP addresses
     to deliver pages and protect the service.
   </p>
-  <p><Placeholder label="Hosting provider processing terms, log retention and international transfer basis" /></p>
+  <p>
+    <Placeholder label="Hosting provider processing terms, log retention and international transfer basis" />
+  </p>
 
   <h3>Analytics</h3>
   <p>This website does not use analytics or advertising tools.</p>
@@ -59,16 +69,19 @@ const a = site.legalEntity.address;
     Cloudflare (hosting, spam protection and email routing) and our email provider, acting on our behalf. We do not sell
     your data or share it for marketing.
   </p>
-  <p><Placeholder label="Name the inbox/email provider that receives forwarded requests" /></p>
+  <p>
+    <Placeholder label="Name the inbox/email provider that receives forwarded requests" />
+  </p>
 
   <h2>Your rights</h2>
   <p>
     Depending on the law that applies to you, you may have rights to access, correct, delete or restrict the use of your
-    personal data, to object, and to complain to a data protection authority. To exercise them, write to <a
-      href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a
-    >.
+    personal data, to object, and to complain to a data protection authority. To exercise them, write to{' '}
+    <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>.
   </p>
-  <p><Placeholder label="Applicable laws (GDPR / KVKK) and competent supervisory authorities" /></p>
+  <p>
+    <Placeholder label="Applicable laws (GDPR / KVKK) and competent supervisory authorities" />
+  </p>
 
   <h2>Changes</h2>
   <p>We will update this notice when our processing changes and show the date of the latest version on this page.</p>

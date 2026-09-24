@@ -20,15 +20,13 @@ const rows: { id: string; text: string; status: Status }[] = [
   <p class="report-card__title">Help-centre chat assistant</p>
   <p class="report-card__meta mono">Example Retail (fictional) · Web + iOS · Deployer, possibly provider</p>
   <ul class="report-card__rows plain-list">
-    {
-      rows.map((r) => (
-        <li>
-          <span class="mono report-card__rid">{r.id}</span>
-          <span class="report-card__text">{r.text}</span>
-          <StatusPill status={r.status} />
-        </li>
-      ))
-    }
+    {rows.map((r) => (
+      <li>
+        <span class="mono report-card__rid">{r.id}</span>
+        <span class="report-card__text">{r.text}</span>
+        <StatusPill status={r.status} />
+      </li>
+    ))}
   </ul>
   <figcaption id="report-card-caption" class="report-card__caption">
     Illustrative example with fictional data. <a href="/sample-report/">See the full sample report</a>.

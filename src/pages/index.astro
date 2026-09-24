@@ -22,7 +22,9 @@ const { home: c } = useCopy('en');
         <p class="lede">{c.hero.lede}</p>
         <div class="btn-row">
           <ButtonLink href="/contact/?topic=review">{c.hero.primaryCta}</ButtonLink>
-          <ButtonLink href="/contact/?topic=workshop" variant="secondary">{c.hero.secondaryCta}</ButtonLink>
+          <ButtonLink href="/contact/?topic=workshop" variant="secondary">
+            {c.hero.secondaryCta}
+          </ButtonLink>
         </div>
         <p class="hero__note">{c.hero.note}</p>
       </div>
@@ -35,22 +37,27 @@ const { home: c } = useCopy('en');
   <Section tone="white" labelledby="audiences-title">
     <SectionHeading id="audiences-title" eyebrow={c.audiences.eyebrow} title={c.audiences.title} />
     <ul class="grid grid-3 plain-list audiences">
-      {
-        c.audiences.items.map((a) => (
-          <li>
-            <h3>{a.title}</h3>
-            <p class="muted">{a.text}</p>
-          </li>
-        ))
-      }
+      {c.audiences.items.map((a) => (
+        <li>
+          <h3>{a.title}</h3>
+          <p class="muted">{a.text}</p>
+        </li>
+      ))}
     </ul>
   </Section>
 
   <Section labelledby="reviewed-title">
     <div class="split">
-      <SectionHeading id="reviewed-title" eyebrow={c.reviewed.eyebrow} title={c.reviewed.title} intro={c.reviewed.intro} />
+      <SectionHeading
+        id="reviewed-title"
+        eyebrow={c.reviewed.eyebrow}
+        title={c.reviewed.title}
+        intro={c.reviewed.intro}
+      />
       <ul class="check-list reviewed-list">
-        {c.reviewed.items.map((item) => <li>{item}</li>)}
+        {c.reviewed.items.map((item) => (
+          <li>{item}</li>
+        ))}
       </ul>
     </div>
   </Section>
@@ -58,31 +65,29 @@ const { home: c } = useCopy('en');
   <Section tone="ink" labelledby="steps-title">
     <SectionHeading id="steps-title" eyebrow={c.steps.eyebrow} title={c.steps.title} />
     <ol class="steps plain-list grid grid-4">
-      {
-        c.steps.items.map((s, i) => (
-          <li class="step">
-            <span class="step__n mono">0{i + 1}</span>
-            <h3>{s.name}</h3>
-            <p>{s.text}</p>
-          </li>
-        ))
-      }
+      {c.steps.items.map((s, i) => (
+        <li class="step">
+          <span class="step__n mono">0{i + 1}</span>
+          <h3>{s.name}</h3>
+          <p>{s.text}</p>
+        </li>
+      ))}
     </ol>
   </Section>
 
   <Section labelledby="receive-title">
     <SectionHeading id="receive-title" eyebrow={c.receive.eyebrow} title={c.receive.title} intro={c.receive.intro} />
     <ul class="grid grid-3 plain-list">
-      {
-        deliverables.map((d) => (
-          <Card as="li">
-            <h3>{d.title}</h3>
-            <p class="muted">{d.text}</p>
-          </Card>
-        ))
-      }
+      {deliverables.map((d) => (
+        <Card as="li">
+          <h3>{d.title}</h3>
+          <p class="muted">{d.text}</p>
+        </Card>
+      ))}
     </ul>
-    <p class="after-grid"><a href="/sample-report/">{c.receive.cta} →</a></p>
+    <p class="after-grid">
+      <a href="/sample-report/">{c.receive.cta} →</a>
+    </p>
   </Section>
 
   <Section tone="white" labelledby="applicability-title">
@@ -93,24 +98,25 @@ const { home: c } = useCopy('en');
       intro={c.applicability.text}
     />
     <ul class="grid grid-3 plain-list factors">
-      {
-        c.applicability.factors.map((f, i) => (
-          <li>
-            <span class="mono factors__n">{String.fromCharCode(65 + i)}</span>
-            <h3>{f.title}</h3>
-            <p class="muted">{f.text}</p>
-          </li>
-        ))
-      }
+      {c.applicability.factors.map((f, i) => (
+        <li>
+          <span class="mono factors__n">{String.fromCharCode(65 + i)}</span>
+          <h3>{f.title}</h3>
+          <p class="muted">{f.text}</p>
+        </li>
+      ))}
     </ul>
     <div class="timing">
       <p>{c.applicability.timing}</p>
       <p class="timing__source mono">
-        Source: <a href="https://digital-strategy.ec.europa.eu/en/faqs/transparency-obligations-under-article-50-ai-act"
-          >{c.applicability.timingSource}</a
-        >
+        Source:{' '}
+        <a href="https://digital-strategy.ec.europa.eu/en/faqs/transparency-obligations-under-article-50-ai-act">
+          {c.applicability.timingSource}
+        </a>
       </p>
-      <p><a href="/resources/article-50-in-practice/">{c.applicability.link} →</a></p>
+      <p>
+        <a href="/resources/article-50-in-practice/">{c.applicability.link} →</a>
+      </p>
     </div>
   </Section>
 
@@ -121,7 +127,9 @@ const { home: c } = useCopy('en');
         <h2 id="training-title">{c.training.title}</h2>
         <p class="lede">{c.training.text}</p>
       </div>
-      <ButtonLink href="/team-training/" variant="secondary">{c.training.cta}</ButtonLink>
+      <ButtonLink href="/team-training/" variant="secondary">
+        {c.training.cta}
+      </ButtonLink>
     </div>
   </Section>
 
@@ -130,10 +138,16 @@ const { home: c } = useCopy('en');
       <h2 id="final-title">{c.final.title}</h2>
       <p class="lede">{c.final.text}</p>
       <div class="btn-row">
-        <ButtonLink href="/contact/?topic=review" onDark>{c.final.primaryCta}</ButtonLink>
-        <ButtonLink href="/contact/?topic=workshop" variant="secondary" onDark>{c.final.secondaryCta}</ButtonLink>
+        <ButtonLink href="/contact/?topic=review" onDark>
+          {c.final.primaryCta}
+        </ButtonLink>
+        <ButtonLink href="/contact/?topic=workshop" variant="secondary" onDark>
+          {c.final.secondaryCta}
+        </ButtonLink>
       </div>
-      <p class="final__mail">Or email <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a></p>
+      <p class="final__mail">
+        Or email <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>
+      </p>
     </div>
   </Section>
 </BaseLayout>

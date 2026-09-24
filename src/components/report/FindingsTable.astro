@@ -9,39 +9,37 @@ const { findings } = Astro.props;
 ---
 
 <ol class="findings plain-list">
-  {
-    findings.map((f) => (
-      <li class="finding" id={f.id.toLowerCase()}>
-        <div class="finding__head">
-          <span class="mono finding__id">{f.id}</span>
-          <StatusPill status={f.status} />
+  {findings.map((f) => (
+    <li class="finding" id={f.id.toLowerCase()}>
+      <div class="finding__head">
+        <span class="mono finding__id">{f.id}</span>
+        <StatusPill status={f.status} />
+      </div>
+      <h4 class="finding__q">{f.question}</h4>
+      <p class="finding__obs">{f.observation}</p>
+      <dl class="finding__meta">
+        <div>
+          <dt>Basis</dt>
+          <dd>{f.basis}</dd>
         </div>
-        <h4 class="finding__q">{f.question}</h4>
-        <p class="finding__obs">{f.observation}</p>
-        <dl class="finding__meta">
-          <div>
-            <dt>Basis</dt>
-            <dd>{f.basis}</dd>
-          </div>
-          <div>
-            <dt>Evidence</dt>
-            <dd>
-              {f.evidence.map((e, i) => (
-                <>
-                  {i > 0 && ', '}
-                  <a href={`#${e.toLowerCase()}`}>{e}</a>
-                </>
-              ))}
-            </dd>
-          </div>
-          <div>
-            <dt>Priority</dt>
-            <dd>{f.priority === '—' ? 'None' : f.priority}</dd>
-          </div>
-        </dl>
-      </li>
-    ))
-  }
+        <div>
+          <dt>Evidence</dt>
+          <dd>
+            {f.evidence.map((e, i) => (
+              <>
+                {i > 0 && ', '}
+                <a href={`#${e.toLowerCase()}`}>{e}</a>
+              </>
+            ))}
+          </dd>
+        </div>
+        <div>
+          <dt>Priority</dt>
+          <dd>{f.priority === '—' ? 'None' : f.priority}</dd>
+        </div>
+      </dl>
+    </li>
+  ))}
 </ol>
 
 <style>

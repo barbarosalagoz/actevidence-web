@@ -32,7 +32,8 @@ export interface Action {
 const findings: Finding[] = [
   {
     id: 'AE-F-01',
-    question: 'Are people informed that they are interacting with an AI system, at the latest at the first interaction?',
+    question:
+      'Are people informed that they are interacting with an AI system, at the latest at the first interaction?',
     basis: 'Article 50(1), 50(5)',
     observation:
       'On web, the assistant opens with “Hi, I’m Robin from Example Retail. How can I help?” The first message does not say that Robin is an AI system.',
@@ -71,7 +72,8 @@ const findings: Finding[] = [
   },
   {
     id: 'AE-F-05',
-    question: 'Who is the provider of the chat system, and what machine-readable marking of generated text is in place?',
+    question:
+      'Who is the provider of the chat system, and what machine-readable marking of generated text is in place?',
     basis: 'Article 50(2)',
     observation:
       'Example Retail built the assistant on a third-party model and offers it under its own name. It may be the provider of the chat system for Article 50 purposes. The vendor documentation reviewed does not describe marking of text outputs.',

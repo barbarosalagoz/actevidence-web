@@ -20,37 +20,48 @@ const a = site.legalEntity.address;
     <nav aria-label="Footer">
       <h2 class="site-footer__heading">Services</h2>
       <ul class="plain-list">
-        {
-          nav.map((item) => (
-            <li>
-              <a href={item.href}>{item.label}</a>
-            </li>
-          ))
-        }
-        <li><a href="/contact/">Contact</a></li>
+        {nav.map((item) => (
+          <li>
+            <a href={item.href}>{item.label}</a>
+          </li>
+        ))}
+        <li>
+          <a href="/contact/">Contact</a>
+        </li>
       </ul>
     </nav>
 
     <div>
       <h2 class="site-footer__heading">Legal</h2>
       <ul class="plain-list">
-        <li><a href="/privacy/">Privacy notice</a></li>
-        <li><a href="/cookies/">Cookies</a></li>
-        <li><a href="/terms/">Terms</a></li>
+        <li>
+          <a href="/privacy/">Privacy notice</a>
+        </li>
+        <li>
+          <a href="/cookies/">Cookies</a>
+        </li>
+        <li>
+          <a href="/terms/">Terms</a>
+        </li>
       </ul>
     </div>
 
     <div>
       <h2 class="site-footer__heading">Contact</h2>
-      <p><a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a></p>
+      <p>
+        <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>
+      </p>
       <address>
-        {site.legalEntity.relationship}<br />
+        {site.legalEntity.relationship}
+        <br />
         {a.street}, {a.locality}, {a.region}, {a.country}
       </address>
     </div>
   </div>
   <div class="container site-footer__base">
-    <p>© {year} {site.legalEntity.name}. ActEvidence is not affiliated with the European Commission.</p>
+    <p>
+      © {year} {site.legalEntity.name} ActEvidence is not affiliated with the European Commission.
+    </p>
   </div>
 </footer>
 

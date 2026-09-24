@@ -15,36 +15,42 @@ const isCurrent = (href: string) => path === href || (href !== '/' && path.start
 
     <nav class="site-nav site-nav--wide" aria-label="Main">
       <ul>
-        {
-          nav.map((item) => (
+        {nav.map((item) => (
+          <li>
+            <a href={item.href} aria-current={isCurrent(item.href) ? 'page' : undefined}>
+              {item.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+      <ButtonLink href="/contact/" class="site-nav__cta">
+        Request a review
+      </ButtonLink>
+    </nav>
+
+    <details class="site-nav site-nav--compact">
+      <summary aria-label="Menu">
+        <span class="site-nav__burger" aria-hidden="true">
+          <span></span>
+          <span></span>
+          <span></span>
+        </span>
+        <span class="site-nav__summary-text">Menu</span>
+      </summary>
+      <nav aria-label="Main (mobile)">
+        <ul>
+          {nav.map((item) => (
             <li>
               <a href={item.href} aria-current={isCurrent(item.href) ? 'page' : undefined}>
                 {item.label}
               </a>
             </li>
-          ))
-        }
-      </ul>
-      <ButtonLink href="/contact/" class="site-nav__cta">Request a review</ButtonLink>
-    </nav>
-
-    <details class="site-nav site-nav--compact">
-      <summary aria-label="Menu">
-        <span class="site-nav__burger" aria-hidden="true"><span></span><span></span><span></span></span>
-        <span class="site-nav__summary-text">Menu</span>
-      </summary>
-      <nav aria-label="Main (mobile)">
-        <ul>
-          {
-            nav.map((item) => (
-              <li>
-                <a href={item.href} aria-current={isCurrent(item.href) ? 'page' : undefined}>
-                  {item.label}
-                </a>
-              </li>
-            ))
-          }
-          <li><a href="/contact/" aria-current={isCurrent('/contact/') ? 'page' : undefined}>Contact</a></li>
+          ))}
+          <li>
+            <a href="/contact/" aria-current={isCurrent('/contact/') ? 'page' : undefined}>
+              Contact
+            </a>
+          </li>
         </ul>
         <ButtonLink href="/contact/">Request a review</ButtonLink>
       </nav>

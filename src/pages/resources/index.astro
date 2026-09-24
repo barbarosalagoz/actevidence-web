@@ -20,19 +20,19 @@ const articles = await publishedResources('en');
   />
 
   <Section labelledby="articles-title">
-    <h2 id="articles-title" class="sr-only">Articles</h2>
+    <h2 id="articles-title" class="sr-only">
+      Articles
+    </h2>
     <ul class="articles plain-list">
-      {
-        articles.map((a) => (
-          <li class="article-card">
-            <p class="mono article-card__meta">Last reviewed {formatDate(a.data.lastReviewed)}</p>
-            <h3>
-              <a href={`/resources/${resourceSlug(a)}/`}>{a.data.title}</a>
-            </h3>
-            <p class="muted">{a.data.description}</p>
-          </li>
-        ))
-      }
+      {articles.map((a) => (
+        <li class="article-card">
+          <p class="mono article-card__meta">Last reviewed {formatDate(a.data.lastReviewed)}</p>
+          <h3>
+            <a href={`/resources/${resourceSlug(a)}/`}>{a.data.title}</a>
+          </h3>
+          <p class="muted">{a.data.description}</p>
+        </li>
+      ))}
     </ul>
   </Section>
 

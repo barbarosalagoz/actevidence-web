@@ -11,41 +11,55 @@ interface Props {
   required: 'always' | 'review';
   inputmode?: 'url' | 'email' | 'text';
 }
-const { name, label, hint, type = 'text', multiline = false, autocomplete, maxlength, required, inputmode } = Astro.props;
+const {
+  name,
+  label,
+  hint,
+  type = 'text',
+  multiline = false,
+  autocomplete,
+  maxlength,
+  required,
+  inputmode,
+} = Astro.props;
 const id = `f-${name}`;
 const describedBy = [hint ? `${id}-hint` : null, `${id}-error`].filter(Boolean).join(' ');
 ---
 
 <div class="field" data-field={name} data-required={required}>
   <label for={id}>
-    {label}
-    <span class="field__req" data-req-label>{required === 'always' ? '(required)' : ''}</span>
+    {label}{' '}
+    <span class="field__req" data-req-label>
+      {required === 'always' ? '(required)' : ''}
+    </span>
   </label>
-  {hint && <p id={`${id}-hint`} class="field__hint">{hint}</p>}
-  {
-    multiline ? (
-      <textarea
-        id={id}
-        name={name}
-        rows={name === 'message' ? 6 : 3}
-        maxlength={maxlength}
-        aria-describedby={describedBy}
-        required={required === 'always'}
-      />
-    ) : (
-      <input
-        id={id}
-        name={name}
-        type={type}
-        autocomplete={autocomplete}
-        maxlength={maxlength}
-        inputmode={inputmode}
-        spellcheck={type === 'text' ? undefined : 'false'}
-        aria-describedby={describedBy}
-        required={required === 'always'}
-      />
-    )
-  }
+  {hint && (
+    <p id={`${id}-hint`} class="field__hint">
+      {hint}
+    </p>
+  )}
+  {multiline ? (
+    <textarea
+      id={id}
+      name={name}
+      rows={name === 'message' ? 6 : 3}
+      maxlength={maxlength}
+      aria-describedby={describedBy}
+      required={required === 'always'}
+    ></textarea>
+  ) : (
+    <input
+      id={id}
+      name={name}
+      type={type}
+      autocomplete={autocomplete}
+      maxlength={maxlength}
+      inputmode={inputmode}
+      spellcheck={type === 'text' ? undefined : 'false'}
+      aria-describedby={describedBy}
+      required={required === 'always'}
+    />
+  )}
   <p id={`${id}-error`} class="field__error" data-error></p>
 </div>
 
@@ -53,6 +67,7 @@ const describedBy = [hint ? `${id}-hint` : null, `${id}-error`].filter(Boolean).
   .field {
     display: grid;
     gap: 0.35rem;
+    align-content: start;
   }
   label {
     display: block;

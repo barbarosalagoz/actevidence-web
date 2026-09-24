@@ -7,7 +7,9 @@ interface Props {
 const { as: Tag = 'div', class: className, padded = 'md' } = Astro.props;
 ---
 
-<Tag class:list={['card', `card--${padded}`, className]}><slot /></Tag>
+<Tag class:list={['card', `card--${padded}`, className]}>
+  <slot />
+</Tag>
 
 <style>
   .card {

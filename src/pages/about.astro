@@ -18,19 +18,19 @@ const a = site.legalEntity.address;
     <div class="two-col">
       <div>
         <h2 id="independence-title">{c.independence.title}</h2>
-        {c.independence.paragraphs.map((p) => <p>{p}</p>)}
+        {c.independence.paragraphs.map((p) => (
+          <p>{p}</p>
+        ))}
       </div>
       <div>
         <h2 id="principles-title">{c.principles.title}</h2>
         <dl class="principles">
-          {
-            c.principles.items.map((p) => (
-              <div>
-                <dt>{p.title}</dt>
-                <dd class="muted">{p.text}</dd>
-              </div>
-            ))
-          }
+          {c.principles.items.map((p) => (
+            <div>
+              <dt>{p.title}</dt>
+              <dd class="muted">{p.text}</dd>
+            </div>
+          ))}
         </dl>
       </div>
     </div>
@@ -47,7 +47,9 @@ const a = site.legalEntity.address;
         <p class="eyebrow">{c.founder.eyebrow}</p>
         <h2 id="founder-title">{c.founder.name}</h2>
         <p class="founder__role">{c.founder.role}</p>
-        {c.founder.paragraphs.map((p) => <p>{p}</p>)}
+        {c.founder.paragraphs.map((p) => (
+          <p>{p}</p>
+        ))}
         <dl class="founder__facts">
           <div>
             <dt>{c.founder.languagesLabel}</dt>
@@ -55,7 +57,11 @@ const a = site.legalEntity.address;
           </div>
           <div>
             <dt>Open source</dt>
-            <dd><a href={site.founder.barkeepUrl} rel="noopener">{c.founder.barkeepLabel}</a></dd>
+            <dd>
+              <a href={site.founder.barkeepUrl} rel="noopener">
+                {c.founder.barkeepLabel}
+              </a>
+            </dd>
           </div>
         </dl>
       </div>
@@ -63,12 +69,17 @@ const a = site.legalEntity.address;
   </Section>
 
   <Section labelledby="entity-title" tight>
-    <h2 id="entity-title" class="entity-title">{c.entity.title}</h2>
+    <h2 id="entity-title" class="entity-title">
+      {c.entity.title}
+    </h2>
     <p>
-      {site.legalEntity.relationship}<br />
+      {site.legalEntity.relationship}
+      <br />
       {a.street}, {a.locality}, {a.region}, {a.country}
     </p>
-    <p>Contact: <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a></p>
+    <p>
+      Contact: <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>
+    </p>
   </Section>
 </BaseLayout>
 

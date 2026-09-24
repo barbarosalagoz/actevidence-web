@@ -98,7 +98,14 @@ function ogSvg() {
   const word = wordmark(80, 32 + capHeight / 2, size, 'light');
   const h1a = textPath(newsreader, 'Make AI transparency', pad, 330, 92, C.ink, -0.01);
   const h1b = textPath(newsreader, 'visible.', pad, 432, 92, C.ink, -0.01);
-  const sub = textPath(plex, 'Article 50 training and transparency reviews for customer-facing AI', pad, 500, 28, C.muted);
+  const sub = textPath(
+    plex,
+    'Article 50 training and transparency reviews for customer-facing AI',
+    pad,
+    500,
+    28,
+    C.muted,
+  );
   const domain = textPath(plex, 'actevidence.tech', pad, H - 60, 24, C.accent);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
 <rect width="${W}" height="${H}" fill="${C.paper}"/>
@@ -130,7 +137,11 @@ function ico(pngs) {
   return Buffer.concat([header, ...pngs.map((p) => p.data)]);
 }
 
-const png = (svg, size) => sharp(Buffer.from(svg), { density: 72 * (size / 64) * 4 }).resize(size, size).png().toBuffer();
+const png = (svg, size) =>
+  sharp(Buffer.from(svg), { density: 72 * (size / 64) * 4 })
+    .resize(size, size)
+    .png()
+    .toBuffer();
 
 await mkdir(out('public/brand'), { recursive: true });
 await mkdir(out('public/og'), { recursive: true });
@@ -156,7 +167,10 @@ await writeFile(
 // iOS fills transparent corners with black, so the touch icon is flattened onto paper.
 await writeFile(
   out('public/apple-touch-icon.png'),
-  await sharp(await png(regular, 180)).flatten({ background: C.paper }).png().toBuffer(),
+  await sharp(await png(regular, 180))
+    .flatten({ background: C.paper })
+    .png()
+    .toBuffer(),
 );
 await writeFile(out('public/icon-192.png'), await png(regular, 192));
 await writeFile(out('public/icon-512.png'), await png(regular, 512));

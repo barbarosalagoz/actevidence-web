@@ -17,14 +17,18 @@ const { review: c } = useCopy('en');
   <PageHero eyebrow={c.hero.eyebrow} title={c.hero.title} lede={c.hero.lede}>
     <div class="btn-row">
       <ButtonLink href="/contact/?topic=review">{c.hero.cta}</ButtonLink>
-      <ButtonLink href="/sample-report/" variant="secondary">See the sample report</ButtonLink>
+      <ButtonLink href="/sample-report/" variant="secondary">
+        See the sample report
+      </ButtonLink>
     </div>
   </PageHero>
 
   <Section labelledby="price-title">
     <div class="price-grid">
       <Card padded="lg" class="price">
-        <p class="eyebrow" id="price-title">{c.price.label}</p>
+        <p class="eyebrow" id="price-title">
+          {c.price.label}
+        </p>
         <p class="price__amount">{c.price.amount}</p>
         <p class="price__unit">{c.price.unit}</p>
         <p class="muted">{c.price.note}</p>
@@ -35,7 +39,9 @@ const { review: c } = useCopy('en');
           <IllustrativeLabel text={c.examples.note} />
         </div>
         <ul class="check-list">
-          {c.examples.items.map((item) => <li>{item}</li>)}
+          {c.examples.items.map((item) => (
+            <li>{item}</li>
+          ))}
         </ul>
       </div>
     </div>
@@ -44,30 +50,26 @@ const { review: c } = useCopy('en');
   <Section tone="white" labelledby="deliverables-title">
     <SectionHeading id="deliverables-title" title={c.deliverablesTitle} />
     <ol class="grid grid-3 plain-list deliverables">
-      {
-        deliverables.map((d, i) => (
-          <li>
-            <span class="mono deliverables__n">{String(i + 1).padStart(2, '0')}</span>
-            <h3>{d.title}</h3>
-            <p class="muted">{d.text}</p>
-          </li>
-        ))
-      }
+      {deliverables.map((d, i) => (
+        <li>
+          <span class="mono deliverables__n">{String(i + 1).padStart(2, '0')}</span>
+          <h3>{d.title}</h3>
+          <p class="muted">{d.text}</p>
+        </li>
+      ))}
     </ol>
   </Section>
 
   <Section labelledby="process-title">
     <SectionHeading id="process-title" title={c.process.title} />
     <ol class="grid grid-4 plain-list process">
-      {
-        c.process.steps.map((s, i) => (
-          <li>
-            <span class="mono process__n">Step {i + 1}</span>
-            <h3>{s.title}</h3>
-            <p class="muted">{s.text}</p>
-          </li>
-        ))
-      }
+      {c.process.steps.map((s, i) => (
+        <li>
+          <span class="mono process__n">Step {i + 1}</span>
+          <h3>{s.title}</h3>
+          <p class="muted">{s.text}</p>
+        </li>
+      ))}
     </ol>
   </Section>
 
@@ -76,7 +78,9 @@ const { review: c } = useCopy('en');
       <div>
         <h2 id="needs-title">{c.needs.title}</h2>
         <ul class="check-list">
-          {c.needs.items.map((item) => <li>{item}</li>)}
+          {c.needs.items.map((item) => (
+            <li>{item}</li>
+          ))}
         </ul>
         <p class="muted">{c.needs.note}</p>
       </div>
@@ -95,7 +99,9 @@ const { review: c } = useCopy('en');
     <h2 id="final-title">{c.final.title}</h2>
     <p class="lede">{c.final.text}</p>
     <div class="btn-row final-cta">
-      <ButtonLink href="/contact/?topic=review" onDark>{c.final.cta}</ButtonLink>
+      <ButtonLink href="/contact/?topic=review" onDark>
+        {c.final.cta}
+      </ButtonLink>
     </div>
   </Section>
 </BaseLayout>

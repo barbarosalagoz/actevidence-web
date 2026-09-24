@@ -29,86 +29,116 @@ const summary: [string, string][] = [
   <PageHero eyebrow={r.hero.eyebrow} title={r.hero.title} lede={r.hero.lede} />
 
   <div class="container report-wrap">
-    <p class="banner" role="note"><strong>Fictional example.</strong> {r.hero.banner}</p>
+    <p class="banner" role="note">
+      <strong>Fictional example.</strong> {r.hero.banner}
+    </p>
 
     <article class="report" aria-labelledby="report-title">
       <header class="report__header">
         <FictionalBadge />
         <h2 id="report-title">Article 50 Review: {h.system}</h2>
         <dl class="report__summary">
-          {
-            summary.map(([k, v]) => (
-              <div>
-                <dt>{k}</dt>
-                <dd class:list={{ mono: k === 'Report ID' || k === 'Version' }}>{v}</dd>
-              </div>
-            ))
-          }
+          {summary.map(([k, v]) => (
+            <div>
+              <dt>{k}</dt>
+              <dd class:list={{ mono: k === 'Report ID' || k === 'Version' }}>{v}</dd>
+            </div>
+          ))}
         </dl>
         <div class="report__counts" aria-label="Findings by status">
-          {
-            counts.map((c) => (
-              <span class="report__count">
-                <StatusPill status={c.status} /> <span class="mono">×{c.count}</span>
-              </span>
-            ))
-          }
+          {counts.map((c) => (
+            <span class="report__count">
+              <StatusPill status={c.status} /> <span class="mono">×{c.count}</span>
+            </span>
+          ))}
         </div>
       </header>
 
       <nav class="report__toc" aria-label="Report sections">
         <ol>
-          <li><a href="#scope">{r.scope.title}</a></li>
-          <li><a href="#flow">{r.flow.title}</a></li>
-          <li><a href="#findings">{r.findings.title}</a></li>
-          <li><a href="#evidence">{r.evidence.title}</a></li>
-          <li><a href="#actions">{r.actions.title}</a></li>
-          <li><a href="#call">{r.call.title}</a></li>
-          <li><a href="#limits">{r.limits.title}</a></li>
+          <li>
+            <a href="#scope">{r.scope.title}</a>
+          </li>
+          <li>
+            <a href="#flow">{r.flow.title}</a>
+          </li>
+          <li>
+            <a href="#findings">{r.findings.title}</a>
+          </li>
+          <li>
+            <a href="#evidence">{r.evidence.title}</a>
+          </li>
+          <li>
+            <a href="#actions">{r.actions.title}</a>
+          </li>
+          <li>
+            <a href="#call">{r.call.title}</a>
+          </li>
+          <li>
+            <a href="#limits">{r.limits.title}</a>
+          </li>
         </ol>
       </nav>
 
       <section class="report__section" aria-labelledby="scope">
         <FictionalBadge />
-        <h3 id="scope"><span class="mono">1</span> {r.scope.title}</h3>
+        <h3 id="scope">
+          <span class="mono">1</span> {r.scope.title}
+        </h3>
         <div class="cols">
           <div>
             <h4>In scope</h4>
-            <ul>{r.scope.inScope.map((i) => <li>{i}</li>)}</ul>
+            <ul>
+              {r.scope.inScope.map((i) => (
+                <li>{i}</li>
+              ))}
+            </ul>
           </div>
           <div>
             <h4>Out of scope</h4>
-            <ul>{r.scope.outOfScope.map((i) => <li>{i}</li>)}</ul>
+            <ul>
+              {r.scope.outOfScope.map((i) => (
+                <li>{i}</li>
+              ))}
+            </ul>
           </div>
         </div>
         <h4>Role assumptions (to confirm)</h4>
-        <ul>{r.scope.assumptions.map((i) => <li>{i}</li>)}</ul>
+        <ul>
+          {r.scope.assumptions.map((i) => (
+            <li>{i}</li>
+          ))}
+        </ul>
       </section>
 
       <section class="report__section" aria-labelledby="flow">
         <FictionalBadge />
-        <h3 id="flow"><span class="mono">2</span> {r.flow.title}</h3>
+        <h3 id="flow">
+          <span class="mono">2</span> {r.flow.title}
+        </h3>
         <ol class="flow plain-list">
-          {
-            r.flow.steps.map((s) => (
-              <li>
-                <span class="mono">{s.id}</span>
-                {s.text}
-              </li>
-            ))
-          }
+          {r.flow.steps.map((s) => (
+            <li>
+              <span class="mono">{s.id}</span>
+              {s.text}
+            </li>
+          ))}
         </ol>
       </section>
 
       <section class="report__section" aria-labelledby="findings">
         <FictionalBadge />
-        <h3 id="findings"><span class="mono">3</span> {r.findings.title}</h3>
+        <h3 id="findings">
+          <span class="mono">3</span> {r.findings.title}
+        </h3>
         <FindingsTable findings={r.findings.items} />
       </section>
 
       <section class="report__section" aria-labelledby="evidence">
         <FictionalBadge />
-        <h3 id="evidence"><span class="mono">4</span> {r.evidence.title}</h3>
+        <h3 id="evidence">
+          <span class="mono">4</span> {r.evidence.title}
+        </h3>
         <div class="table-scroll" tabindex="0" role="region" aria-label="Evidence notes table">
           <table class="evidence">
             <thead>
@@ -122,20 +152,22 @@ const summary: [string, string][] = [
               </tr>
             </thead>
             <tbody>
-              {
-                r.evidence.items.map((e) => (
-                  <tr id={e.id.toLowerCase()}>
-                    <th scope="row" class="mono">
-                      {e.id}
-                    </th>
-                    <td>{e.kind}</td>
-                    <td>{e.where}</td>
-                    <td class="mono">{e.captured}</td>
-                    <td>{e.note}</td>
-                    <td class="mono">{e.sha256}</td>
-                  </tr>
-                ))
-              }
+              {r.evidence.items.map((e) => (
+                <tr id={e.id.toLowerCase()}>
+                  <th scope="row" class="mono">
+                    {e.id}
+                  </th>
+                  <td data-label="Type">{e.kind}</td>
+                  <td data-label="Where">{e.where}</td>
+                  <td data-label="Captured" class="mono">
+                    {e.captured}
+                  </td>
+                  <td data-label="Note">{e.note}</td>
+                  <td data-label="SHA-256" class="mono">
+                    {e.sha256}
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
@@ -143,34 +175,38 @@ const summary: [string, string][] = [
 
       <section class="report__section" aria-labelledby="actions">
         <FictionalBadge />
-        <h3 id="actions"><span class="mono">5</span> {r.actions.title}</h3>
+        <h3 id="actions">
+          <span class="mono">5</span> {r.actions.title}
+        </h3>
         <ol class="actions plain-list">
-          {
-            r.actions.items.map((a) => (
-              <li class="action">
-                <div class="action__head">
-                  <span class="mono">{a.id}</span>
-                  <span class="mono action__prio">Priority: {a.priority}</span>
-                </div>
-                <h4>{a.title}</h4>
-                <p class="muted">{a.detail}</p>
-                <p class="action__meta mono">
-                  Addresses {a.addresses.join(', ')} · Owner: {a.owner}
-                </p>
-              </li>
-            ))
-          }
+          {r.actions.items.map((a) => (
+            <li class="action">
+              <div class="action__head">
+                <span class="mono">{a.id}</span>
+                <span class="mono action__prio">Priority: {a.priority}</span>
+              </div>
+              <h4>{a.title}</h4>
+              <p class="muted">{a.detail}</p>
+              <p class="action__meta mono">
+                Addresses {a.addresses.join(', ')} · Owner: {a.owner}
+              </p>
+            </li>
+          ))}
         </ol>
       </section>
 
       <section class="report__section" aria-labelledby="call">
         <FictionalBadge />
-        <h3 id="call"><span class="mono">6</span> {r.call.title}</h3>
+        <h3 id="call">
+          <span class="mono">6</span> {r.call.title}
+        </h3>
         <p>{r.call.text}</p>
       </section>
 
       <section class="report__section" aria-labelledby="limits">
-        <h3 id="limits"><span class="mono">7</span> {r.limits.title}</h3>
+        <h3 id="limits">
+          <span class="mono">7</span> {r.limits.title}
+        </h3>
         <p>{r.limits.text}</p>
       </section>
     </article>
@@ -180,7 +216,9 @@ const summary: [string, string][] = [
       <p class="lede">{r.cta.text}</p>
       <div class="btn-row">
         <ButtonLink href="/contact/?topic=review">{r.cta.button}</ButtonLink>
-        <ButtonLink href="/article-50-review/" variant="secondary">About the review</ButtonLink>
+        <ButtonLink href="/article-50-review/" variant="secondary">
+          About the review
+        </ButtonLink>
       </div>
     </div>
   </div>
@@ -316,6 +354,48 @@ const summary: [string, string][] = [
   }
   .evidence .mono {
     font-size: 0.8rem;
+  }
+  .evidence th[scope='row'],
+  .evidence td:last-child {
+    white-space: nowrap;
+  }
+  @media (max-width: 40rem) {
+    .evidence,
+    .evidence tbody,
+    .evidence tr,
+    .evidence th,
+    .evidence td {
+      display: block;
+      min-width: 0;
+    }
+    .evidence thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .evidence tr {
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      padding: 0.75rem 1rem;
+      margin-bottom: 0.75rem;
+    }
+    .evidence th,
+    .evidence td {
+      border: 0;
+      padding: 0.3rem 0;
+    }
+    .evidence td::before {
+      content: attr(data-label);
+      display: block;
+      font-family: var(--font-mono);
+      font-weight: 500;
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
   }
   .action {
     border: 1px solid var(--line);

@@ -10,7 +10,10 @@ const { theme = 'light', size = 34 } = Astro.props;
 
 <span class:list={['logo', `logo--${theme}`]}>
   <LogoMark size={size} theme={theme} />
-  <span class="logo__word"><span class="logo__act">Act</span><span class="logo__evidence">Evidence</span></span>
+  <span class="logo__word">
+    <span class="logo__act">Act</span>
+    <span class="logo__evidence">Evidence</span>
+  </span>
 </span>
 
 <style>
