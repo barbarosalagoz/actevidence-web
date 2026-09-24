@@ -1,0 +1,42 @@
+---
+// Marks content that must be completed before launch. The `data-placeholder` attribute is detected
+// by integrations/placeholder-guard.mjs, which fails production builds outside the legal draft pages.
+interface Props {
+  label: string;
+  block?: boolean;
+}
+const { label, block = false } = Astro.props;
+const Tag = block ? 'div' : 'span';
+---
+
+<Tag class:list={['placeholder', { 'placeholder--block': block }]} data-placeholder={label}>
+  <span class="placeholder__tag">Placeholder</span>
+  <span>{Astro.slots.has('default') ? <slot /> : label}</span>
+</Tag>
+
+<style>
+  .placeholder {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    background: var(--missing-bg);
+    color: var(--missing-fg);
+    border: 1px dashed var(--missing-fg);
+    border-radius: 6px;
+    padding: 0.05rem 0.45rem;
+  }
+  .placeholder--block {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 1rem 1.25rem;
+    border-radius: var(--radius-sm);
+  }
+  .placeholder__tag {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+</style>

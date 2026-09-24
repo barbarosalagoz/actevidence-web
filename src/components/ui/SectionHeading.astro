@@ -1,0 +1,24 @@
+---
+interface Props {
+  id: string;
+  eyebrow?: string;
+  title: string;
+  intro?: string;
+  level?: 2 | 3;
+}
+const { id, eyebrow, title, intro, level = 2 } = Astro.props;
+const H = `h${level}` as 'h2' | 'h3';
+---
+
+<header class="section-heading">
+  {eyebrow && <p class="eyebrow">{eyebrow}</p>}
+  <H id={id}>{title}</H>
+  {intro && <p class="lede">{intro}</p>}
+</header>
+
+<style>
+  .section-heading {
+    max-width: 44rem;
+    margin-bottom: clamp(2rem, 4vw, 3rem);
+  }
+</style>

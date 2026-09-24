@@ -1,0 +1,44 @@
+---
+interface Props {
+  id?: string;
+  tone?: 'paper' | 'white' | 'ink';
+  labelledby?: string;
+  class?: string;
+  tight?: boolean;
+}
+const { id, tone = 'paper', labelledby, class: className, tight = false } = Astro.props;
+---
+
+<section
+  id={id}
+  aria-labelledby={labelledby}
+  class:list={['section', `section--${tone}`, { 'on-dark': tone === 'ink', 'section--tight': tight }, className]}
+>
+  <div class="container">
+    <slot />
+  </div>
+</section>
+
+<style>
+  .section {
+    padding-block: var(--section-space);
+  }
+  .section--tight {
+    padding-block: calc(var(--section-space) * 0.6);
+  }
+  .section--white {
+    background: var(--white);
+    border-block: 1px solid var(--line);
+  }
+  .section--ink {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .section--ink :global(a:not(.btn)) {
+    color: var(--accent-on-dark);
+  }
+  .section--ink :global(.muted),
+  .section--ink :global(.lede) {
+    color: var(--paper);
+  }
+</style>

@@ -1,0 +1,23 @@
+---
+interface Props {
+  text?: string;
+}
+const { text = 'Illustrative example' } = Astro.props;
+---
+
+<span class="illustrative">{text}</span>
+
+<style>
+  .illustrative {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink);
+    border: 1px solid var(--ink);
+    border-radius: 6px;
+    padding: 0.2rem 0.5rem;
+  }
+</style>

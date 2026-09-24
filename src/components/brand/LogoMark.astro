@@ -1,0 +1,38 @@
+---
+// The A-check monogram. `theme="dark"` is for use on ink backgrounds.
+interface Props {
+  size?: number;
+  theme?: 'light' | 'dark';
+  title?: string;
+}
+const { size = 32, theme = 'light', title } = Astro.props;
+const square = theme === 'light' ? 'var(--ink)' : 'var(--paper)';
+const letter = theme === 'light' ? 'var(--paper)' : 'var(--ink)';
+const check = theme === 'light' ? 'var(--accent-on-dark)' : 'var(--accent)';
+---
+
+<svg
+  width={size}
+  height={size}
+  viewBox="0 0 64 64"
+  role={title ? 'img' : undefined}
+  aria-label={title}
+  aria-hidden={title ? undefined : 'true'}
+  focusable="false"
+>
+  <rect width="64" height="64" rx="14.08" fill={square}></rect>
+  <path
+    d="M12 56L32 8l20 48"
+    fill="none"
+    stroke={letter}
+    stroke-width="6"
+    stroke-linecap="round"
+    stroke-linejoin="round"></path>
+  <path
+    d="M21 38l7 7 15-16"
+    fill="none"
+    stroke={check}
+    stroke-width="6"
+    stroke-linecap="round"
+    stroke-linejoin="round"></path>
+</svg>

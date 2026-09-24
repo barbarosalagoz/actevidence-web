@@ -1,0 +1,93 @@
+---
+// Compact, clearly labelled illustrative report preview for the home hero.
+import IllustrativeLabel from '@/components/ui/IllustrativeLabel.astro';
+import StatusPill from '@/components/ui/StatusPill.astro';
+import type { Status } from '@/lib/status';
+
+const rows: { id: string; text: string; status: Status }[] = [
+  { id: 'AE-F-01', text: 'AI disclosed in the first message', status: 'missing' },
+  { id: 'AE-F-02', text: 'Disclosure clear and distinguishable', status: 'review' },
+  { id: 'AE-F-03', text: 'Consistent on web and in the app', status: 'missing' },
+  { id: 'AE-F-06', text: 'Emotion recognition: not used', status: 'done' },
+];
+---
+
+<figure class="report-card" aria-labelledby="report-card-caption">
+  <div class="report-card__top">
+    <IllustrativeLabel />
+    <span class="mono report-card__id">AE-SAMPLE-0001</span>
+  </div>
+  <p class="report-card__title">Help-centre chat assistant</p>
+  <p class="report-card__meta mono">Example Retail (fictional) · Web + iOS · Deployer, possibly provider</p>
+  <ul class="report-card__rows plain-list">
+    {
+      rows.map((r) => (
+        <li>
+          <span class="mono report-card__rid">{r.id}</span>
+          <span class="report-card__text">{r.text}</span>
+          <StatusPill status={r.status} />
+        </li>
+      ))
+    }
+  </ul>
+  <figcaption id="report-card-caption" class="report-card__caption">
+    Illustrative example with fictional data. <a href="/sample-report/">See the full sample report</a>.
+  </figcaption>
+</figure>
+
+<style>
+  .report-card {
+    margin: 0;
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: clamp(1.25rem, 3vw, 1.75rem);
+    box-shadow: 0 1px 0 var(--line);
+  }
+  .report-card__top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+  }
+  .report-card__id,
+  .report-card__rid {
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+  .report-card__title {
+    font-family: var(--font-heading);
+    font-weight: 600;
+    font-size: var(--step-1);
+    margin: 0 0 0.25rem;
+  }
+  .report-card__meta {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-bottom: 1rem;
+  }
+  .report-card__rows li {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 0.75rem;
+    padding-block: 0.75rem;
+    border-top: 1px solid var(--line);
+    font-size: 0.95rem;
+  }
+  .report-card__caption {
+    font-size: 0.85rem;
+    color: var(--muted);
+    border-top: 1px solid var(--line);
+    padding-top: 0.9rem;
+  }
+  @media (max-width: 30rem) {
+    .report-card__rows li {
+      grid-template-columns: 1fr auto;
+    }
+    .report-card__rid {
+      grid-column: 1 / -1;
+    }
+  }
+</style>

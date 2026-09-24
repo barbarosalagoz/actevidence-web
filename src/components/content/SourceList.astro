@@ -1,0 +1,53 @@
+---
+import { officialSources, type OfficialSourceId } from '@/config/site';
+import { formatDate } from '@/lib/dates';
+
+interface Props {
+  ids?: readonly OfficialSourceId[];
+  headingId?: string;
+  title?: string;
+}
+const { ids, headingId = 'official-sources', title = 'Official sources' } = Astro.props;
+const sources = ids ? officialSources.filter((s) => ids.includes(s.id)) : officialSources;
+---
+
+<div class="sources">
+  <h2 id={headingId} class="sources__title">{title}</h2>
+  <ul class="plain-list">
+    {
+      sources.map((s) => (
+        <li class="sources__item">
+          <a href={s.url} rel="noopener" hreflang="en">
+            {s.title}
+          </a>
+          <span class="sources__meta mono">
+            {s.publisher}
+            {'updated' in s && <> · page updated {formatDate(s.updated)}</>} · accessed {formatDate(s.accessed)}
+          </span>
+        </li>
+      ))
+    }
+  </ul>
+</div>
+
+<style>
+  .sources__title {
+    font-size: var(--step-1);
+  }
+  .sources__item {
+    padding-block: 0.85rem;
+    border-top: 1px solid var(--line);
+    display: grid;
+    gap: 0.25rem;
+  }
+  .sources__meta {
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  :global(.on-dark) .sources__meta {
+    color: var(--paper);
+  }
+  :global(.on-dark) .sources__item {
+    border-color: var(--muted);
+  }
+</style>

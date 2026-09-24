@@ -1,0 +1,109 @@
+---
+import Logo from '@/components/brand/Logo.astro';
+import { nav, site } from '@/config/site';
+
+const year = new Date().getUTCFullYear();
+const a = site.legalEntity.address;
+---
+
+<footer class="site-footer on-dark">
+  <div class="container site-footer__grid">
+    <div class="site-footer__brand">
+      <Logo theme="dark" />
+      <p class="site-footer__tagline">{site.tagline}</p>
+      <p class="site-footer__note">
+        Independent education and technical readiness reviews on EU AI Act transparency. Not legal advice, not a formal
+        audit and not a compliance certificate.
+      </p>
+    </div>
+
+    <nav aria-label="Footer">
+      <h2 class="site-footer__heading">Services</h2>
+      <ul class="plain-list">
+        {
+          nav.map((item) => (
+            <li>
+              <a href={item.href}>{item.label}</a>
+            </li>
+          ))
+        }
+        <li><a href="/contact/">Contact</a></li>
+      </ul>
+    </nav>
+
+    <div>
+      <h2 class="site-footer__heading">Legal</h2>
+      <ul class="plain-list">
+        <li><a href="/privacy/">Privacy notice</a></li>
+        <li><a href="/cookies/">Cookies</a></li>
+        <li><a href="/terms/">Terms</a></li>
+      </ul>
+    </div>
+
+    <div>
+      <h2 class="site-footer__heading">Contact</h2>
+      <p><a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a></p>
+      <address>
+        {site.legalEntity.relationship}<br />
+        {a.street}, {a.locality}, {a.region}, {a.country}
+      </address>
+    </div>
+  </div>
+  <div class="container site-footer__base">
+    <p>© {year} {site.legalEntity.name}. ActEvidence is not affiliated with the European Commission.</p>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    background: var(--ink);
+    color: var(--paper);
+    padding-top: clamp(3rem, 7vw, 5rem);
+    font-size: 0.95rem;
+  }
+  .site-footer a {
+    color: var(--paper);
+    text-decoration-color: var(--accent-on-dark);
+  }
+  .site-footer__grid {
+    display: grid;
+    gap: 2.5rem;
+  }
+  .site-footer__tagline {
+    font-family: var(--font-heading);
+    font-size: var(--step-1);
+    margin: 1.25rem 0 0.75rem;
+  }
+  .site-footer__note {
+    max-width: 26rem;
+  }
+  .site-footer__heading {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: 0.75rem;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--accent-on-dark);
+    margin-bottom: 1rem;
+  }
+  .site-footer li {
+    margin-bottom: 0.5rem;
+  }
+  address {
+    font-style: normal;
+  }
+  .site-footer__base {
+    margin-top: 3rem;
+    padding-block: 1.5rem 2rem;
+    border-top: 1px solid var(--muted);
+    font-size: 0.85rem;
+  }
+  .site-footer__base p {
+    margin: 0;
+  }
+  @media (min-width: 48rem) {
+    .site-footer__grid {
+      grid-template-columns: 1.6fr 1fr 1fr 1.4fr;
+    }
+  }
+</style>

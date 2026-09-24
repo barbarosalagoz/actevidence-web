@@ -1,0 +1,73 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+type Props = HTMLAttributes<'a'> & {
+  href: string;
+  variant?: 'primary' | 'secondary';
+  onDark?: boolean;
+};
+const { href, variant = 'primary', onDark = false, class: className, ...rest } = Astro.props;
+---
+
+<a href={href} class:list={['btn', `btn--${variant}`, { 'btn--on-dark': onDark }, className]} {...rest}><slot /></a>
+
+<style is:global>
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 3rem;
+    padding: 0.75rem 1.35rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid transparent;
+    font-family: var(--font-body);
+    font-weight: 600;
+    font-size: 1rem;
+    line-height: 1.2;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease,
+      border-color 0.15s ease;
+  }
+  .btn--primary {
+    background: var(--accent);
+    color: var(--white);
+  }
+  .btn--primary:hover {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .btn--secondary {
+    background: transparent;
+    color: var(--ink);
+    border-color: var(--ink);
+  }
+  .btn--secondary:hover {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .btn--primary.btn--on-dark {
+    background: var(--accent-on-dark);
+    color: var(--ink);
+  }
+  .btn--primary.btn--on-dark:hover {
+    background: var(--paper);
+    color: var(--ink);
+  }
+  .btn--secondary.btn--on-dark {
+    color: var(--paper);
+    border-color: var(--paper);
+  }
+  .btn--secondary.btn--on-dark:hover {
+    background: var(--paper);
+    color: var(--ink);
+  }
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+</style>

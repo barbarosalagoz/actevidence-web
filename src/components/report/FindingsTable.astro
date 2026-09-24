@@ -1,0 +1,97 @@
+---
+import StatusPill from '@/components/ui/StatusPill.astro';
+import type { Finding } from '@/i18n/en/sample-report';
+
+interface Props {
+  findings: Finding[];
+}
+const { findings } = Astro.props;
+---
+
+<ol class="findings plain-list">
+  {
+    findings.map((f) => (
+      <li class="finding" id={f.id.toLowerCase()}>
+        <div class="finding__head">
+          <span class="mono finding__id">{f.id}</span>
+          <StatusPill status={f.status} />
+        </div>
+        <h4 class="finding__q">{f.question}</h4>
+        <p class="finding__obs">{f.observation}</p>
+        <dl class="finding__meta">
+          <div>
+            <dt>Basis</dt>
+            <dd>{f.basis}</dd>
+          </div>
+          <div>
+            <dt>Evidence</dt>
+            <dd>
+              {f.evidence.map((e, i) => (
+                <>
+                  {i > 0 && ', '}
+                  <a href={`#${e.toLowerCase()}`}>{e}</a>
+                </>
+              ))}
+            </dd>
+          </div>
+          <div>
+            <dt>Priority</dt>
+            <dd>{f.priority === '—' ? 'None' : f.priority}</dd>
+          </div>
+        </dl>
+      </li>
+    ))
+  }
+</ol>
+
+<style>
+  .finding {
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    padding: clamp(1.1rem, 3vw, 1.5rem);
+    margin-bottom: 1rem;
+  }
+  .finding__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+  }
+  .finding__id {
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  .finding__q {
+    font-family: var(--font-body);
+    font-weight: 600;
+    font-size: 1.05rem;
+    letter-spacing: 0;
+    line-height: 1.4;
+    margin-bottom: 0.5rem;
+  }
+  .finding__obs {
+    color: var(--muted);
+  }
+  .finding__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 2rem;
+    margin: 0;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--line);
+    font-size: 0.85rem;
+  }
+  .finding__meta dt {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .finding__meta dd {
+    margin: 0;
+  }
+</style>
