@@ -144,7 +144,7 @@ export function initReviewForm(): void {
             : (contact.form.fields[name as keyof typeof contact.form.fields] as { label: string }).label;
       const link = document.createElement('a');
       link.href = `#${control?.id ?? ''}`;
-      link.textContent = `${labelText}: ${message}`;
+      link.textContent = `${labelText} — ${message}`;
       link.addEventListener('click', (e) => {
         e.preventDefault();
         control?.focus();
