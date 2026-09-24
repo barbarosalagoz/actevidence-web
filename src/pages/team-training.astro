@@ -1,0 +1,129 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHero from '@/components/layout/PageHero.astro';
+import ButtonLink from '@/components/ui/ButtonLink.astro';
+import Callout from '@/components/ui/Callout.astro';
+import Section from '@/components/ui/Section.astro';
+import SectionHeading from '@/components/ui/SectionHeading.astro';
+import { useCopy } from '@/i18n';
+
+const { training: c } = useCopy('en');
+---
+
+<BaseLayout title={c.meta.title} description={c.meta.description}>
+  <PageHero eyebrow={c.hero.eyebrow} title={c.hero.title} lede={c.hero.lede}>
+    <div class="btn-row">
+      <ButtonLink href="/contact/?topic=workshop">{c.hero.cta}</ButtonLink>
+    </div>
+  </PageHero>
+
+  <Section labelledby="audience-title" tight>
+    <h2 id="audience-title" class="audience-title">{c.audiences.title}</h2>
+    <ul class="chips plain-list">
+      {c.audiences.items.map((a) => <li>{a}</li>)}
+    </ul>
+  </Section>
+
+  <Section tone="white" labelledby="curriculum-title">
+    <SectionHeading id="curriculum-title" title={c.curriculum.title} intro={c.curriculum.intro} />
+    <ol class="modules plain-list">
+      {
+        c.curriculum.modules.map((m, i) => (
+          <li class="module">
+            <span class="mono module__n">{String(i + 1).padStart(2, '0')}</span>
+            <div>
+              <h3>{m.title}</h3>
+              <p class="muted">{m.text}</p>
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+  </Section>
+
+  <Section labelledby="format-title">
+    <div class="two-col">
+      <div>
+        <h2 id="format-title">{c.format.title}</h2>
+        <ul class="check-list">
+          {c.format.items.map((item) => <li>{item}</li>)}
+        </ul>
+        <p class="muted">{c.format.literacy}</p>
+      </div>
+      <Callout title="Education, not legal advice" tone="limits" headingLevel={2}>
+        <p>{c.limits}</p>
+      </Callout>
+    </div>
+  </Section>
+
+  <Section tone="ink" labelledby="final-title">
+    <h2 id="final-title">{c.final.title}</h2>
+    <p class="lede">{c.final.text}</p>
+    <div class="btn-row final-cta">
+      <ButtonLink href="/contact/?topic=workshop" onDark>{c.final.cta}</ButtonLink>
+    </div>
+  </Section>
+</BaseLayout>
+
+<style>
+  .audience-title {
+    font-size: var(--step-1);
+    font-family: var(--font-body);
+    letter-spacing: 0;
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+  .chips li {
+    border: 1px solid var(--ink);
+    border-radius: 999px;
+    padding: 0.4rem 1rem;
+    font-weight: 500;
+  }
+  .modules {
+    display: grid;
+    gap: 0;
+    max-width: 52rem;
+  }
+  .module {
+    display: grid;
+    grid-template-columns: 3rem 1fr;
+    gap: 1rem;
+    padding-block: 1.5rem;
+    border-top: 1px solid var(--line);
+  }
+  .module:last-child {
+    border-bottom: 1px solid var(--line);
+  }
+  .module__n {
+    color: var(--accent);
+    font-size: 0.85rem;
+    padding-top: 0.35rem;
+  }
+  .module h3 {
+    font-size: var(--step-1);
+    margin-bottom: 0.35rem;
+  }
+  .module p {
+    margin: 0;
+  }
+  .two-col {
+    display: grid;
+    gap: 2.5rem;
+    align-items: start;
+  }
+  .two-col h2 {
+    font-size: var(--step-2);
+  }
+  @media (min-width: 64rem) {
+    .two-col {
+      grid-template-columns: 1fr 1fr;
+      gap: 4rem;
+    }
+  }
+  .final-cta {
+    margin-top: 2rem;
+  }
+</style>

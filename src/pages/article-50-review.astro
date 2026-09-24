@@ -1,0 +1,167 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHero from '@/components/layout/PageHero.astro';
+import ButtonLink from '@/components/ui/ButtonLink.astro';
+import Callout from '@/components/ui/Callout.astro';
+import Card from '@/components/ui/Card.astro';
+import IllustrativeLabel from '@/components/ui/IllustrativeLabel.astro';
+import Section from '@/components/ui/Section.astro';
+import SectionHeading from '@/components/ui/SectionHeading.astro';
+import { useCopy } from '@/i18n';
+import { deliverables } from '@/i18n/en/review';
+
+const { review: c } = useCopy('en');
+---
+
+<BaseLayout title={c.meta.title} description={c.meta.description}>
+  <PageHero eyebrow={c.hero.eyebrow} title={c.hero.title} lede={c.hero.lede}>
+    <div class="btn-row">
+      <ButtonLink href="/contact/?topic=review">{c.hero.cta}</ButtonLink>
+      <ButtonLink href="/sample-report/" variant="secondary">See the sample report</ButtonLink>
+    </div>
+  </PageHero>
+
+  <Section labelledby="price-title">
+    <div class="price-grid">
+      <Card padded="lg" class="price">
+        <p class="eyebrow" id="price-title">{c.price.label}</p>
+        <p class="price__amount">{c.price.amount}</p>
+        <p class="price__unit">{c.price.unit}</p>
+        <p class="muted">{c.price.note}</p>
+      </Card>
+      <div>
+        <div class="examples-head">
+          <h2 id="examples-title">{c.examples.title}</h2>
+          <IllustrativeLabel text={c.examples.note} />
+        </div>
+        <ul class="check-list">
+          {c.examples.items.map((item) => <li>{item}</li>)}
+        </ul>
+      </div>
+    </div>
+  </Section>
+
+  <Section tone="white" labelledby="deliverables-title">
+    <SectionHeading id="deliverables-title" title={c.deliverablesTitle} />
+    <ol class="grid grid-3 plain-list deliverables">
+      {
+        deliverables.map((d, i) => (
+          <li>
+            <span class="mono deliverables__n">{String(i + 1).padStart(2, '0')}</span>
+            <h3>{d.title}</h3>
+            <p class="muted">{d.text}</p>
+          </li>
+        ))
+      }
+    </ol>
+  </Section>
+
+  <Section labelledby="process-title">
+    <SectionHeading id="process-title" title={c.process.title} />
+    <ol class="grid grid-4 plain-list process">
+      {
+        c.process.steps.map((s, i) => (
+          <li>
+            <span class="mono process__n">Step {i + 1}</span>
+            <h3>{s.title}</h3>
+            <p class="muted">{s.text}</p>
+          </li>
+        ))
+      }
+    </ol>
+  </Section>
+
+  <Section tone="white" labelledby="needs-title">
+    <div class="two-col">
+      <div>
+        <h2 id="needs-title">{c.needs.title}</h2>
+        <ul class="check-list">
+          {c.needs.items.map((item) => <li>{item}</li>)}
+        </ul>
+        <p class="muted">{c.needs.note}</p>
+      </div>
+      <div class="stack">
+        <Callout title={c.limits.title} tone="limits" headingLevel={2}>
+          <p>{c.limits.text}</p>
+        </Callout>
+        <Callout title={c.support.title} headingLevel={2}>
+          <p>{c.support.text}</p>
+        </Callout>
+      </div>
+    </div>
+  </Section>
+
+  <Section tone="ink" labelledby="final-title">
+    <h2 id="final-title">{c.final.title}</h2>
+    <p class="lede">{c.final.text}</p>
+    <div class="btn-row final-cta">
+      <ButtonLink href="/contact/?topic=review" onDark>{c.final.cta}</ButtonLink>
+    </div>
+  </Section>
+</BaseLayout>
+
+<style>
+  .price-grid,
+  .two-col {
+    display: grid;
+    gap: 2.5rem;
+    align-items: start;
+  }
+  @media (min-width: 64rem) {
+    .price-grid {
+      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+      gap: 4rem;
+    }
+    .two-col {
+      grid-template-columns: 1fr 1fr;
+      gap: 4rem;
+    }
+  }
+  .price__amount {
+    font-family: var(--font-heading);
+    font-weight: 600;
+    font-size: clamp(3rem, 8vw, 4.5rem);
+    line-height: 1;
+    margin: 0 0 0.25rem;
+  }
+  .price__unit {
+    font-weight: 600;
+    font-size: var(--step-1);
+  }
+  .examples-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem 1rem;
+    margin-bottom: 1.25rem;
+  }
+  .examples-head h2 {
+    font-size: var(--step-2);
+    margin: 0;
+  }
+  .deliverables li,
+  .process li {
+    border-top: 1px solid var(--ink);
+    padding-top: 1.25rem;
+  }
+  .deliverables h3,
+  .process h3 {
+    font-size: var(--step-1);
+    margin-bottom: 0.4rem;
+  }
+  .deliverables__n,
+  .process__n {
+    display: block;
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 0.75rem;
+  }
+  .two-col h2 {
+    font-size: var(--step-2);
+  }
+  .final-cta {
+    margin-top: 2rem;
+  }
+</style>
