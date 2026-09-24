@@ -1,0 +1,22 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ButtonLink from '@/components/ui/ButtonLink.astro';
+---
+
+<BaseLayout title="Page not found" description="The page you were looking for does not exist." noindex>
+  <section class="container notfound" aria-labelledby="nf-title">
+    <p class="eyebrow">404</p>
+    <h1 id="nf-title">This page does not exist.</h1>
+    <p class="lede">It may have moved, or the link may be mistyped.</p>
+    <div class="btn-row">
+      <ButtonLink href="/">Go to the home page</ButtonLink>
+      <ButtonLink href="/contact/" variant="secondary">Contact us</ButtonLink>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .notfound {
+    padding-block: clamp(4rem, 10vw, 8rem);
+  }
+</style>
