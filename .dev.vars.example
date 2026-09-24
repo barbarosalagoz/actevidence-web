@@ -1,0 +1,18 @@
+# Local secrets for `astro preview` / `wrangler dev`. Copy to .dev.vars (gitignored) and fill in.
+# Leave any value empty to keep the form in "not configured" mode (nothing is ever sent).
+#
+# Cloudflare's documented Turnstile test keys (always pass) work locally:
+#   site key   1x00000000000000000000AA
+#   secret key 1x0000000000000000000000000000000AA
+# If the test secret reports a hostname other than localhost, set TURNSTILE_ALLOWED_HOSTNAMES to it.
+
+TURNSTILE_SITE_KEY=
+TURNSTILE_SECRET_KEY=
+# At least 32 characters, e.g. `openssl rand -base64 48`
+FORM_SIGNING_SECRET=
+# Must be a verified Email Routing destination address on the Cloudflare account
+LEAD_TO_EMAIL=
+# An address on actevidence.tech, e.g. forms@actevidence.tech
+LEAD_FROM_EMAIL=
+# Optional, comma-separated. Defaults to the hostname of the request.
+TURNSTILE_ALLOWED_HOSTNAMES=
