@@ -10,5 +10,4 @@ dist/
 !.env.example
 test-results/
 playwright-report/
-screenshots/
 .DS_Store
