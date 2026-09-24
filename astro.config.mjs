@@ -31,7 +31,7 @@ export default defineConfig({
     routing: { prefixDefaultLocale: false },
   },
   integrations: [
-    sitemap({ filter: (page) => !page.includes('/contact/thanks/') }),
+    sitemap({ filter: (page) => !page.includes('/contact/thanks/') && !page.includes('/404') }),
     placeholderGuard({ allowedPrefixes: ['/privacy/', '/cookies/', '/terms/'] }),
   ],
   fonts: [
@@ -70,7 +70,6 @@ export default defineConfig({
         "form-action 'self'",
         "base-uri 'self'",
         "object-src 'none'",
-        "frame-src 'none'",
         "manifest-src 'self'",
         'upgrade-insecure-requests',
       ],

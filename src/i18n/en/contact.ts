@@ -48,6 +48,15 @@ export const contact = {
     sending: 'Sending…',
     noscript: 'This form needs JavaScript for spam protection. You can also email us at',
   },
+  errors: {
+    required: 'This field is required.',
+    too_short: 'Please add a little more detail.',
+    too_long: 'This is too long. Please shorten it.',
+    invalid_email: 'Enter an email address like name@company.com.',
+    invalid_url: 'Enter a website address like example.com.',
+    invalid_choice: 'Please choose one of the options.',
+    consent_required: 'Please confirm that we may use these details to reply.',
+  },
   states: {
     errorSummary: 'Please check the highlighted fields.',
     notConfigured: {

@@ -1,0 +1,30 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ButtonLink from '@/components/ui/ButtonLink.astro';
+import { site } from '@/config/site';
+import { useCopy } from '@/i18n';
+
+const { contact: c } = useCopy('en');
+---
+
+<BaseLayout title={c.thanks.meta.title} description={c.thanks.meta.description} noindex>
+  <section class="container thanks" aria-labelledby="thanks-title">
+    <p class="eyebrow">Request sent</p>
+    <h1 id="thanks-title">{c.thanks.title}</h1>
+    <p class="lede">
+      {c.thanks.text} <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>.
+    </p>
+    <p>{c.thanks.next}</p>
+    <div class="btn-row">
+      <ButtonLink href="/sample-report/">See the sample report</ButtonLink>
+      <ButtonLink href="/" variant="secondary">Back to home</ButtonLink>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .thanks {
+    padding-block: clamp(4rem, 10vw, 8rem);
+    max-width: 44rem;
+  }
+</style>

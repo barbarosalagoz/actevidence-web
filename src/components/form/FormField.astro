@@ -1,0 +1,108 @@
+---
+interface Props {
+  name: string;
+  label: string;
+  hint?: string;
+  type?: 'text' | 'email' | 'url';
+  multiline?: boolean;
+  autocomplete?: string;
+  maxlength: number;
+  /** "always" = required for every topic; "review" = required only for review requests. */
+  required: 'always' | 'review';
+  inputmode?: 'url' | 'email' | 'text';
+}
+const { name, label, hint, type = 'text', multiline = false, autocomplete, maxlength, required, inputmode } = Astro.props;
+const id = `f-${name}`;
+const describedBy = [hint ? `${id}-hint` : null, `${id}-error`].filter(Boolean).join(' ');
+---
+
+<div class="field" data-field={name} data-required={required}>
+  <label for={id}>
+    {label}
+    <span class="field__req" data-req-label>{required === 'always' ? '(required)' : ''}</span>
+  </label>
+  {hint && <p id={`${id}-hint`} class="field__hint">{hint}</p>}
+  {
+    multiline ? (
+      <textarea
+        id={id}
+        name={name}
+        rows={name === 'message' ? 6 : 3}
+        maxlength={maxlength}
+        aria-describedby={describedBy}
+        required={required === 'always'}
+      />
+    ) : (
+      <input
+        id={id}
+        name={name}
+        type={type}
+        autocomplete={autocomplete}
+        maxlength={maxlength}
+        inputmode={inputmode}
+        spellcheck={type === 'text' ? undefined : 'false'}
+        aria-describedby={describedBy}
+        required={required === 'always'}
+      />
+    )
+  }
+  <p id={`${id}-error`} class="field__error" data-error></p>
+</div>
+
+<style>
+  .field {
+    display: grid;
+    gap: 0.35rem;
+  }
+  label {
+    display: block;
+    font-weight: 600;
+  }
+  .field__req {
+    font-weight: 400;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+  .field__hint {
+    margin: 0 0 0.15rem;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+  input,
+  textarea {
+    width: 100%;
+    font: inherit;
+    font-size: 1rem;
+    color: var(--ink);
+    background: var(--white);
+    border: 1px solid var(--control-border);
+    border-radius: var(--radius-sm);
+    padding: 0.75rem 0.9rem;
+    min-height: 3rem;
+  }
+  textarea {
+    resize: vertical;
+    line-height: 1.5;
+  }
+  input:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  [aria-invalid='true'] {
+    border-color: var(--missing-fg);
+    box-shadow: inset 0 0 0 1px var(--missing-fg);
+  }
+</style>
+
+<style is:global>
+  .field__error {
+    margin: 0;
+    color: var(--missing-fg);
+    font-weight: 500;
+    font-size: 0.925rem;
+  }
+  .field__error:empty {
+    display: none;
+  }
+</style>

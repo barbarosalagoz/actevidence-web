@@ -1,0 +1,317 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHero from '@/components/layout/PageHero.astro';
+import FormField from '@/components/form/FormField.astro';
+import { site } from '@/config/site';
+import { useCopy } from '@/i18n';
+import { HONEYPOT_FIELD } from '@/lib/form/handler';
+import { TEXT_RULES } from '@/lib/form/schema';
+
+const { contact: c } = useCopy('en');
+const f = c.form.fields;
+
+// Cloudflare Turnstile is the only third-party resource on the site, and only on this page.
+Astro.csp.insertScriptResource("'self'");
+Astro.csp.insertScriptResource('https://challenges.cloudflare.com');
+Astro.csp.insertDirective('frame-src https://challenges.cloudflare.com');
+---
+
+<BaseLayout title={c.meta.title} description={c.meta.description}>
+  <PageHero eyebrow={c.hero.eyebrow} title={c.hero.title} lede={c.hero.lede} />
+
+  <div class="container contact">
+    <div class="contact__form">
+      <div id="error-summary" class="error-summary" role="alert" tabindex="-1" hidden>
+        <p class="error-summary__title">{c.states.errorSummary}</p>
+        <ul></ul>
+      </div>
+      <div id="form-status" class="form-status" tabindex="-1" hidden>
+        <p class="form-status__title"></p>
+        <p class="form-status__text"></p>
+      </div>
+
+      <noscript>
+        <p class="form-status form-status--shown">
+          {c.form.noscript} <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>.
+        </p>
+      </noscript>
+
+      <form id="review-form" action="/api/review-request/" method="post" novalidate>
+        <fieldset class="topic" data-field="topic">
+          <legend>{c.form.topic.label} <span class="field__req">(required)</span></legend>
+          <div class="topic__options">
+            {
+              c.form.topic.options.map((o, i) => (
+                <label class="topic__option">
+                  <input type="radio" name="topic" value={o.value} checked={i === 0} aria-describedby="f-topic-error" />
+                  <span>{o.label}</span>
+                </label>
+              ))
+            }
+          </div>
+          <p id="f-topic-error" class="field__error" data-error></p>
+        </fieldset>
+
+        <div class="field-grid">
+          <FormField
+            name="name"
+            label={f.name.label}
+            autocomplete={f.name.autocomplete}
+            maxlength={TEXT_RULES.name.max}
+            required="always"
+          />
+          <FormField
+            name="email"
+            label={f.email.label}
+            hint={f.email.hint}
+            type="email"
+            autocomplete={f.email.autocomplete}
+            maxlength={TEXT_RULES.email.max}
+            required="always"
+          />
+          <FormField
+            name="company"
+            label={f.company.label}
+            autocomplete={f.company.autocomplete}
+            maxlength={TEXT_RULES.company.max}
+            required="always"
+          />
+          <FormField
+            name="website"
+            label={f.website.label}
+            hint={f.website.hint}
+            inputmode="url"
+            autocomplete={f.website.autocomplete}
+            maxlength={TEXT_RULES.website.max}
+            required="review"
+          />
+        </div>
+        <FormField
+          name="system"
+          label={f.system.label}
+          hint={f.system.hint}
+          maxlength={TEXT_RULES.system.max}
+          required="review"
+        />
+        <FormField
+          name="touchpoint"
+          label={f.touchpoint.label}
+          hint={f.touchpoint.hint}
+          multiline
+          maxlength={TEXT_RULES.touchpoint.max}
+          required="review"
+        />
+        <FormField
+          name="markets"
+          label={f.markets.label}
+          hint={f.markets.hint}
+          maxlength={TEXT_RULES.markets.max}
+          required="review"
+        />
+        <FormField
+          name="message"
+          label={f.message.label}
+          hint={f.message.hint}
+          multiline
+          maxlength={TEXT_RULES.message.max}
+          required="always"
+        />
+
+        <p class="sensitive">{c.form.sensitive}</p>
+
+        <div class="hp" aria-hidden="true">
+          <label for="f-hp">Fax number (leave this empty)</label>
+          <input id="f-hp" type="text" name={HONEYPOT_FIELD} tabindex="-1" autocomplete="off" />
+        </div>
+
+        <div class="field consent" data-field="consent">
+          <label class="consent__label">
+            <input type="checkbox" name="consent" id="f-consent" required aria-describedby="f-consent-error" />
+            <span>{f.consent.label} <a href="/privacy/">Privacy notice</a>.</span>
+          </label>
+          <p id="f-consent-error" class="field__error" data-error></p>
+        </div>
+
+        <div id="turnstile-slot" class="turnstile-slot"></div>
+
+        <button type="submit" class="btn btn--primary submit">{c.form.submit}</button>
+      </form>
+    </div>
+
+    <aside class="contact__aside" aria-labelledby="next-title">
+      <h2 id="next-title">{c.aside.title}</h2>
+      <ol>
+        {c.aside.items.map((i) => <li>{i}</li>)}
+      </ol>
+      <p>{c.aside.privacy} <a href="/privacy/">{c.aside.privacyLink}</a>.</p>
+      <p>Prefer email? <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a></p>
+    </aside>
+  </div>
+</BaseLayout>
+
+<script>
+  import { initReviewForm } from '@/scripts/review-form';
+  initReviewForm();
+</script>
+
+<style>
+  .contact {
+    display: grid;
+    gap: 3rem;
+    padding-block: clamp(2.5rem, 6vw, 4rem) var(--section-space);
+    align-items: start;
+  }
+  @media (min-width: 64rem) {
+    .contact {
+      grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+      gap: 4rem;
+    }
+    .contact__aside {
+      position: sticky;
+      top: 6rem;
+    }
+  }
+  .contact__form {
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: clamp(1.25rem, 4vw, 2.5rem);
+  }
+  form {
+    display: grid;
+    gap: 1.5rem;
+  }
+  .field-grid {
+    display: grid;
+    gap: 1.5rem;
+  }
+  @media (min-width: 40rem) {
+    .field-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .topic {
+    border: 0;
+    padding: 0;
+    margin: 0;
+  }
+  .topic legend {
+    font-weight: 600;
+    padding: 0;
+  }
+  .topic .field__req {
+    font-weight: 400;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+  .topic__options {
+    display: grid;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+  }
+  .topic__option {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    border: 1px solid var(--control-border);
+    border-radius: var(--radius-sm);
+    padding: 0.75rem 1rem;
+    cursor: pointer;
+    font-weight: 500;
+  }
+  .topic__option:has(input:checked) {
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent);
+    background: var(--done-bg);
+  }
+  .topic__option:has(input:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .topic__option input,
+  .consent__label input {
+    accent-color: var(--accent);
+    width: 1.15rem;
+    height: 1.15rem;
+    flex-shrink: 0;
+  }
+  .consent__label {
+    display: flex;
+    gap: 0.75rem;
+    align-items: flex-start;
+  }
+  .consent__label input {
+    margin-top: 0.25rem;
+  }
+  .sensitive {
+    margin: 0;
+    padding: 0.9rem 1rem;
+    background: var(--paper);
+    border-radius: var(--radius-sm);
+    font-size: 0.925rem;
+  }
+  .hp {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .turnstile-slot:empty {
+    display: none;
+  }
+  .submit {
+    justify-self: start;
+    min-width: 12rem;
+  }
+  .submit[aria-busy='true'] {
+    opacity: 0.75;
+    cursor: progress;
+  }
+  .error-summary,
+  .form-status {
+    border-radius: var(--radius-sm);
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.5rem;
+  }
+  .error-summary {
+    background: var(--missing-bg);
+    color: var(--missing-fg);
+    border: 1px solid var(--missing-fg);
+  }
+  .error-summary__title,
+  .form-status__title {
+    font-weight: 600;
+    margin: 0 0 0.35rem;
+  }
+  .error-summary ul {
+    margin: 0;
+    padding-left: 1.2rem;
+  }
+  .error-summary a {
+    color: var(--missing-fg);
+  }
+  .form-status {
+    background: var(--review-bg);
+    color: var(--review-fg);
+    border: 1px solid var(--review-fg);
+  }
+  .form-status :global(a) {
+    color: var(--review-fg);
+  }
+  .form-status__text {
+    margin: 0;
+  }
+  .form-status--shown {
+    margin: 0 0 1.5rem;
+  }
+  .contact__aside h2 {
+    font-size: var(--step-1);
+  }
+  .contact__aside ol {
+    padding-left: 1.25rem;
+  }
+  .contact__aside li {
+    margin-bottom: 0.5rem;
+  }
+</style>
