@@ -6,7 +6,7 @@ import { handleReviewRequest, type FormEnv } from '@/lib/form/handler';
 export const prerender = false;
 
 const handler: APIRoute = ({ request }) => {
-  const e = env as unknown as FormEnv & { EMAIL?: SendEmail; FORM_RATE_LIMITER?: RateLimit };
+  const e = env as FormEnv & { EMAIL?: SendEmailBinding; FORM_RATE_LIMITER?: RateLimitBinding };
   return handleReviewRequest(request, {
     env: e,
     ...(e.EMAIL ? { email: e.EMAIL } : {}),

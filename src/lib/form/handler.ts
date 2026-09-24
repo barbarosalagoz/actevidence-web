@@ -25,22 +25,15 @@ export interface FormEnv {
 
 export interface FormDeps {
   env: FormEnv;
-  email?: { send(message: EmailMessageBuilder): Promise<{ messageId: string }> };
-  rateLimiter?: { limit(opts: { key: string }): Promise<{ success: boolean }> };
+  email?: SendEmailBinding;
+  rateLimiter?: RateLimitBinding;
   fetchImpl?: typeof fetch;
   now?: () => number;
   log?: (event: string, detail?: Record<string, unknown>) => void;
 }
 
 export type SubmitStatus =
-  | 'sent'
-  | 'invalid'
-  | 'not_configured'
-  | 'rate_limited'
-  | 'too_fast'
-  | 'verification_failed'
-  | 'rejected'
-  | 'failed';
+  'sent' | 'invalid' | 'not_configured' | 'rate_limited' | 'too_fast' | 'verification_failed' | 'rejected' | 'failed';
 
 /** Names (never values) of settings still missing for real delivery. */
 export function missingConfig(deps: Pick<FormDeps, 'env' | 'email'>): string[] {
