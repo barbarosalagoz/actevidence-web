@@ -182,6 +182,15 @@ describe('configured delivery', () => {
       expect(d.email!.send).not.toHaveBeenCalled();
     }
   });
+  it('accepts hostnames from TURNSTILE_ALLOWED_HOSTNAMES when set', async () => {
+    const d = deps({
+      env: { ...configuredEnv, TURNSTILE_ALLOWED_HOSTNAMES: 'www.actevidence.tech, preview.example' },
+      fetchImpl: turnstileFetch({ success: true, action: 'review_request', hostname: 'preview.example' }),
+    });
+    expect((await post(await validBody(), d)).body.status).toBe('sent');
+    const strict = deps({ env: { ...configuredEnv, TURNSTILE_ALLOWED_HOSTNAMES: 'www.actevidence.tech' } });
+    expect((await post(await validBody(), strict)).status).toBe(403);
+  });
   it('rejects a missing Turnstile token without calling siteverify', async () => {
     const d = deps();
     const r = await post({ ...(await validBody()), turnstileToken: undefined }, d);

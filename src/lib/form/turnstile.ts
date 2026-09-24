@@ -9,10 +9,10 @@ export async function verifyTurnstile(opts: {
   secret: string;
   token: unknown;
   remoteIp: string | null;
-  expectedHostname: string;
+  expectedHostnames: string[];
   fetchImpl?: typeof fetch;
 }): Promise<TurnstileResult> {
-  const { secret, token, remoteIp, expectedHostname, fetchImpl = fetch } = opts;
+  const { secret, token, remoteIp, expectedHostnames, fetchImpl = fetch } = opts;
   if (typeof token !== 'string' || token.length < 10 || token.length > 2048) return 'rejected';
 
   const body = new FormData();
@@ -31,6 +31,6 @@ export async function verifyTurnstile(opts: {
   }
   if (outcome.success !== true) return 'rejected';
   if (outcome.action !== TURNSTILE_ACTION) return 'rejected';
-  if (outcome.hostname !== expectedHostname) return 'rejected';
+  if (!outcome.hostname || !expectedHostnames.includes(outcome.hostname)) return 'rejected';
   return 'ok';
 }

@@ -21,6 +21,8 @@ export interface FormEnv {
   FORM_SIGNING_SECRET?: string;
   LEAD_TO_EMAIL?: string;
   LEAD_FROM_EMAIL?: string;
+  /** Optional comma-separated hostnames accepted from Turnstile. Defaults to the request's hostname. */
+  TURNSTILE_ALLOWED_HOSTNAMES?: string;
 }
 
 export interface FormDeps {
@@ -46,6 +48,14 @@ export function missingConfig(deps: Pick<FormDeps, 'env' | 'email'>): string[] {
   if (!env.LEAD_FROM_EMAIL) missing.push('LEAD_FROM_EMAIL');
   if (!deps.email) missing.push('EMAIL (send_email binding)');
   return missing;
+}
+
+function allowedHostnames(env: FormEnv, url: URL): string[] {
+  const list = (env.TURNSTILE_ALLOWED_HOSTNAMES ?? '')
+    .split(',')
+    .map((h) => h.trim().toLowerCase())
+    .filter(Boolean);
+  return list.length ? list : [url.hostname];
 }
 
 export async function handleReviewRequest(request: Request, deps: FormDeps): Promise<Response> {
@@ -111,7 +121,7 @@ export async function handleReviewRequest(request: Request, deps: FormDeps): Pro
     secret: deps.env.TURNSTILE_SECRET_KEY!,
     token: body.turnstileToken,
     remoteIp: ip,
-    expectedHostname: url.hostname,
+    expectedHostnames: allowedHostnames(deps.env, url),
     ...(deps.fetchImpl ? { fetchImpl: deps.fetchImpl } : {}),
   });
   if (turnstile === 'rejected') return json({ status: 'verification_failed' satisfies SubmitStatus }, 403);
