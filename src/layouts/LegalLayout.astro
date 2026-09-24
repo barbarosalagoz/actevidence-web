@@ -1,0 +1,49 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { formatDate } from '@/lib/dates';
+
+interface Props {
+  title: string;
+  description: string;
+  updated: string;
+}
+const { title, description, updated } = Astro.props;
+---
+
+<BaseLayout title={title} description={description}>
+  <article class="container legal" aria-labelledby="legal-title">
+    <header>
+      <p class="eyebrow">Legal · Draft</p>
+      <h1 id="legal-title">{title}</h1>
+      <p class="draft" role="note">
+        <strong>Draft pending legal review.</strong> This text is an editable draft. It has not been approved by a lawyer
+        and must not be relied on as final. Items marked “Placeholder” must be completed before launch.
+      </p>
+      <p class="mono legal__date">Draft last edited {formatDate(updated)}</p>
+    </header>
+    <div class="prose">
+      <slot />
+    </div>
+  </article>
+</BaseLayout>
+
+<style>
+  .legal {
+    padding-block: clamp(3rem, 7vw, 5rem) var(--section-space);
+  }
+  .legal header {
+    max-width: 42rem;
+    margin-bottom: 2.5rem;
+  }
+  .draft {
+    border: 1px solid var(--missing-fg);
+    background: var(--missing-bg);
+    color: var(--missing-fg);
+    border-radius: var(--radius-sm);
+    padding: 1rem 1.25rem;
+  }
+  .legal__date {
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+</style>
