@@ -1,0 +1,257 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import SampleReportCard from '@/components/report/SampleReportCard.astro';
+import ButtonLink from '@/components/ui/ButtonLink.astro';
+import Card from '@/components/ui/Card.astro';
+import Section from '@/components/ui/Section.astro';
+import SectionHeading from '@/components/ui/SectionHeading.astro';
+import { site } from '@/config/site';
+import { useCopy } from '@/i18n';
+import { deliverables } from '@/i18n/en/review';
+import { organizationSchema } from '@/lib/structured-data';
+
+const { home: c } = useCopy('en');
+---
+
+<BaseLayout title={c.meta.title} description={c.meta.description} bareTitle structuredData={[organizationSchema()]}>
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="container hero__grid">
+      <div class="hero__copy">
+        <p class="eyebrow">{c.hero.eyebrow}</p>
+        <h1 id="hero-title">{c.hero.title}</h1>
+        <p class="lede">{c.hero.lede}</p>
+        <div class="btn-row">
+          <ButtonLink href="/contact/?topic=review">{c.hero.primaryCta}</ButtonLink>
+          <ButtonLink href="/contact/?topic=workshop" variant="secondary">{c.hero.secondaryCta}</ButtonLink>
+        </div>
+        <p class="hero__note">{c.hero.note}</p>
+      </div>
+      <div class="hero__card">
+        <SampleReportCard />
+      </div>
+    </div>
+  </section>
+
+  <Section tone="white" labelledby="audiences-title">
+    <SectionHeading id="audiences-title" eyebrow={c.audiences.eyebrow} title={c.audiences.title} />
+    <ul class="grid grid-3 plain-list audiences">
+      {
+        c.audiences.items.map((a) => (
+          <li>
+            <h3>{a.title}</h3>
+            <p class="muted">{a.text}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </Section>
+
+  <Section labelledby="reviewed-title">
+    <div class="split">
+      <SectionHeading id="reviewed-title" eyebrow={c.reviewed.eyebrow} title={c.reviewed.title} intro={c.reviewed.intro} />
+      <ul class="check-list reviewed-list">
+        {c.reviewed.items.map((item) => <li>{item}</li>)}
+      </ul>
+    </div>
+  </Section>
+
+  <Section tone="ink" labelledby="steps-title">
+    <SectionHeading id="steps-title" eyebrow={c.steps.eyebrow} title={c.steps.title} />
+    <ol class="steps plain-list grid grid-4">
+      {
+        c.steps.items.map((s, i) => (
+          <li class="step">
+            <span class="step__n mono">0{i + 1}</span>
+            <h3>{s.name}</h3>
+            <p>{s.text}</p>
+          </li>
+        ))
+      }
+    </ol>
+  </Section>
+
+  <Section labelledby="receive-title">
+    <SectionHeading id="receive-title" eyebrow={c.receive.eyebrow} title={c.receive.title} intro={c.receive.intro} />
+    <ul class="grid grid-3 plain-list">
+      {
+        deliverables.map((d) => (
+          <Card as="li">
+            <h3>{d.title}</h3>
+            <p class="muted">{d.text}</p>
+          </Card>
+        ))
+      }
+    </ul>
+    <p class="after-grid"><a href="/sample-report/">{c.receive.cta} →</a></p>
+  </Section>
+
+  <Section tone="white" labelledby="applicability-title">
+    <SectionHeading
+      id="applicability-title"
+      eyebrow={c.applicability.eyebrow}
+      title={c.applicability.title}
+      intro={c.applicability.text}
+    />
+    <ul class="grid grid-3 plain-list factors">
+      {
+        c.applicability.factors.map((f, i) => (
+          <li>
+            <span class="mono factors__n">{String.fromCharCode(65 + i)}</span>
+            <h3>{f.title}</h3>
+            <p class="muted">{f.text}</p>
+          </li>
+        ))
+      }
+    </ul>
+    <div class="timing">
+      <p>{c.applicability.timing}</p>
+      <p class="timing__source mono">
+        Source: <a href="https://digital-strategy.ec.europa.eu/en/faqs/transparency-obligations-under-article-50-ai-act"
+          >{c.applicability.timingSource}</a
+        >
+      </p>
+      <p><a href="/resources/article-50-in-practice/">{c.applicability.link} →</a></p>
+    </div>
+  </Section>
+
+  <Section labelledby="training-title" tight>
+    <div class="teaser">
+      <div>
+        <p class="eyebrow">{c.training.eyebrow}</p>
+        <h2 id="training-title">{c.training.title}</h2>
+        <p class="lede">{c.training.text}</p>
+      </div>
+      <ButtonLink href="/team-training/" variant="secondary">{c.training.cta}</ButtonLink>
+    </div>
+  </Section>
+
+  <Section tone="ink" labelledby="final-title">
+    <div class="final">
+      <h2 id="final-title">{c.final.title}</h2>
+      <p class="lede">{c.final.text}</p>
+      <div class="btn-row">
+        <ButtonLink href="/contact/?topic=review" onDark>{c.final.primaryCta}</ButtonLink>
+        <ButtonLink href="/contact/?topic=workshop" variant="secondary" onDark>{c.final.secondaryCta}</ButtonLink>
+      </div>
+      <p class="final__mail">Or email <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a></p>
+    </div>
+  </Section>
+</BaseLayout>
+
+<style>
+  .hero {
+    padding-block: clamp(3rem, 8vw, 6.5rem) clamp(3.5rem, 8vw, 6rem);
+  }
+  .hero__grid {
+    display: grid;
+    gap: clamp(2.5rem, 6vw, 4rem);
+    align-items: center;
+  }
+  .hero h1 {
+    max-width: 17ch;
+  }
+  .hero .lede {
+    margin-bottom: 2rem;
+  }
+  .hero__note {
+    margin-top: 1.25rem;
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+  @media (min-width: 64rem) {
+    .hero__grid {
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    }
+  }
+  .audiences li {
+    border-top: 1px solid var(--ink);
+    padding-top: 1.25rem;
+  }
+  .audiences h3,
+  .factors h3 {
+    font-size: var(--step-1);
+    margin-bottom: 0.4rem;
+  }
+  .split {
+    display: grid;
+    gap: 1rem 4rem;
+  }
+  @media (min-width: 64rem) {
+    .split {
+      grid-template-columns: 1fr 1fr;
+      align-items: start;
+    }
+  }
+  .reviewed-list li {
+    padding-block: 0.4rem 0.9rem;
+    border-bottom: 1px solid var(--line);
+    font-size: 1.05rem;
+  }
+  .step {
+    border-top: 1px solid var(--muted);
+    padding-top: 1.25rem;
+  }
+  .step__n {
+    display: block;
+    color: var(--accent-on-dark);
+    font-size: 0.8rem;
+    margin-bottom: 0.75rem;
+  }
+  .step h3 {
+    font-size: var(--step-2);
+    margin-bottom: 0.5rem;
+  }
+  .after-grid {
+    margin-top: 2rem;
+    font-weight: 600;
+  }
+  .factors__n {
+    display: inline-grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border: 1px solid var(--ink);
+    border-radius: 50%;
+    font-size: 0.8rem;
+    margin-bottom: 1rem;
+  }
+  .timing {
+    margin-top: 2.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--line);
+    max-width: 48rem;
+  }
+  .timing__source {
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  .teaser {
+    display: grid;
+    gap: 1.5rem;
+    align-items: end;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--white);
+    padding: clamp(1.5rem, 5vw, 3rem);
+  }
+  .teaser h2 {
+    font-size: var(--step-2);
+  }
+  .teaser .lede {
+    margin-bottom: 0;
+  }
+  @media (min-width: 48rem) {
+    .teaser {
+      grid-template-columns: 1fr auto;
+    }
+  }
+  .final {
+    max-width: 44rem;
+  }
+  .final .lede {
+    margin-bottom: 2rem;
+  }
+  .final__mail {
+    margin-top: 1.5rem;
+  }
+</style>
