@@ -1,0 +1,353 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHero from '@/components/layout/PageHero.astro';
+import FictionalBadge from '@/components/report/FictionalBadge.astro';
+import FindingsTable from '@/components/report/FindingsTable.astro';
+import ButtonLink from '@/components/ui/ButtonLink.astro';
+import StatusPill from '@/components/ui/StatusPill.astro';
+import { useCopy } from '@/i18n';
+import type { Status } from '@/lib/status';
+
+const { sampleReport: r } = useCopy('en');
+const counts = (['missing', 'review', 'done'] as Status[]).map((status) => ({
+  status,
+  count: r.findings.items.filter((f) => f.status === status).length,
+}));
+const h = r.header;
+const summary: [string, string][] = [
+  ['Report ID', h.reportId],
+  ['Client', h.client],
+  ['System', h.system],
+  ['Channels', h.channels],
+  ['Markets', h.markets],
+  ['Reviewed', h.reviewed],
+  ['Version', h.version],
+];
+---
+
+<BaseLayout title={r.meta.title} description={r.meta.description}>
+  <PageHero eyebrow={r.hero.eyebrow} title={r.hero.title} lede={r.hero.lede} />
+
+  <div class="container report-wrap">
+    <p class="banner" role="note"><strong>Fictional example.</strong> {r.hero.banner}</p>
+
+    <article class="report" aria-labelledby="report-title">
+      <header class="report__header">
+        <FictionalBadge />
+        <h2 id="report-title">Article 50 Review: {h.system}</h2>
+        <dl class="report__summary">
+          {
+            summary.map(([k, v]) => (
+              <div>
+                <dt>{k}</dt>
+                <dd class:list={{ mono: k === 'Report ID' || k === 'Version' }}>{v}</dd>
+              </div>
+            ))
+          }
+        </dl>
+        <div class="report__counts" aria-label="Findings by status">
+          {
+            counts.map((c) => (
+              <span class="report__count">
+                <StatusPill status={c.status} /> <span class="mono">×{c.count}</span>
+              </span>
+            ))
+          }
+        </div>
+      </header>
+
+      <nav class="report__toc" aria-label="Report sections">
+        <ol>
+          <li><a href="#scope">{r.scope.title}</a></li>
+          <li><a href="#flow">{r.flow.title}</a></li>
+          <li><a href="#findings">{r.findings.title}</a></li>
+          <li><a href="#evidence">{r.evidence.title}</a></li>
+          <li><a href="#actions">{r.actions.title}</a></li>
+          <li><a href="#call">{r.call.title}</a></li>
+          <li><a href="#limits">{r.limits.title}</a></li>
+        </ol>
+      </nav>
+
+      <section class="report__section" aria-labelledby="scope">
+        <FictionalBadge />
+        <h3 id="scope"><span class="mono">1</span> {r.scope.title}</h3>
+        <div class="cols">
+          <div>
+            <h4>In scope</h4>
+            <ul>{r.scope.inScope.map((i) => <li>{i}</li>)}</ul>
+          </div>
+          <div>
+            <h4>Out of scope</h4>
+            <ul>{r.scope.outOfScope.map((i) => <li>{i}</li>)}</ul>
+          </div>
+        </div>
+        <h4>Role assumptions (to confirm)</h4>
+        <ul>{r.scope.assumptions.map((i) => <li>{i}</li>)}</ul>
+      </section>
+
+      <section class="report__section" aria-labelledby="flow">
+        <FictionalBadge />
+        <h3 id="flow"><span class="mono">2</span> {r.flow.title}</h3>
+        <ol class="flow plain-list">
+          {
+            r.flow.steps.map((s) => (
+              <li>
+                <span class="mono">{s.id}</span>
+                {s.text}
+              </li>
+            ))
+          }
+        </ol>
+      </section>
+
+      <section class="report__section" aria-labelledby="findings">
+        <FictionalBadge />
+        <h3 id="findings"><span class="mono">3</span> {r.findings.title}</h3>
+        <FindingsTable findings={r.findings.items} />
+      </section>
+
+      <section class="report__section" aria-labelledby="evidence">
+        <FictionalBadge />
+        <h3 id="evidence"><span class="mono">4</span> {r.evidence.title}</h3>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Evidence notes table">
+          <table class="evidence">
+            <thead>
+              <tr>
+                <th scope="col">ID</th>
+                <th scope="col">Type</th>
+                <th scope="col">Where</th>
+                <th scope="col">Captured</th>
+                <th scope="col">Note</th>
+                <th scope="col">SHA-256</th>
+              </tr>
+            </thead>
+            <tbody>
+              {
+                r.evidence.items.map((e) => (
+                  <tr id={e.id.toLowerCase()}>
+                    <th scope="row" class="mono">
+                      {e.id}
+                    </th>
+                    <td>{e.kind}</td>
+                    <td>{e.where}</td>
+                    <td class="mono">{e.captured}</td>
+                    <td>{e.note}</td>
+                    <td class="mono">{e.sha256}</td>
+                  </tr>
+                ))
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="report__section" aria-labelledby="actions">
+        <FictionalBadge />
+        <h3 id="actions"><span class="mono">5</span> {r.actions.title}</h3>
+        <ol class="actions plain-list">
+          {
+            r.actions.items.map((a) => (
+              <li class="action">
+                <div class="action__head">
+                  <span class="mono">{a.id}</span>
+                  <span class="mono action__prio">Priority: {a.priority}</span>
+                </div>
+                <h4>{a.title}</h4>
+                <p class="muted">{a.detail}</p>
+                <p class="action__meta mono">
+                  Addresses {a.addresses.join(', ')} · Owner: {a.owner}
+                </p>
+              </li>
+            ))
+          }
+        </ol>
+      </section>
+
+      <section class="report__section" aria-labelledby="call">
+        <FictionalBadge />
+        <h3 id="call"><span class="mono">6</span> {r.call.title}</h3>
+        <p>{r.call.text}</p>
+      </section>
+
+      <section class="report__section" aria-labelledby="limits">
+        <h3 id="limits"><span class="mono">7</span> {r.limits.title}</h3>
+        <p>{r.limits.text}</p>
+      </section>
+    </article>
+
+    <div class="report-cta">
+      <h2>{r.cta.title}</h2>
+      <p class="lede">{r.cta.text}</p>
+      <div class="btn-row">
+        <ButtonLink href="/contact/?topic=review">{r.cta.button}</ButtonLink>
+        <ButtonLink href="/article-50-review/" variant="secondary">About the review</ButtonLink>
+      </div>
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .report-wrap {
+    padding-block: clamp(2rem, 5vw, 3.5rem) var(--section-space);
+  }
+  .banner {
+    border: 1px solid var(--ink);
+    border-radius: var(--radius-sm);
+    padding: 1rem 1.25rem;
+    background: var(--white);
+    max-width: 60rem;
+  }
+  .report {
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: clamp(1.25rem, 4vw, 3rem);
+    max-width: 60rem;
+  }
+  .report__header h2 {
+    font-size: var(--step-3);
+  }
+  .report__summary {
+    display: grid;
+    gap: 0.75rem 2rem;
+    margin: 1.5rem 0;
+  }
+  @media (min-width: 40rem) {
+    .report__summary {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .report__summary dt,
+  .report h4 {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .report h4 {
+    margin: 1.25rem 0 0.5rem;
+  }
+  .report__summary dd {
+    margin: 0;
+  }
+  .report__counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--line);
+  }
+  .report__count {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .report__toc {
+    margin-block: 2rem;
+    padding: 1.25rem 1.5rem;
+    background: var(--paper);
+    border-radius: var(--radius-sm);
+  }
+  .report__toc ol {
+    margin: 0;
+    padding-left: 1.25rem;
+    columns: 2 14rem;
+  }
+  .report__section {
+    padding-top: 2rem;
+    margin-top: 2rem;
+    border-top: 1px solid var(--line);
+  }
+  .report__section > h3 {
+    font-size: var(--step-2);
+    display: flex;
+    gap: 0.75rem;
+    align-items: baseline;
+  }
+  .report__section > h3 .mono {
+    font-size: 0.9rem;
+    color: var(--accent);
+  }
+  .cols {
+    display: grid;
+    gap: 0 2rem;
+  }
+  @media (min-width: 40rem) {
+    .cols {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .report ul {
+    padding-left: 1.2rem;
+  }
+  .flow li {
+    display: grid;
+    grid-template-columns: 2.5rem 1fr;
+    padding-block: 0.6rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .flow .mono {
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+  .evidence {
+    width: 100%;
+    min-width: 46rem;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+  }
+  .evidence th,
+  .evidence td {
+    text-align: left;
+    vertical-align: top;
+    padding: 0.65rem 0.5rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .evidence thead th {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-bottom-color: var(--ink);
+  }
+  .evidence .mono {
+    font-size: 0.8rem;
+  }
+  .action {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1rem;
+  }
+  .action__head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  .action h4 {
+    font-family: var(--font-body);
+    font-size: 1.05rem;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--ink);
+    font-weight: 600;
+    margin: 0.5rem 0 0.35rem;
+  }
+  .action__meta {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin: 0;
+  }
+  .report-cta {
+    margin-top: var(--section-space);
+    max-width: 44rem;
+  }
+  .report-cta .lede {
+    margin-bottom: 2rem;
+  }
+</style>

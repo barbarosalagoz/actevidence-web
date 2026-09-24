@@ -208,7 +208,7 @@ export const sampleReport = {
     title: 'What an Article 50 review report looks like.',
     lede: 'A complete, fictional report for an invented company. It shows the structure and the level of detail you can expect, not a real customer or a real result.',
     banner:
-      'Fictional example. Example Retail, “Robin”, all dates, observations and evidence are invented for illustration. This is not legal advice.',
+      'Example Retail, “Robin”, all dates, observations and evidence are invented for illustration. This is not legal advice.',
   },
   header: {
     reportId: 'AE-SAMPLE-0001',
