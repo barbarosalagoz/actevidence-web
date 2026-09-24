@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "actevidence-web",
+  "main": "@astrojs/cloudflare/entrypoints/server",
+  "compatibility_date": "2026-09-20",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "binding": "ASSETS",
+    "directory": "./dist",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  // Lead notifications via Cloudflare Email Routing. Recipients must be verified
+  // destination addresses on the account. See docs/DEPLOY.md.
+  "send_email": [{ "name": "EMAIL" }],
+  // Per-IP limit for the review-request endpoint (period must be 10 or 60 seconds).
+  "ratelimits": [
+    {
+      "name": "FORM_RATE_LIMITER",
+      "namespace_id": "1001",
+      "simple": { "limit": 5, "period": 60 }
+    }
+  ],
+  "observability": { "enabled": true }
+  // Custom domains are added after the zone is active on Cloudflare (docs/DEPLOY.md):
+  // "routes": [{ "pattern": "actevidence.tech", "custom_domain": true }]
+}
