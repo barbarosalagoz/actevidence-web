@@ -1,0 +1,24 @@
+# Security headers for static assets (Cloudflare Workers static assets).
+# Worker-generated responses (/api/*) set their own headers in src/lib/http.ts.
+#
+# The page CSP (script/style hashes) is emitted by Astro as a <meta> tag. Directives that
+# a <meta> CSP cannot carry (frame-ancestors) live here. Browsers enforce both policies,
+# so this header only adds restrictions and never needs the script/style hashes.
+/*
+  Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'
+  Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-origin
+
+/brand/*
+  Cache-Control: public, max-age=86400
+  Access-Control-Allow-Origin: *
+  Cross-Origin-Resource-Policy: cross-origin
+
+/og/*
+  Cache-Control: public, max-age=86400
+  Cross-Origin-Resource-Policy: cross-origin
