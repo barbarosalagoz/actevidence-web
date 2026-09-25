@@ -101,8 +101,11 @@ services:
       FORM_SIGNING_KEY_FILE: /run/secrets/form_signing_key
       IP_HASH_KEY_FILE: /run/secrets/ip_hash_key
       STAFF_TOKEN_SHA256_FILE: /run/secrets/staff_token_sha256
-      SMTP_URL: smtp://mailpit:1025
-      NOTIFY_TO: staff@actevidence.test
+      # Mailpit: no TLS, no credentials (development only; production requires TLS on 465 or 587).
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_TLS: none
+      LEAD_TO_EMAIL: staff@actevidence.test
       STAFF_QUEUE_URL: http://127.0.0.1:8081/staff/v1/leads
       OUTBOX_INTERVAL_SECS: "2"
       RUST_LOG: info

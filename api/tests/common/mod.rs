@@ -78,12 +78,13 @@ pub fn config(turnstile: TurnstileMode) -> Config {
         ip_hash_key: rand::random::<[u8; 32]>().to_vec(),
         staff_token_sha256: crypto::sha256(STAFF_TOKEN.as_bytes()),
         turnstile,
-        smtp_url: None,
-        notify_from: "ActEvidence <forms@actevidence.tech>".into(),
-        notify_to: Some("staff@example.com".into()),
+        smtp: None,
+        lead_from_email: "notifications@actevidence.tech".into(),
+        lead_to_email: Some("staff@example.com".into()),
         staff_queue_url: "http://staff.tailnet/queue".into(),
         retention_interval: Duration::from_secs(3600),
         outbox_interval: Duration::from_secs(3600),
+        chat: actevidence_api::config::ChatConfig::disabled(),
     }
 }
 
@@ -100,6 +101,15 @@ pub async fn app(
     conn_opts: PgConnectOptions,
     turnstile: TurnstileMode,
 ) -> TestApp {
+    app_with(pool_opts, conn_opts, config(turnstile)).await
+}
+
+/// Like `app`, with a full configuration (e.g. the assistant switched on).
+pub async fn app_with(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+    cfg: Config,
+) -> TestApp {
     let resolver = Resolver::Static(Arc::new(HashMap::from([
         (
             "example.com".to_owned(),
@@ -111,7 +121,7 @@ pub async fn app(
         ),
     ])));
     let state = AppState {
-        cfg: Arc::new(config(turnstile)),
+        cfg: Arc::new(cfg),
         public_db: role_pool(&pool_opts, &conn_opts, "ae_api_public").await,
         staff_db: role_pool(&pool_opts, &conn_opts, "ae_api_staff").await,
         maintenance_db: role_pool(&pool_opts, &conn_opts, "ae_maintenance").await,

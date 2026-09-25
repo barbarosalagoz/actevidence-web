@@ -300,6 +300,7 @@ async fn turnstile_app(
             site_key: "site-key".into(),
             secret: "turnstile-secret".into(),
             verify_url: format!("{}/siteverify", server.uri()).parse().unwrap(),
+            accept_testing_keys: false,
         },
     )
     .await
@@ -409,6 +410,63 @@ async fn turnstile_fails_closed(opts: PgPoolOptions, conn: PgConnectOptions) {
         .await
         .unwrap();
     assert_eq!(leads, 0);
+}
+
+/// Cloudflare's public testing keys pass for anyone. Their results are rejected unless a test stack
+/// opted in (the setting is refused in production).
+#[sqlx::test(migrations = "../db/migrations")]
+async fn turnstile_testing_key_results_are_rejected_by_default(
+    opts: PgPoolOptions,
+    conn: PgConnectOptions,
+) {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "success": true, "hostname": "example.com",
+            "metadata": { "result_with_testing_key": true }
+        })))
+        .mount(&server)
+        .await;
+    let t = turnstile_app(opts.clone(), conn.clone(), &server).await;
+    let s = aged_session();
+    let res = send(
+        &t.public,
+        post_json(
+            "/v1/review-requests",
+            &review_body(&s),
+            &s.csrf_token,
+            "203.0.113.30",
+        ),
+    )
+    .await;
+    assert_eq!(
+        (res.status, res.body["status"].as_str()),
+        (StatusCode::FORBIDDEN, Some("verification_failed"))
+    );
+
+    let accepting = app(
+        opts,
+        conn,
+        TurnstileMode::Enforce {
+            site_key: "1x00000000000000000000AA".into(),
+            secret: "1x0000000000000000000000000000000AA".into(),
+            verify_url: format!("{}/siteverify", server.uri()).parse().unwrap(),
+            accept_testing_keys: true,
+        },
+    )
+    .await;
+    let s = aged_session();
+    let res = send(
+        &accepting.public,
+        post_json(
+            "/v1/review-requests",
+            &review_body(&s),
+            &s.csrf_token,
+            "203.0.113.31",
+        ),
+    )
+    .await;
+    assert_eq!(res.status, StatusCode::CREATED);
 }
 
 fn scan_body(session: &actevidence_api::crypto::FormSession, url: &str) -> serde_json::Value {
