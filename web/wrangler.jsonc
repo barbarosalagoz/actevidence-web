@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Static site only: no Worker script. Deployed to Cloudflare (free tier).
+  "name": "actevidence-web",
+  "compatibility_date": "2026-09-20",
+  "assets": {
+    "directory": "./dist/client",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page",
+  },
+}
