@@ -29,6 +29,11 @@ enum Command {
     },
     /// Read a staff token from stdin and print the SHA-256 to configure as STAFF_TOKEN_SHA256.
     HashStaffToken,
+    /// Health probe for container healthchecks (the runtime image has no shell or curl).
+    Probe {
+        #[arg(long, default_value = "http://127.0.0.1:8080/readyz")]
+        url: String,
+    },
 }
 
 async fn pool(url: &str, max: u32) -> Result<sqlx::PgPool> {
@@ -96,6 +101,16 @@ async fn main() -> Result<()> {
                 hex::encode(actevidence_api::crypto::sha256(token.as_bytes()))
             );
             Ok(())
+        }
+        Command::Probe { url } => {
+            let ok = reqwest::Client::builder()
+                .timeout(Duration::from_secs(3))
+                .build()?
+                .get(url)
+                .send()
+                .await
+                .is_ok_and(|r| r.status().is_success());
+            std::process::exit(if ok { 0 } else { 1 });
         }
         Command::Migrate => {
             let db = pool(&secret_from_env("DATABASE_URL_MIGRATOR")?, 1).await?;
