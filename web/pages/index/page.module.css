@@ -1,0 +1,115 @@
+.hero {
+  padding-block: clamp(3rem, 8vw, 6.5rem) clamp(3.5rem, 8vw, 6rem);
+}
+.hero__grid {
+  display: grid;
+  gap: clamp(2.5rem, 6vw, 4rem);
+  align-items: center;
+}
+.hero h1 {
+  max-width: 17ch;
+}
+.hero .lede {
+  margin-bottom: 2rem;
+}
+.hero__note {
+  margin-top: 1.25rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+@media (min-width: 64rem) {
+  .hero__grid {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+}
+.audiences li {
+  border-top: 1px solid var(--ink);
+  padding-top: 1.25rem;
+}
+.audiences h3,
+.factors h3 {
+  font-size: var(--step-1);
+  margin-bottom: 0.4rem;
+}
+.split {
+  display: grid;
+  gap: 1rem 4rem;
+}
+@media (min-width: 64rem) {
+  .split {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+.reviewed-list li {
+  padding-block: 0.4rem 0.9rem;
+  border-bottom: 1px solid var(--line);
+  font-size: 1.05rem;
+}
+.step {
+  border-top: 1px solid var(--muted);
+  padding-top: 1.25rem;
+}
+.step__n {
+  display: block;
+  color: var(--accent-on-dark);
+  font-size: 0.8rem;
+  margin-bottom: 0.75rem;
+}
+.step h3 {
+  font-size: var(--step-2);
+  margin-bottom: 0.5rem;
+}
+.after-grid {
+  margin-top: 2rem;
+  font-weight: 600;
+}
+.factors__n {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--ink);
+  border-radius: 50%;
+  font-size: 0.8rem;
+  margin-bottom: 1rem;
+}
+.timing {
+  margin-top: 2.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+  max-width: 48rem;
+}
+.timing__source {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.teaser {
+  display: grid;
+  gap: 1.5rem;
+  align-items: end;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--white);
+  padding: clamp(1.5rem, 5vw, 3rem);
+}
+.teaser h2 {
+  font-size: var(--step-2);
+}
+.teaser .lede {
+  margin-bottom: 0;
+}
+@media (min-width: 48rem) {
+  .teaser {
+    grid-template-columns: 1fr auto;
+  }
+}
+.final {
+  max-width: 44rem;
+}
+.final .lede {
+  margin-bottom: 2rem;
+}
+.final__mail {
+  margin-top: 1.5rem;
+}

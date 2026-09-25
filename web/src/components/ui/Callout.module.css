@@ -1,0 +1,25 @@
+.callout {
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  background: var(--white);
+  border-radius: var(--radius-sm);
+  padding: 1.25rem 1.5rem;
+  color: var(--ink);
+  max-width: 48rem;
+}
+.callout--limits {
+  border-left-color: var(--ink);
+}
+.callout__title {
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  margin-bottom: 0.35rem;
+}
+.callout__body :global(p:last-child) {
+  margin-bottom: 0;
+}
+.callout :global(a) {
+  color: var(--accent);
+}

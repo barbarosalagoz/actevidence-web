@@ -1,0 +1,4 @@
+.section-heading {
+  max-width: 44rem;
+  margin-bottom: clamp(2rem, 4vw, 3rem);
+}

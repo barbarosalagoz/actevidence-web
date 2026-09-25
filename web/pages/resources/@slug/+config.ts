@@ -1,0 +1,1 @@
+export default { ogType: 'article' };

@@ -1,0 +1,21 @@
+.section {
+  padding-block: var(--section-space);
+}
+.section--tight {
+  padding-block: calc(var(--section-space) * 0.6);
+}
+.section--white {
+  background: var(--white);
+  border-block: 1px solid var(--line);
+}
+.section--ink {
+  background: var(--ink);
+  color: var(--paper);
+}
+.section--ink :global(a:not(.btn)) {
+  color: var(--accent-on-dark);
+}
+.section--ink :global(.muted),
+.section--ink :global(.lede) {
+  color: var(--paper);
+}

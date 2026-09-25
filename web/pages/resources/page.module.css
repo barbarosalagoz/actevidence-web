@@ -1,0 +1,31 @@
+.articles {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 52rem;
+}
+.article-card {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: clamp(1.25rem, 3vw, 2rem);
+}
+.article-card h3 {
+  font-size: var(--step-2);
+  margin-bottom: 0.5rem;
+}
+.article-card h3 a {
+  color: var(--ink);
+  text-decoration: none;
+}
+.article-card h3 a:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+}
+.article-card__meta {
+  font-size: 0.75rem;
+  color: var(--muted);
+  margin-bottom: 0.75rem;
+}
+.article-card p:last-child {
+  margin: 0;
+}

@@ -1,0 +1,18 @@
+.legal {
+  padding-block: clamp(3rem, 7vw, 5rem) var(--section-space);
+}
+.legal header {
+  max-width: 42rem;
+  margin-bottom: 2.5rem;
+}
+.draft {
+  border: 1px solid var(--missing-fg);
+  background: var(--missing-bg);
+  color: var(--missing-fg);
+  border-radius: var(--radius-sm);
+  padding: 1rem 1.25rem;
+}
+.legal__date {
+  font-size: 0.8rem;
+  color: var(--muted);
+}

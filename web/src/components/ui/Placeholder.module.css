@@ -1,0 +1,24 @@
+.placeholder {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  background: var(--missing-bg);
+  color: var(--missing-fg);
+  border: 1px dashed var(--missing-fg);
+  border-radius: 6px;
+  padding: 0.05rem 0.45rem;
+}
+.placeholder--block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1rem 1.25rem;
+  border-radius: var(--radius-sm);
+}
+.placeholder__tag {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
