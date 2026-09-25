@@ -1,0 +1,45 @@
+name: deploy
+
+# Deployment configuration and the backup restore drill. Nothing here provisions anything.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "41 4 * * 1" # weekly: the restore drill also runs without a code change
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  restore-drill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the production PostgreSQL + pgBackRest image
+        run: docker build -t actevidence-postgres:local infra/postgres
+      - name: Backup, point-in-time restore and encryption checks (S3 stand-in for R2)
+        run: infra/backup/restore-drill.sh
+
+  host-config:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Firewall, SSH policy, fail2ban, systemd units, cloud-init (generated and schema-valid)
+        run: infra/deploy/check-host-config.sh
+      - name: Production compose files render
+        run: scripts/prod-guard.sh
+      - name: shellcheck
+        run: |
+          shellcheck scripts/*.sh infra/*.sh infra/backup/*.sh infra/deploy/*.sh infra/postgres/*.sh \
+            infra/postgres/init/*.sh infra/deploy/server/host/usr/local/sbin/*

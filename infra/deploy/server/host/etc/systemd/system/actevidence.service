@@ -1,0 +1,16 @@
+[Unit]
+Description=ActEvidence (PostgreSQL, API, Cloudflare Tunnel)
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/opt/actevidence
+ExecStart=/usr/bin/docker compose --env-file /etc/actevidence/actevidence.env -f infra/deploy/server/compose.yml up -d --wait --remove-orphans
+ExecStop=/usr/bin/docker compose --env-file /etc/actevidence/actevidence.env -f infra/deploy/server/compose.yml stop
+TimeoutStartSec=900
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,11 @@
+[Unit]
+Description=Weekly full backup (Sunday)
+
+[Timer]
+OnCalendar=Sun *-*-* 02:30:00 UTC
+RandomizedDelaySec=10m
+Persistent=true
+Unit=actevidence-backup@full.service
+
+[Install]
+WantedBy=timers.target

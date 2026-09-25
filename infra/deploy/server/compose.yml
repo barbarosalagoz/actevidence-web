@@ -1,0 +1,189 @@
+# Production server (Hetzner CX23, fallback CAX11): PostgreSQL 18 (TLS, pgBackRest to Cloudflare R2),
+# migrations, the API and the Cloudflare Tunnel. Runbook: docs/DEPLOY.md.
+#
+# Nothing listens on a public interface. The public listener is reached only by cloudflared (ingress in
+# cloudflared.yml: api.actevidence.tech -> api:8080, nothing else). The staff listener is published on
+# 127.0.0.1 only, and `tailscale serve` makes it reachable on the tailnet. The engine does not run here.
+#
+# Settings: /etc/actevidence/actevidence.env (see env.example). Secrets: files in $SECRETS_DIR (0600,
+# owned by the container user that reads them; docs/DEPLOY.md, "Secrets"). Images: GHCR, pinned by digest.
+name: actevidence
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  init: true
+  restart: unless-stopped
+  logging:
+    driver: local
+    options: { max-size: "20m", max-file: "5" }
+
+services:
+  certs:
+    image: docker.io/library/alpine:3.24@sha256:294b683cb724975bec92580e1e685676bd4b50bda910ddb8c51d4cabeaec77e6
+    command: ["/bin/sh", "/gen-certs.sh"]
+    volumes:
+      - ../../postgres/gen-certs.sh:/gen-certs.sh:ro
+      - pg-ca:/ca
+      - pg-server-tls:/server
+    network_mode: bridge # needs the internet once, to install openssl
+
+  postgres:
+    image: ${POSTGRES_IMAGE:?set POSTGRES_IMAGE}
+    depends_on:
+      certs: { condition: service_completed_successfully }
+    command:
+      - postgres
+      - -c
+      - ssl=on
+      - -c
+      - ssl_cert_file=/server-tls/server.crt
+      - -c
+      - ssl_key_file=/server-tls/server.key
+      - -c
+      - ssl_min_protocol_version=TLSv1.3
+      - -c
+      - hba_file=/etc/postgresql/pg_hba.conf
+      - -c
+      - password_encryption=scram-sha-256
+      - -c
+      - max_connections=100
+      # Continuous WAL archiving to R2 (pgBackRest encrypts before upload).
+      - -c
+      - wal_level=replica
+      - -c
+      - archive_mode=on
+      - -c
+      - archive_command=pgbackrest --stanza=actevidence archive-push %p
+      - -c
+      - archive_timeout=300
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/pg_superuser
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256 --data-checksums
+      PGBACKREST_CONFIG: /run/secrets/pgbackrest_conf
+    secrets: [pg_superuser, pw_ae_migrator, pw_ae_api_public, pw_ae_api_staff, pw_ae_maintenance, pw_ae_api_engine, pgbackrest_conf]
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - pg-server-tls:/server-tls:ro
+      - ../../postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+      - ../../postgres/init:/docker-entrypoint-initdb.d:ro
+      - ../../../db/bootstrap:/bootstrap:ro
+    tmpfs: ["/tmp:size=64m,nosuid,nodev"]
+    networks: [db, backup]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "actevidence"]
+      interval: 10s
+      timeout: 3s
+      retries: 30
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    shm_size: 128mb
+    mem_limit: 1g
+    pids_limit: 300
+    logging:
+      driver: local
+      options: { max-size: "20m", max-file: "5" }
+
+  migrate:
+    <<: *hardening
+    image: ${API_IMAGE:?set API_IMAGE}
+    command: ["migrate"]
+    restart: "no"
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      DATABASE_URL_MIGRATOR_FILE: /run/secrets/db_url_migrator
+    secrets: [db_url_migrator]
+    volumes: [pg-ca:/tls:ro]
+    networks: [db]
+    user: "65532:65532"
+
+  api:
+    <<: *hardening
+    image: ${API_IMAGE:?set API_IMAGE}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    environment:
+      APP_ENV: production
+      PUBLIC_BIND: 0.0.0.0:8080
+      STAFF_BIND: 0.0.0.0:8081
+      ALLOWED_ORIGINS: https://actevidence.tech
+      TRUST_CF_CONNECTING_IP: "true"
+      TURNSTILE_MODE: enforce
+      TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:?set TURNSTILE_SITE_KEY}
+      TURNSTILE_SECRET_KEY_FILE: /run/secrets/turnstile_secret_key
+      DATABASE_URL_PUBLIC_FILE: /run/secrets/db_url_public
+      DATABASE_URL_STAFF_FILE: /run/secrets/db_url_staff
+      DATABASE_URL_MAINTENANCE_FILE: /run/secrets/db_url_maintenance
+      DATABASE_URL_ENGINE_FILE: /run/secrets/db_url_engine
+      FORM_SIGNING_KEY_FILE: /run/secrets/form_signing_key
+      IP_HASH_KEY_FILE: /run/secrets/ip_hash_key
+      STAFF_TOKEN_SHA256_FILE: /run/secrets/staff_token_sha256
+      SMTP_URL_FILE: /run/secrets/smtp_url
+      NOTIFY_TO: ${NOTIFY_TO:?set NOTIFY_TO}
+      NOTIFY_FROM: ${NOTIFY_FROM:-ActEvidence <forms@actevidence.tech>}
+      STAFF_QUEUE_URL: ${STAFF_QUEUE_URL:?set STAFF_QUEUE_URL}
+      ENGINE_TOKEN_AUDIENCE: api.actevidence.tech
+      RUST_LOG: info
+    secrets: [db_url_public, db_url_staff, db_url_maintenance, db_url_engine, form_signing_key, ip_hash_key,
+              staff_token_sha256, turnstile_secret_key, smtp_url]
+    volumes: [pg-ca:/tls:ro]
+    tmpfs: ["/tmp:size=16m,noexec,nosuid,nodev"]
+    # Staff listener: loopback only; `tailscale serve --tcp 8081` publishes it on the tailnet.
+    ports: ["127.0.0.1:8081:8081"]
+    networks: [db, tunnel]
+    user: "65532:65532"
+    mem_limit: 256m
+    pids_limit: 100
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/actevidence-api", "probe"]
+      interval: 10s
+      timeout: 3s
+      retries: 20
+
+  cloudflared:
+    <<: *hardening
+    image: docker.io/cloudflare/cloudflared:2026.9.3@sha256:072c067d25ccbe61d46e18f0d0723255f2bb5304f7317caa95b27031520ff92c
+    command: ["tunnel", "--no-autoupdate", "--config", "/etc/cloudflared/config.yml", "run"]
+    depends_on:
+      api: { condition: service_healthy }
+    volumes: [./cloudflared.yml:/etc/cloudflared/config.yml:ro]
+    secrets: [tunnel_credentials]
+    networks: [tunnel]
+    user: "65532:65532"
+    mem_limit: 128m
+    pids_limit: 64
+
+networks:
+  # No route out: only the API and the migration job reach PostgreSQL.
+  db: { internal: true }
+  # PostgreSQL's only route out, for pgBackRest to reach R2.
+  backup: {}
+  # cloudflared (outbound to Cloudflare) and the API's outbound calls (Turnstile, SMTP).
+  tunnel: {}
+
+volumes:
+  pgdata:
+  pg-ca:
+  pg-server-tls:
+
+secrets:
+  pg_superuser: { file: "${SECRETS_DIR:-/etc/actevidence/secrets}/pg_superuser" }
+  pw_ae_migrator: { file: "${SECRETS_DIR:-/etc/actevidence/secrets}/pw_ae_migrator" }
+  pw_ae_api_public: { file: "${SECRETS_DIR:-/etc/actevidence/secrets}/pw_ae_api_public" }
+  pw_ae_api_staff: { file: "${SECRETS_DIR:-/etc/actevidence/secrets}/pw_ae_api_staff" }
+  pw_ae_maintenance: { file: "${SECRETS_DIR:-/etc/actevidence/secrets}/pw_ae_maintenance" }
+  pw_ae_api_engine: { file: "${SECRETS_DIR:-/etc/actevidence/secrets}/pw_ae_api_engine" }
+  pgbackrest_conf: { file: "${SECRETS_DIR:-/etc/actevidence/secrets}/pgbackrest.conf" }
+  db_url_migrator: { file: "${SECRETS_DIR:-/etc/actevidence/secrets}/db_url_migrator" }
+  db_url_public: { file: "${SECRETS_DIR:-/etc/actevidence/secrets}/db_url_public" }
+  db_url_staff: { file: "${SECRETS_DIR:-/etc/actevidence/secrets}/db_url_staff" }
+  db_url_maintenance: { file: "${SECRETS_DIR:-/etc/actevidence/secrets}/db_url_maintenance" }
+  db_url_engine: { file: "${SECRETS_DIR:-/etc/actevidence/secrets}/db_url_engine" }
+  form_signing_key: { file: "${SECRETS_DIR:-/etc/actevidence/secrets}/form_signing_key" }
+  ip_hash_key: { file: "${SECRETS_DIR:-/etc/actevidence/secrets}/ip_hash_key" }
+  staff_token_sha256: { file: "${SECRETS_DIR:-/etc/actevidence/secrets}/staff_token_sha256" }
+  turnstile_secret_key: { file: "${SECRETS_DIR:-/etc/actevidence/secrets}/turnstile_secret_key" }
+  smtp_url: { file: "${SECRETS_DIR:-/etc/actevidence/secrets}/smtp_url" }
+  tunnel_credentials: { file: "${SECRETS_DIR:-/etc/actevidence/secrets}/tunnel_credentials.json" }

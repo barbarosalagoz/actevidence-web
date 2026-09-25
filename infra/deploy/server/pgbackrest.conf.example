@@ -1,0 +1,27 @@
+# $SECRETS_DIR/pgbackrest.conf on the server: mode 0600, owner 70:70 (the postgres user in the image).
+# The same settings the restore drill tests (infra/backup/restore-drill.sh), against Cloudflare R2.
+[global]
+repo1-type=s3
+repo1-path=/actevidence
+repo1-s3-bucket=actevidence-backups
+repo1-s3-endpoint=<account-id>.r2.cloudflarestorage.com
+repo1-s3-region=auto
+repo1-s3-uri-style=path
+# An R2 API token scoped to this bucket only (Object Read & Write).
+repo1-s3-key=<access key id>
+repo1-s3-key-secret=<secret access key>
+# Client-side encryption: R2 only ever stores ciphertext. Keep this passphrase in the password manager
+# too: without it the backups cannot be restored.
+repo1-cipher-type=aes-256-cbc
+repo1-cipher-pass=<64 random characters>
+# 4 weekly full backups, daily differentials in between, WAL for point-in-time recovery.
+repo1-retention-full=4
+repo1-retention-full-type=count
+compress-type=zst
+start-fast=y
+log-level-console=info
+log-level-file=off
+lock-path=/tmp/pgbackrest
+
+[actevidence]
+pg1-path=/var/lib/postgresql/18/docker

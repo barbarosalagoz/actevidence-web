@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# First boot (cloud-init runcmd): Docker Engine and Tailscale from their own apt repositories, with the
+# signing keys checked against pinned fingerprints; then the firewall, fail2ban, unattended upgrades and
+# the ActEvidence units. Idempotent. Joining the tailnet is a manual step (docs/DEPLOY.md), because the
+# auth key must not be stored in user data.
+set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive
+DOCKER_FPR=9DC858229FC7DD38854AE2D88D81803C0EBFCD88
+TAILSCALE_FPR=2596A99EAAB33821893C0A79458CA832957F5868
+# shellcheck source=/dev/null
+codename=$(. /etc/os-release && echo "$VERSION_CODENAME")
+arch=$(dpkg --print-architecture)
+
+keyring() { # url, fingerprint, output keyring
+  local tmp
+  tmp=$(mktemp)
+  curl -fsSL "$1" -o "$tmp"
+  gpg --show-keys --with-colons "$tmp" | awk -F: '/^fpr/{print $10; exit}' | grep -qx "$2" \
+    || { echo "unexpected signing key for $1" >&2; exit 1; }
+  gpg --dearmor < "$tmp" > "$3" 2>/dev/null || cp "$tmp" "$3"
+  chmod 0644 "$3"
+  rm -f "$tmp"
+}
+
+install -d -m 0755 /etc/apt/keyrings
+keyring https://download.docker.com/linux/ubuntu/gpg "$DOCKER_FPR" /etc/apt/keyrings/docker.gpg
+echo "deb [arch=$arch signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu $codename stable" \
+  > /etc/apt/sources.list.d/docker.list
+keyring "https://pkgs.tailscale.com/stable/ubuntu/$codename.noarmor.gpg" "$TAILSCALE_FPR" /etc/apt/keyrings/tailscale.gpg
+echo "deb [signed-by=/etc/apt/keyrings/tailscale.gpg] https://pkgs.tailscale.com/stable/ubuntu $codename main" \
+  > /etc/apt/sources.list.d/tailscale.list
+
+apt-get update -q
+apt-get install -y -q docker-ce docker-ce-cli containerd.io docker-compose-plugin docker-buildx-plugin tailscale \
+  nftables fail2ban unattended-upgrades rsync python3
+apt-get purge -y -q ufw >/dev/null 2>&1 || true # one firewall: nftables (/etc/nftables.conf)
+
+sysctl --system >/dev/null
+systemctl enable --now nftables fail2ban tailscaled unattended-upgrades
+systemctl restart docker ssh
+install -d -m 0750 -o root -g actevidence /etc/actevidence
+install -d -m 0750 -o root -g root /etc/actevidence/secrets
+install -d -m 0755 -o deploy -g actevidence /opt/actevidence
+systemctl daemon-reload
+systemctl enable actevidence.service actevidence-host-checks.timer actevidence-backup-full.timer actevidence-backup-diff.timer
+echo "bootstrap done: join the tailnet next (docs/DEPLOY.md, step 4)"

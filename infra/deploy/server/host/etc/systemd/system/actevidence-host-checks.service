@@ -1,0 +1,6 @@
+[Unit]
+Description=Disk, container, backup and API checks, reported to the heartbeat monitor
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/actevidence-host-checks
