@@ -241,3 +241,26 @@ async fn findings_need_human_review(opts: PgPoolOptions, conn: PgConnectOptions)
     .await;
     assert_eq!(missing.status, StatusCode::NOT_FOUND);
 }
+
+#[sqlx::test(migrations = "../db/migrations")]
+async fn staff_listener_refuses_requests_that_came_through_cloudflare(
+    opts: PgPoolOptions,
+    conn: PgConnectOptions,
+) {
+    let t = app(opts, conn, TurnstileMode::Disabled).await;
+    for header in ["cf-ray", "cf-connecting-ip", "cf-visitor", "cdn-loop"] {
+        let mut req = staff_req("GET", "/staff/v1/leads", None);
+        req.headers_mut().insert(header, "x".parse().unwrap());
+        assert_eq!(
+            send(&t.staff, req).await.status,
+            StatusCode::NOT_FOUND,
+            "{header}"
+        );
+    }
+    assert_eq!(
+        send(&t.staff, staff_req("GET", "/staff/v1/leads", None))
+            .await
+            .status,
+        StatusCode::OK
+    );
+}
