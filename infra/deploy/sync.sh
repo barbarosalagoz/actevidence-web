@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Copies what the server runs from this checkout to /opt/actevidence on the server, over the tailnet:
 # the server compose file and tunnel ingress, the PostgreSQL TLS and bootstrap files, and nothing else
-# (no secrets, no test compose files; scripts/prod-guard.sh checks this list). Then restarts the stack.
+# (no secrets, no test compose files; scripts/prod-guard.sh checks this list). It first verifies the
+# cosign signatures of the image digests configured on the server, and stops if any fails. Then it
+# restarts the stack.
 #   infra/deploy/sync.sh deploy@actevidence-api
 set -euo pipefail
 target=${1:?usage: sync.sh deploy@<tailnet host>}
@@ -17,5 +19,8 @@ files=(
   db/bootstrap/roles.sql
   db/bootstrap/database.sql
 )
+# Verify the image signatures the server is about to pull (cosign on this laptop; see docs/DEPLOY.md §7).
+ssh "$target" "sudo grep -E '^[A-Z0-9_]+_IMAGE=' /etc/actevidence/actevidence.env" | infra/deploy/verify-images.sh -
+
 rsync -av --relative --chmod=Du=rwx,Dg=rx,Do=,Fu=rw,Fg=r,Fo= "${files[@]}" "$target:/opt/actevidence/"
 ssh "$target" "sudo systemctl restart actevidence.service && sudo systemctl --no-pager status actevidence.service | head -5"
