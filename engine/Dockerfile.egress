@@ -1,7 +1,8 @@
 # syntax=docker/dockerfile:1
 # The SSRF egress proxy: standard library only, no packages installed. Multi-arch (amd64, arm64).
-# Build context: engine/.
-FROM docker.io/library/python:3.12.14-slim-trixie@sha256:2f17fc044b579bab302c2e8054d3a686e2cb9a83de48e70534b94cd8ebbe06a9
+# Build context: engine/. The default target is the production image. The `e2e` target adds the marker
+# that lets EGRESS_TEST_ALLOW_HOSTS work; only infra/compose.e2e.yml builds it (see egress/__main__.py).
+FROM docker.io/library/python:3.12.14-slim-trixie@sha256:2f17fc044b579bab302c2e8054d3a686e2cb9a83de48e70534b94cd8ebbe06a9 AS base
 COPY src/actevidence_engine/__init__.py /app/src/actevidence_engine/__init__.py
 COPY src/actevidence_engine/egress /app/src/actevidence_engine/egress
 ENV PYTHONPATH=/app/src \
@@ -13,3 +14,13 @@ HEALTHCHECK --interval=10s --timeout=3s --retries=6 \
   CMD ["python", "-c", "import socket; socket.create_connection(('127.0.0.1', 3128), 2).close()"]
 ENTRYPOINT ["python", "-m", "actevidence_engine.egress"]
 CMD ["--listen", "0.0.0.0:3128"]
+
+# Test-only image for the end-to-end stack. Never deployed.
+FROM base AS e2e
+USER 0:0
+RUN mkdir -p /etc/actevidence && echo "e2e build: EGRESS_TEST_ALLOW_HOSTS is honoured" > /etc/actevidence/egress-e2e-build
+USER 65532:65532
+LABEL tech.actevidence.build="e2e-test-only"
+
+# Production (the default target: last stage).
+FROM base AS production
