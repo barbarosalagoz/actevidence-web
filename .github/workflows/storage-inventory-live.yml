@@ -1,0 +1,46 @@
+name: storage-inventory-live
+
+# The storage inventory (web/e2e/storage-inventory.e2e.ts) against the live website, read-only: every
+# page, the contact form and the AI assistant are opened (so Cloudflare's edge and Turnstile run), but no
+# request is sent and no chat message is written. Fails if the live site stores anything not listed in
+# web/src/content/storage-inventory.ts, which the cookies page is built from. Manual, after deploys.
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: Website to measure
+        required: true
+        default: https://actevidence.tech
+
+permissions:
+  contents: read
+
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+
+      - name: Storage inventory of the live website
+        env:
+          E2E_BASE_URL: ${{ inputs.base_url }}
+        run: npx playwright test storage-inventory.e2e.ts
+
+      - name: Measured inventory
+        if: always()
+        run: cat test-results/storage-inventory.json 2>/dev/null || echo "(no inventory written)"

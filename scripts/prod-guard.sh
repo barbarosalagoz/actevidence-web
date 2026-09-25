@@ -6,8 +6,10 @@
 #   scripts/prod-guard.sh --self-test          # prove the guard fails on each forbidden setting
 #
 # Test-only: infra/compose.e2e.yml and everything it sets (EGRESS_TEST_ALLOW_HOSTS, the .test names, the
-# fixture site and canary, the proxy's e2e build target), local development settings (APP_ENV
-# development/test, TURNSTILE_MODE=disabled, Mailpit) and test data. Production: the server stack
+# fixture site and canary, the proxy's e2e build target), infra/compose.site-e2e.yml (Cloudflare's public
+# Turnstile testing keys and TURNSTILE_TEST_ACCEPT_TESTING_KEYS, the Anthropic mock and ANTHROPIC_BASE_URL),
+# local development settings (APP_ENV development/test, TURNSTILE_MODE=disabled, Mailpit, SMTP_TLS=none)
+# and test data. Production: the server stack
 # (infra/deploy/server), the engine stack (infra/compose.engine.yml), the image Dockerfiles, the host
 # configuration, the deploy sync list and the release workflow. CI runs this in security.yml.
 set -euo pipefail
@@ -29,6 +31,13 @@ FORBIDDEN=(
   'APP_ENV[:=][[:space:]]*"?(development|test)'
   'mailpit'
   'E2E_API'
+  'E2E_SITE'
+  'compose\.site-e2e'
+  'TURNSTILE_TEST_ACCEPT_TESTING_KEYS'
+  '1x0{20,}AA'
+  'ANTHROPIC_BASE_URL'
+  'anthropic-mock'
+  'SMTP_TLS[:=][[:space:]]*"?none'
   'fixture-site|canary'
   '--no-sandbox'
   'chromiumSandbox:[[:space:]]*false'
@@ -77,7 +86,8 @@ dummy_secrets() {
   dir=$(mktemp -d)
   for s in pg_superuser pw_ae_migrator pw_ae_api_public pw_ae_api_staff pw_ae_maintenance pw_ae_api_engine \
            pgbackrest.conf db_url_migrator db_url_public db_url_staff db_url_maintenance db_url_engine \
-           form_signing_key ip_hash_key staff_token_sha256 turnstile_secret_key smtp_url tunnel_credentials.json \
+           form_signing_key ip_hash_key staff_token_sha256 turnstile_secret_key smtp_password anthropic_api_key \
+           tunnel_credentials.json \
            engine_key engine_credential_id browser_ws_path; do : > "$dir/$s"; done
   echo "$dir"
 }
@@ -95,7 +105,8 @@ check_rendered() {
   local secrets rendered_server rendered_engine
   secrets=$(dummy_secrets)
   rendered_server=$(SECRETS_DIR=$secrets POSTGRES_IMAGE=ghcr.io/x/postgres@sha256:0 API_IMAGE=ghcr.io/x/api@sha256:0 \
-    TURNSTILE_SITE_KEY=k NOTIFY_TO=a@b.c STAFF_QUEUE_URL=http://x docker compose -f infra/deploy/server/compose.yml config)
+    TURNSTILE_SITE_KEY=k SMTP_USER=u LEAD_TO_EMAIL=a@b.c STAFF_QUEUE_URL=http://x \
+    docker compose -f infra/deploy/server/compose.yml config)
   rendered_engine=$(ENGINE_SECRETS=$secrets ENGINE_API_BASE=https://api.actevidence.tech \
     docker compose -f infra/compose.engine.yml config)
   rm -rf "$secrets"
@@ -113,6 +124,12 @@ for name, svc in server["services"].items():
         bad.append("server/api APP_ENV is not production")
     if name == "api" and svc["environment"].get("TURNSTILE_MODE") != "enforce":
         bad.append("server/api TURNSTILE_MODE is not enforce")
+    if name == "api" and any("TEST" in k for k in svc["environment"]):
+        bad.append("server/api has a test setting")
+    if name == "api" and svc["environment"].get("SMTP_PORT") not in ("465", "587"):
+        bad.append("server/api SMTP_PORT must be 465 (implicit TLS) or 587 (STARTTLS)")
+    if name == "api" and "ANTHROPIC_API_KEY" in svc["environment"]:
+        bad.append("server/api: the Anthropic key must come from a secret file, not the environment")
 for name, svc in engine["services"].items():
     if svc.get("ports"):
         bad.append(f"engine/{name} publishes a port")
@@ -168,6 +185,9 @@ self_test() {
     "infra/compose.engine.yml|      EGRESS_TEST_ALLOW_HOSTS: shop.test"
     "infra/deploy/server/compose.yml|      TURNSTILE_MODE: disabled"
     "infra/deploy/server/compose.yml|      APP_ENV: development"
+    "infra/deploy/server/compose.yml|      TURNSTILE_TEST_ACCEPT_TESTING_KEYS: \"true\""
+    "infra/deploy/server/env.example|ANTHROPIC_BASE_URL=http://anthropic-mock:8787"
+    "infra/deploy/server/compose.yml|      TURNSTILE_SITE_KEY: 1x00000000000000000000AA"
     "infra/deploy/server/cloudflared.yml|  - hostname: staff.actevidence.tech"
     "infra/deploy/sync.sh|  infra/compose.e2e.yml"
     "infra/deploy/server/host/etc/docker/daemon.json|  \"hosts\": [\"shop.test\"]"

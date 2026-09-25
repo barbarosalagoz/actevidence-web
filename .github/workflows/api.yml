@@ -116,10 +116,34 @@ jobs:
           E2E_API: "1"
         run: STAFF_TOKEN="$(cat ../infra/secrets/staff_token)" npm run test:e2e
 
-      - name: API logs contain no submitted personal data
+      # Storage inventory and the AI assistant: the API with Cloudflare Turnstile's public testing keys (the
+      # real Turnstile script loads in the browser) and the assistant on, against a mock of the Anthropic API.
+      - name: Restart the API for the site checks (Turnstile testing keys, assistant on, Anthropic mock)
+        run: |
+          node infra/e2e/anthropic-mock.mjs 8787 > anthropic-mock.log 2>&1 &
+          docker compose -f infra/compose.yml -f infra/compose.site-e2e.yml up -d --wait --wait-timeout 300 api
+          curl -fsS http://127.0.0.1:8080/v1/chat/status
+
+      - name: Storage inventory (every page, the form and the assistant) and assistant end to end
+        working-directory: web
+        env:
+          E2E_SITE: "1"
+        run: npm run test:e2e
+
+      - name: Measured storage inventory
+        if: always()
+        working-directory: web
+        run: cat test-results/storage-inventory.json 2>/dev/null || echo "(no inventory written)"
+
+      - name: API logs contain no submitted personal data and no assistant conversation
         run: |
           docker compose -f infra/compose.yml logs api > api.log
-          ! grep -E "Grace|Hopper|@example\.com|Compiler Co" api.log
+          if grep -E "Grace|Hopper|@example\.com|Compiler Co|Inventory Test" api.log; then
+            echo "::error::personal data in the API logs"; exit 1
+          fi
+          if grep -E "sample report\?|reach a person|system prompt|I am an AI assistant" api.log; then
+            echo "::error::assistant conversation text in the API logs"; exit 1
+          fi
 
       - name: Stack logs on failure
         if: failure()

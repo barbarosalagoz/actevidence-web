@@ -1,0 +1,51 @@
+name: chat-live
+
+# Real-model checks of the AI assistant (api/tests/chat_live.rs): disclosure, answering from the site's
+# content, no legal advice or compliance verdicts, English only, and common prompt-injection attempts.
+# They call the Anthropic API and cost money (a few cents per run), so this workflow never runs
+# automatically: start it by hand. The key is a secret of the protected environment "chat-live".
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Model to test (defaults to the API's CHAT_MODEL default)
+        required: false
+        default: claude-haiku-4-5
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chat-live
+  cancel-in-progress: false
+
+jobs:
+  chat-live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: chat-live
+    defaults:
+      run:
+        working-directory: api
+    env:
+      CARGO_TERM_COLOR: always
+      SQLX_OFFLINE: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Toolchain (from rust-toolchain.toml)
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          workspaces: api
+
+      - name: Real-model checks (ignored tests, run explicitly)
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY_CHAT_EVAL }}
+          CHAT_MODEL: ${{ inputs.model }}
+        run: |
+          test -n "$ANTHROPIC_API_KEY" || { echo "::error::secret ANTHROPIC_API_KEY_CHAT_EVAL is not set"; exit 1; }
+          cargo test --locked --test chat_live -- --ignored --test-threads=1 --nocapture

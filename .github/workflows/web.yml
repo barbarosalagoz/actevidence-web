@@ -39,9 +39,28 @@ jobs:
         run: npm run check
       - name: Unit tests
         run: npm test
-      # Preview build: placeholders outside legal pages only warn here. Deploys use build:production.
-      - name: Build (includes CSP audit)
+      # Nothing launches while a [TO COMPLETE] marker remains, on any page (legal drafts included): while
+      # markers remain, the production build must fail and say so; once none remain, it must succeed.
+      - name: Production build is blocked while [TO COMPLETE] markers remain
+        env:
+          PUBLIC_ENV__API_BASE: https://api.actevidence.tech
+        run: |
+          if npm run build:production > "$RUNNER_TEMP/prod-build.log" 2>&1; then
+            grep -q " 0 \[TO COMPLETE\] marker(s)" "$RUNNER_TEMP/prod-build.log" \
+              || { cat "$RUNNER_TEMP/prod-build.log"; echo "::error::production build passed with markers"; exit 1; }
+            echo "No markers remain: the production build passes."
+          else
+            grep -q "Production build blocked" "$RUNNER_TEMP/prod-build.log" \
+              || { cat "$RUNNER_TEMP/prod-build.log"; echo "::error::production build failed for another reason"; exit 1; }
+            grep -A200 "Production build blocked" "$RUNNER_TEMP/prod-build.log"
+          fi
+      # Preview build: markers only warn here. Deploys use build:production (above: blocked until resolved).
+      - name: Build (CSP audit, English-only check, assistant budget, content index)
         run: npm run build
+      - name: English-only check (built site and the assistant's content index)
+        run: node scripts/check-english.mjs dist/client
+      - name: The assistant's content index is committed and current
+        run: git diff --exit-code -- ../shared/chat-index.json
       - name: Name guard on build output
         run: ../scripts/name-guard.sh dist
       - name: Install Playwright Chromium
