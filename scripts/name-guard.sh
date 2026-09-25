@@ -8,6 +8,10 @@
 set -euo pipefail
 
 PATTERN='cy[n]ify'
+
+# Resolve artifact paths before changing to the repository root.
+artifacts=()
+for dir in "$@"; do artifacts+=("$(realpath -m "$dir")"); done
 cd "$(git rev-parse --show-toplevel)"
 fail=0
 
@@ -36,7 +40,7 @@ if git rev-list --all --objects | cut -d' ' -f1 | git cat-file --batch 2>/dev/nu
 fi
 
 # 3. Build artifacts.
-for dir in "$@"; do
+for dir in "${artifacts[@]}"; do
   [ -e "$dir" ] || { report "artifact path not found: $dir"; continue; }
   if hits=$(grep -r -l -a -i -E "$PATTERN" "$dir" 2>/dev/null) && [ -n "$hits" ]; then
     report "found in build artifacts under $dir:"; echo "$hits"
