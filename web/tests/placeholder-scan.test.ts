@@ -1,29 +1,37 @@
 import { describe, expect, it } from 'vitest';
-import { fileToRoute, scanPlaceholders } from '../scripts/placeholder-scan.mjs';
-
-const allowed = ['/privacy/', '/cookies/', '/terms/'];
+import { byOwner, fileToRoute, scanPlaceholders } from '../scripts/placeholder-scan.mjs';
 
 describe('placeholder guard scanning', () => {
-  it('blocks markers outside legal pages and allows them on legal pages', () => {
-    const { blocking, allowed: ok } = scanPlaceholders(
-      [
-        { route: '/about/', html: '<div data-placeholder="Founder photo">x</div>' },
-        { route: '/privacy/', html: '<span data-placeholder="Retention period"></span>' },
-        { route: '/terms/', html: '<p>[TO COMPLETE: governing law]</p>' },
-        { route: '/', html: '<p>All done</p>' },
-      ],
-      allowed,
-    );
-    expect(blocking).toEqual([{ route: '/about/', label: 'Founder photo' }]);
-    expect(ok).toHaveLength(2);
+  it('finds markers on every page, legal drafts included, with their owner', () => {
+    const found = scanPlaceholders([
+      { route: '/about/', html: '<div data-placeholder="Founder photo" data-placeholder-owner="owner">x</div>' },
+      {
+        route: '/privacy/',
+        html: '<span data-placeholder="Retention period" data-placeholder-owner="counsel"></span>',
+      },
+      { route: '/terms/', html: '<p>[TO COMPLETE: governing law]</p>' },
+      { route: '/', html: '<p>All done</p>' },
+    ]);
+    expect(found).toEqual([
+      { route: '/about/', label: 'Founder photo', owner: 'owner' },
+      { route: '/privacy/', label: 'Retention period', owner: 'counsel' },
+      { route: '/terms/', label: 'governing law', owner: 'unassigned' },
+    ]);
+    expect(Object.keys(byOwner(found)).sort()).toEqual(['counsel', 'owner', 'unassigned']);
   });
   it('detects hand-written text markers too', () => {
-    const { blocking } = scanPlaceholders([{ route: '/', html: '<p>[TO COMPLETE]</p>' }], allowed);
-    expect(blocking).toEqual([{ route: '/', label: 'unlabelled' }]);
+    expect(scanPlaceholders([{ route: '/', html: '<p>[TO COMPLETE]</p>' }])).toEqual([
+      { route: '/', label: 'unlabelled', owner: 'unassigned' },
+    ]);
   });
-  it('does not treat look-alike routes as legal pages', () => {
-    const { blocking } = scanPlaceholders([{ route: '/privacy-extra/', html: 'data-placeholder="x"' }], allowed);
-    expect(blocking).toHaveLength(1);
+  it('counts a component marker once, not again for its visible tag', () => {
+    const html =
+      '<span data-placeholder="EU representative" data-placeholder-owner="counsel"><span>[TO COMPLETE · counsel]</span><span>EU representative</span></span>';
+    expect(scanPlaceholders([{ route: '/privacy/', html }])).toHaveLength(1);
+  });
+  it('unescapes labels', () => {
+    const html = '<span data-placeholder="Cloudflare&#x27;s log retention" data-placeholder-owner="owner"></span>';
+    expect(scanPlaceholders([{ route: '/privacy/', html }])[0]?.label).toBe("Cloudflare's log retention");
   });
   it('maps built files to routes', () => {
     expect(fileToRoute('index.html')).toBe('/');

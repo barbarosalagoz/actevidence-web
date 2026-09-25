@@ -1,34 +1,36 @@
-// Finds unfinished-content markers in built HTML. Kept free of Astro imports so it is unit-testable.
+// Finds unfinished-content markers in built HTML. Kept free of framework imports so it is unit-testable.
+// Production builds fail while any marker remains, on every page: the legal drafts included. Nothing
+// launches until the owner and counsel have resolved every one.
 
-/** Attribute rendered by <Placeholder>; the literal text marker catches hand-written drafts. */
-export const MARKERS = [/data-placeholder="([^"]*)"/g, /\[TO COMPLETE(?::\s*([^\]]*))?\]/g];
-
-/**
- * @param {string} route e.g. "/about/"
- * @param {string[]} allowedPrefixes routes where placeholders are expected (legal drafts)
- */
-export function isAllowed(route, allowedPrefixes) {
-  return allowedPrefixes.some((prefix) => route === prefix || route.startsWith(prefix));
-}
+/** Rendered by <Placeholder>: the label and who must resolve it. */
+const COMPONENT = /data-placeholder="([^"]*)"(?:\s+data-placeholder-owner="([^"]*)")?/g;
+/** Hand-written drafts: "[TO COMPLETE]" or "[TO COMPLETE: label]". The component's own visible tag
+ * ("[TO COMPLETE · owner]") is not matched here, so a component marker is counted once. */
+const TEXT = /\[TO COMPLETE(?::\s*([^\]]*))?\]/g;
 
 /**
  * @param {{ route: string, html: string }[]} pages
- * @param {string[]} allowedPrefixes
- * @returns {{ blocking: { route: string, label: string }[], allowed: { route: string, label: string }[] }}
+ * @returns {{ route: string, label: string, owner: string }[]} every marker, once per route and label
  */
-export function scanPlaceholders(pages, allowedPrefixes) {
-  const blocking = [];
-  const allowed = [];
+export function scanPlaceholders(pages) {
+  const found = [];
   for (const { route, html } of pages) {
-    const labels = new Set();
-    for (const re of MARKERS) {
-      for (const match of html.matchAll(re)) labels.add((match[1] || 'unlabelled').trim());
+    const labels = new Map();
+    for (const m of html.matchAll(COMPONENT)) labels.set(unescape(m[1] || 'unlabelled'), m[2] || 'unassigned');
+    for (const m of html.matchAll(TEXT)) {
+      const label = unescape((m[1] || 'unlabelled').trim());
+      if (!labels.has(label)) labels.set(label, 'unassigned');
     }
-    for (const label of labels) {
-      (isAllowed(route, allowedPrefixes) ? allowed : blocking).push({ route, label });
-    }
+    for (const [label, owner] of labels) found.push({ route, label, owner });
   }
-  return { blocking, allowed };
+  return found;
+}
+
+/** Groups markers by owner for the build log: { counsel: [...], owner: [...] }. */
+export function byOwner(markers) {
+  const groups = {};
+  for (const m of markers) (groups[m.owner] ??= []).push(m);
+  return groups;
 }
 
 /** Maps a built file path (relative to the output dir) to its public route. */
@@ -37,4 +39,15 @@ export function fileToRoute(relativePath) {
   if (posix === 'index.html') return '/';
   if (posix.endsWith('/index.html')) return `/${posix.slice(0, -'index.html'.length)}`;
   return `/${posix.replace(/\.html$/, '')}`;
+}
+
+/** React escapes attribute values; labels are compared and printed unescaped. */
+function unescape(text) {
+  return text
+    .replaceAll('&quot;', '"')
+    .replaceAll('&#x27;', "'")
+    .replaceAll('&#39;', "'")
+    .replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>')
+    .replaceAll('&amp;', '&');
 }
