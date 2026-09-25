@@ -9,8 +9,8 @@ Monorepo for **ActEvidence** (actevidence.tech): EU AI Act Article 50 education 
 | `api/` | Rust API (axum, sqlx, OpenAPI), see [api/README.md](api/README.md) | ✅ P2 |
 | `db/` | PostgreSQL 18 bootstrap roles and sqlx migrations | ✅ P2 |
 | `engine/` | ActEvidence Engine (Python): art50 scanner, queue worker, sandboxed browser, SSRF egress proxy, see [engine/README.md](engine/README.md) | ✅ P3 |
-| `infra/` | Local docker compose (PostgreSQL with TLS, API, Mailpit; engine in `compose.engine.yml`); deploy runbooks in P4 | 🟡 P3 |
-| `docs/` | [Architecture](docs/ARCHITECTURE.md), [Hosting](docs/HOSTING.md), [Security](docs/SECURITY.md), [art50-scan](docs/ART50_SCAN.md) | |
+| `infra/` | Local compose (PostgreSQL with TLS, API, Mailpit; engine in `compose.engine.yml`), production server stack and host baseline (`infra/deploy/`), backup restore drill (`infra/backup/`) | ✅ P4 |
+| `docs/` | [Architecture](docs/ARCHITECTURE.md), [Hosting](docs/HOSTING.md), [Deploy runbook](docs/DEPLOY.md), [Security](docs/SECURITY.md), [art50-scan](docs/ART50_SCAN.md) | |
 
 ## Web
 
@@ -51,3 +51,6 @@ docker compose -f infra/compose.yml -f infra/compose.engine.yml -f infra/compose
 
 - `scripts/name-guard.sh [artifact dirs]`: fails if the previous brand name appears in the tree, file names, refs, the full git history or build output. Runs in CI.
 - gitleaks scans the full history in CI.
+- `scripts/prod-guard.sh [--images IMG...] [--self-test]`: fails if a test-only setting reaches a production configuration or image.
+- `scripts/check-exceptions.py`: accepted security findings (`security/exceptions.yml`) must have a reason and a current expiry.
+- Security CI (`security.yml`): cargo audit/deny, pip-audit, npm audit, Semgrep, CodeQL, Trivy, SBOMs. See docs/SECURITY.md §6.

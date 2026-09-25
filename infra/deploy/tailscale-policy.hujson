@@ -1,0 +1,15 @@
+// Tailscale access policy (paste into the admin console: Access controls). Only your own devices can
+// reach the server, and only on SSH (22) and the staff listener (8081, published by `tailscale serve`).
+// The server can reach nothing on the tailnet. Replace you@example.com with your login.
+{
+  "tagOwners": {
+    "tag:server": ["autogroup:admin"],
+  },
+  "acls": [
+    { "action": "accept", "src": ["you@example.com"], "dst": ["tag:server:22,8081"] },
+  ],
+  "ssh": [],
+  "tests": [
+    { "src": "you@example.com", "accept": ["tag:server:22", "tag:server:8081"], "deny": ["tag:server:5432", "tag:server:8080"] },
+  ],
+}

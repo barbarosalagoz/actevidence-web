@@ -1,6 +1,6 @@
 # Hosting
 
-**Status:** approved topology. Nothing has been provisioned yet. P4 adds deploy configuration, runbooks and the backup restore drill.
+**Status:** approved topology; the configuration, runbook and restore drill are in the repository (P4). Nothing has been provisioned yet: [DEPLOY.md](DEPLOY.md) is the step-by-step runbook and launch checklist.
 
 **Budget:** about €6 per month. Security must stay at least as strong as the approved plan.
 
@@ -36,37 +36,40 @@
 
 **R2 limits:** pgBackRest pushes compressed 16 MB WAL segments plus a weekly full and daily differentials. At our data size (well under 1 GB) this stays far inside 10 GB-month and 1M class A operations. Beyond the free tier, Standard storage is billed per GB-month; we'll check usage monthly.
 
-## Server baseline (P4 runbook)
+## Server baseline (P4, `infra/deploy/server/`)
 
-- **OS:** Ubuntu LTS, minimal. Automatic security updates via `unattended-upgrades`, rebooting in a fixed window.
-- **Inbound:** a Hetzner Cloud Firewall with **no inbound rules**, plus host `nftables`/`ufw` default-deny inbound. The only exception is the `tailscale0` interface.
-- **SSH:** reachable only over Tailscale. OpenSSH listens on the tailnet address only, key-only (`PasswordAuthentication no`, `KbdInteractiveAuthentication no`), `PermitRootLogin no`, and a named sudo user. Tailscale ACLs restrict which devices may connect to port 22.
-- **Brute-force protection:** fail2ban (sshd jail). Defence in depth, since SSH is not public.
-- **Public traffic:** `cloudflared` runs as a container with an outbound-only tunnel. Only `api.actevidence.tech` is routed to the API's public listener; the staff listener is never routed.
-- **Alerts:** an external uptime check on `https://api.actevidence.tech/healthz`, a disk-usage check at 80% and a backup-freshness check. These push to a free heartbeat or monitoring service (to choose in P4) and alert by email.
-- **Docker:** rootless where supported, `no-new-privileges`, read-only root filesystems, dropped capabilities, and resource limits for every service.
+The whole host configuration is in `infra/deploy/server/host/` and is generated into `cloud-init.yaml`
+(pasted into Hetzner at creation). CI checks it in an Ubuntu 24.04 container (`deploy.yml`). Step-by-step
+runbook: [DEPLOY.md](DEPLOY.md).
+
+- **OS:** Ubuntu 24.04 LTS. `unattended-upgrades` installs security updates (Ubuntu, Docker, Tailscale) daily and reboots at 04:30 UTC when needed; containers come back on their own.
+- **Inbound:** a Hetzner Cloud Firewall with **no inbound rules**, plus host `nftables` default-deny inbound (`/etc/nftables.conf`). Accepted: loopback, the `tailscale0` interface, replies to our own connections, and the ICMP types that path MTU discovery and IPv6 need. `ufw` is removed, so there is one firewall.
+- **SSH:** key-only (`AuthenticationMethods publickey`), `PermitRootLogin no`, `AllowUsers deploy`, no forwarding. Port 22 is reachable only on `tailscale0`; Tailscale ACLs decide which of your devices may connect. The `deploy` user has no password and uses `sudo` without one: the key, the tailnet and the ACL are the gate.
+- **Brute-force protection:** fail2ban (sshd jail, systemd backend, incremental bans). Defence in depth, since SSH is not public.
+- **Public traffic:** `cloudflared` runs as a container with an outbound-only, locally managed tunnel. Its ingress (`infra/deploy/server/cloudflared.yml`) routes only `api.actevidence.tech` to the API's public listener. The staff listener is never routed, and it answers 404 to anything carrying Cloudflare's headers.
+- **Staff listener:** published on `127.0.0.1:8081` only; `tailscale serve --tcp 8081` makes it reachable on the tailnet.
+- **Alerts:** `actevidence-host-checks` runs every 10 minutes (disk at 80% on `/` and `/var/lib/docker`, container health, API readiness, newest backup under 30 hours, a pending reboot) and pings a Healthchecks.io check; backups ping a second one. A failure or a missed ping emails you. An external uptime monitor (UptimeRobot, free) checks `https://api.actevidence.tech/healthz` through Cloudflare every 5 minutes.
+- **Docker:** Docker Engine from Docker's repository (with the compose and buildx plugins), `live-restore`, `no-new-privileges` by default, `icc` off, log rotation. Every service is read-only (except PostgreSQL's data), drops all capabilities and has memory and PID limits. Rootful: rootless Docker is not used (see SECURITY.md, known gaps).
 
 ## PostgreSQL
 
-- **Network:** bound only to the private docker network, which is `internal: true` and has no route out. The port is never published on the host.
-- **TLS:** on, with a server certificate from a private CA created at deploy time. Clients use `sslmode=verify-full`.
-- **Roles:** separate `migrator`, `api_role` and `backup_role`, with least privilege. The engine has no database role.
+- **Network:** on the `db` network, which is `internal: true`, and on a `backup` network whose only use is pgBackRest's HTTPS to R2. The port is never published on the host.
+- **TLS:** on, TLS 1.3 minimum, with a server certificate from a private CA created at first start. Clients use `sslmode=verify-full`.
+- **Roles:** `ae_migrator`, `ae_api_public`, `ae_api_staff`, `ae_maintenance` and `ae_api_engine`, each with least privilege (docs/ARCHITECTURE.md). The engine itself has no database access.
 - **Data retention:** see `docs/SECURITY.md` for the retention periods.
 
 ## Backups (pgBackRest to Cloudflare R2)
 
-- **Encryption:** client-side, `repo1-cipher-type=aes-256-cbc`. The passphrase is stored on the server in a root-only file, and **also offline** (a password manager). Without it the backups cannot be restored.
-- **Schedule:** continuous WAL archiving, a weekly full backup and daily differentials. Retention: 4 full backups (about 4 weeks of point-in-time recovery).
-- **R2 access:** a bucket-scoped API token that can read and write this bucket only. Lifecycle rules are off, so pgBackRest owns expiry.
-- **Restore drill:** `infra/backup/restore-drill.sh` runs in CI with docker compose, using MinIO as a local S3 stand-in. It:
-  1. seeds data;
-  2. takes a full backup and archives WAL;
-  3. writes more rows;
-  4. restores to a fresh container at a point in time;
-  5. checks row counts and that the pre-target rows exist;
-  6. checks that files in the repository are encrypted (no plaintext table contents).
+- **Encryption:** client-side, `repo1-cipher-type=aes-256-cbc`: R2 only ever stores ciphertext. The passphrase is in the server's `pgbackrest.conf` (a 0600 secret file) and **also offline** in a password manager. Without it the backups cannot be restored.
+- **Schedule:** continuous WAL archiving (`archive_timeout` 5 minutes), a weekly full backup (Sunday 02:30 UTC) and daily differentials (Monday to Saturday). Retention: 4 full backups (about 4 weeks of point-in-time recovery).
+- **R2 access:** an R2 API token with Object Read & Write on this bucket only. Lifecycle rules are off, so pgBackRest owns expiry.
+- **Restore drill (CI, weekly and on every change):** `infra/backup/restore-drill.sh` runs the production PostgreSQL + pgBackRest image against versitygw, a TLS S3 service standing in for R2 with the same settings (region `auto`, path-style, certificate verified). It:
+  1. seeds data, takes a full backup and archives WAL;
+  2. writes more rows, takes a differential backup, writes more, notes a target time, writes more;
+  3. restores a fresh server to the target time and checks that exactly the rows up to it exist;
+  4. searches every repository file for a plaintext marker from the table (none may contain it), checks the cipher, and checks that a wrong passphrase cannot read the repository.
 
-  The same script is documented for a manual drill against R2, once a quarter.
+  The quarterly manual drill does the same against R2 itself (DEPLOY.md, "Quarterly restore drill").
 
 ## Engine on your machine (launch)
 

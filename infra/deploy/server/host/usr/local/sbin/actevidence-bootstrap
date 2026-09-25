@@ -43,4 +43,14 @@ install -d -m 0750 -o root -g root /etc/actevidence/secrets
 install -d -m 0755 -o deploy -g actevidence /opt/actevidence
 systemctl daemon-reload
 systemctl enable actevidence.service actevidence-host-checks.timer actevidence-backup-full.timer actevidence-backup-diff.timer
-echo "bootstrap done: join the tailnet next (docs/DEPLOY.md, step 4)"
+
+# Join the tailnet with the one-off key from the user data (single use, pre-authorised, tagged
+# tag:server, expiring within the hour), then destroy it. Until this succeeds nothing can reach the
+# server at all: the cloud firewall has no inbound rules and SSH accepts only tailscale0.
+key=/etc/actevidence/tailscale-authkey
+if [ -s "$key" ] && ! grep -q REPLACE "$key"; then
+  tailscale up --auth-key="file:$key" --advertise-tags=tag:server --hostname=actevidence-api --ssh=false
+  tailscale set --auto-update=false # updates come through unattended-upgrades
+fi
+shred -u "$key" 2>/dev/null || rm -f "$key"
+echo "bootstrap done (docs/DEPLOY.md, step 6)"

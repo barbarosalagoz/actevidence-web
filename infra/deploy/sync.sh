@@ -9,6 +9,8 @@ cd "$(git rev-parse --show-toplevel)"
 files=(
   infra/deploy/server/compose.yml
   infra/deploy/server/cloudflared.yml
+  infra/deploy/server/env.example
+  infra/deploy/server/pgbackrest.conf.example
   infra/postgres/pg_hba.conf
   infra/postgres/gen-certs.sh
   infra/postgres/init/10-bootstrap.sh
