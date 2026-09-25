@@ -1,6 +1,7 @@
 import { type FormEvent, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { site } from '@/config/site';
 import { contact } from '@/i18n/en/contact';
+import { API_BASE, type FormSession, fetchFormSession, submitReviewRequest } from '@/lib/form/api';
 import {
   type ErrorCode,
   type FieldName,
@@ -46,6 +47,13 @@ function topicFromUrl(): Topic {
 }
 const noSubscribe = () => () => {};
 
+declare global {
+  interface Window {
+    turnstile?: { render(el: HTMLElement, opts: Record<string, unknown>): string; reset(id?: string): void };
+  }
+}
+const TURNSTILE_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+
 /**
  * The review-request form. Validation runs here for fast feedback and again on the server.
  * Until the API is connected (PUBLIC_ENV__API_BASE unset), a valid submission shows the
@@ -60,6 +68,49 @@ export function ReviewForm() {
   const summaryRef = useRef<HTMLDivElement>(null);
   const statusRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  const slotRef = useRef<HTMLDivElement>(null);
+  const sessionRef = useRef<Promise<FormSession | null> | null>(null);
+  const turnstileToken = useRef<string | null>(null);
+  const widgetId = useRef<string | null>(null);
+  const [sending, setSending] = useState(false);
+
+  /** Loads Turnstile only when the API asks for it, and only after the visitor starts the form. */
+  function mountTurnstile(session: FormSession) {
+    const render = () => {
+      if (!window.turnstile || widgetId.current !== null || !slotRef.current) return;
+      widgetId.current = window.turnstile.render(slotRef.current, {
+        sitekey: session.turnstileSiteKey,
+        action: session.turnstileAction,
+        appearance: 'interaction-only',
+        callback: (token: string) => (turnstileToken.current = token),
+        'expired-callback': () => (turnstileToken.current = null),
+        'error-callback': () => (turnstileToken.current = null),
+      });
+    };
+    if (window.turnstile) return render();
+    const script = document.createElement('script');
+    script.src = TURNSTILE_SRC;
+    script.async = true;
+    script.addEventListener('load', render);
+    document.head.append(script);
+  }
+
+  function ensureSession(): Promise<FormSession | null> {
+    if (!API_BASE) return Promise.resolve(null);
+    sessionRef.current ??= fetchFormSession().then((session) => {
+      if (session?.turnstileSiteKey) mountTurnstile(session);
+      return session;
+    });
+    return sessionRef.current;
+  }
+
+  /** After a failure that may have used up the session, start a fresh one for the retry. */
+  function resetSession() {
+    sessionRef.current = null;
+    turnstileToken.current = null;
+    if (window.turnstile && widgetId.current !== null) window.turnstile.reset(widgetId.current);
+    void ensureSession();
+  }
 
   useEffect(() => {
     if (Object.keys(errors).length) summaryRef.current?.focus();
@@ -68,8 +119,9 @@ export function ReviewForm() {
     if (state) statusRef.current?.focus();
   }, [state]);
 
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (sending) return;
     setState(null);
     const fd = new FormData(event.currentTarget);
     const payload: Record<string, unknown> = Object.fromEntries(
@@ -82,7 +134,36 @@ export function ReviewForm() {
       return;
     }
     setErrors({});
-    setState('notConfigured');
+    if (!API_BASE) {
+      setState('notConfigured');
+      return;
+    }
+    setSending(true);
+    try {
+      const session = await ensureSession();
+      if (!session) return setState('failed');
+      if (session.turnstileSiteKey && !turnstileToken.current) return setState('verification');
+      const outcome = await submitReviewRequest(session, payload, turnstileToken.current);
+      switch (outcome.kind) {
+        case 'received':
+          window.location.assign('/contact/thanks/');
+          return;
+        case 'invalid':
+          return setErrors(outcome.errors);
+        case 'rate_limited':
+          return setState('rateLimited');
+        case 'too_fast':
+          return setState('tooFast');
+        case 'verification_failed':
+          resetSession();
+          return setState('verification');
+        default:
+          resetSession();
+          return setState('failed');
+      }
+    } finally {
+      setSending(false);
+    }
   }
 
   const required = (name: FieldName) =>
@@ -145,7 +226,14 @@ export function ReviewForm() {
         )}
       </div>
 
-      <form ref={formRef} id="review-form" className={s.form} onSubmit={onSubmit} noValidate>
+      <form
+        ref={formRef}
+        id="review-form"
+        className={s.form}
+        onSubmit={(e) => void onSubmit(e)}
+        onFocus={() => void ensureSession()}
+        noValidate
+      >
         <fieldset className={s.topic}>
           <legend>
             {contact.form.topic.label} <span className={s.req}>({contact.form.required})</span>
@@ -277,8 +365,10 @@ export function ReviewForm() {
           </p>
         </div>
 
-        <button type="submit" className={`btn btn--primary ${s.submit}`}>
-          {contact.form.submit}
+        <div ref={slotRef} className={s.turnstileSlot} />
+
+        <button type="submit" className={`btn btn--primary ${s.submit}`} aria-busy={sending} disabled={sending}>
+          {sending ? contact.form.sending : contact.form.submit}
         </button>
       </form>
     </div>
