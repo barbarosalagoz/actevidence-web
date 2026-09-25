@@ -6,10 +6,10 @@ Monorepo for **ActEvidence** (actevidence.tech): EU AI Act Article 50 education 
 |---|---|---|
 | `brand/` | Official marks (source of truth, never redrawn) | ✅ |
 | `web/` | Marketing site: Vike + React 19 + TypeScript, prerendered, HTML-only pages | ✅ P1 |
-| `api/` | Rust API (axum, sqlx, OpenAPI) | P2 |
-| `db/` | PostgreSQL migrations and roles | P2 |
+| `api/` | Rust API (axum, sqlx, OpenAPI), see [api/README.md](api/README.md) | ✅ P2 |
+| `db/` | PostgreSQL 18 bootstrap roles and sqlx migrations | ✅ P2 |
 | `engine/` | ActEvidence Engine (Python), queue worker | P3 |
-| `infra/` | docker compose, Dockerfiles, deploy runbooks | P2–P4 |
+| `infra/` | Local docker compose (PostgreSQL with TLS, API, Mailpit); deploy runbooks in P4 | 🟡 P2 |
 | `docs/` | [Architecture](docs/ARCHITECTURE.md), [Hosting](docs/HOSTING.md), [Security](docs/SECURITY.md) | |
 
 ## Web
@@ -27,6 +27,15 @@ npm run brand              # regenerate lockups, favicons and OG image from ../b
 ```
 
 Pages ship **no JavaScript** except `/contact/`. The build fails if any page needs inline scripts or styles, which keeps the CSP at `'self'`.
+
+## Local stack (API + PostgreSQL + Mailpit)
+
+```sh
+./infra/dev-secrets.sh
+docker compose -f infra/compose.yml up -d --build --wait
+cd web && PUBLIC_ENV__API_BASE=http://127.0.0.1:8080 npm run build && npm run preview
+# Form: http://127.0.0.1:4321/contact/   Mail: http://127.0.0.1:8025   Staff: http://127.0.0.1:8081 (Bearer infra/secrets/staff_token)
+```
 
 ## Guards
 

@@ -11,7 +11,7 @@
 | Static website | Cloudflare static assets (Workers free tier) | Public, via Cloudflare CDN |
 | Rust API | Hetzner Cloud CX23 (Germany or Finland), docker compose | Only via Cloudflare Tunnel (`api.actevidence.tech`). No open inbound ports |
 | Staff endpoints | Same API process, separate listener | Only on the tailnet (Tailscale) |
-| PostgreSQL 17 | Same server, private docker network | Not published. API and backup only, TLS |
+| PostgreSQL 18 | Same server, private docker network | Not published. API and backup only, TLS |
 | Backups | pgBackRest to Cloudflare R2 | Encrypted on the server before upload |
 | ActEvidence Engine | Your machine (WSL2 or Linux), docker compose | Outbound only: to the API through Cloudflare, and to scan targets through the egress proxy |
 
