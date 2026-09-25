@@ -1,0 +1,515 @@
+//! Staff listener: bound to the tailnet only, never routed through Cloudflare Tunnel.
+//! Bearer token (SHA-256 compared in constant time) until passkeys arrive (docs/SECURITY.md §4).
+//! Every state change writes an audit_log row.
+
+use axum::{
+    Json, Router,
+    extract::{FromRequestParts, Path, Query, State},
+    http::{StatusCode, header, request::Parts},
+    routing::{get, post},
+};
+use serde::{Deserialize, Serialize};
+use time::{Date, OffsetDateTime};
+use uuid::Uuid;
+
+use crate::{
+    crypto,
+    error::{ApiError, ApiResult, ErrorBody},
+    routes::public::ApiJson,
+    state::AppState,
+};
+
+pub const ACTOR: &str = "staff";
+
+pub fn router() -> Router<AppState> {
+    Router::new()
+        .route("/staff/v1/leads", get(list_leads))
+        .route("/staff/v1/leads/{id}/status", post(set_lead_status))
+        .route("/staff/v1/engagements", post(create_engagement))
+        .route("/staff/v1/engagements/{id}/end", post(end_engagement))
+        .route("/staff/v1/scan-requests", get(list_scan_requests))
+        .route(
+            "/staff/v1/scan-requests/{id}/decision",
+            post(decide_scan_request),
+        )
+        .route("/staff/v1/review-queue", get(review_queue))
+        .route("/staff/v1/findings/{id}/review", post(review_finding))
+        .route("/staff/v1/reports/{id}", get(get_report))
+        .route("/staff/v1/retention/run", post(run_retention))
+}
+
+/// Requires `Authorization: Bearer <staff token>`.
+pub struct Staff;
+
+impl FromRequestParts<AppState> for Staff {
+    type Rejection = ApiError;
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &AppState,
+    ) -> Result<Self, Self::Rejection> {
+        let presented = parts
+            .headers
+            .get(header::AUTHORIZATION)
+            .and_then(|v| v.to_str().ok())
+            .and_then(|v| v.strip_prefix("Bearer "))
+            .unwrap_or_default();
+        if !presented.is_empty()
+            && crypto::staff_token_matches(presented, &state.cfg.staff_token_sha256)
+        {
+            Ok(Staff)
+        } else {
+            Err(ApiError::Unauthorized)
+        }
+    }
+}
+
+async fn audit(
+    db: &sqlx::PgPool,
+    action: &str,
+    entity_type: &str,
+    entity_id: Uuid,
+    details: serde_json::Value,
+) -> ApiResult<()> {
+    sqlx::query!(
+        "INSERT INTO app.audit_log (actor_type, actor_id, action, entity_type, entity_id, details)
+         VALUES ('staff', $1, $2, $3, $4, $5)",
+        ACTOR,
+        action,
+        entity_type,
+        entity_id,
+        details
+    )
+    .execute(db)
+    .await?;
+    Ok(())
+}
+
+#[derive(Deserialize, utoipa::IntoParams)]
+pub struct StatusFilter {
+    status: Option<String>,
+    #[param(maximum = 200)]
+    limit: Option<i64>,
+}
+
+#[derive(Serialize, utoipa::ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct Lead {
+    id: Uuid,
+    #[serde(with = "time::serde::rfc3339")]
+    created_at: OffsetDateTime,
+    topic: String,
+    name: String,
+    email: String,
+    company: String,
+    website: String,
+    system: String,
+    touchpoint: String,
+    markets: String,
+    message: String,
+    status: String,
+}
+
+#[utoipa::path(get, path = "/staff/v1/leads", tag = "staff", params(StatusFilter), security(("staff" = [])),
+    responses((status = 200, body = Vec<Lead>), (status = 401, body = ErrorBody)))]
+pub async fn list_leads(
+    _: Staff,
+    State(state): State<AppState>,
+    Query(q): Query<StatusFilter>,
+) -> ApiResult<Json<Vec<Lead>>> {
+    let rows = sqlx::query_as!(
+        Lead,
+        "SELECT id, created_at, topic, name, email, company, website, system, touchpoint, markets, message, status
+         FROM app.leads WHERE ($1::text IS NULL OR status = $1) ORDER BY created_at DESC LIMIT $2",
+        q.status,
+        q.limit.unwrap_or(50).clamp(1, 200)
+    )
+    .fetch_all(&state.staff_db)
+    .await?;
+    Ok(Json(rows))
+}
+
+#[derive(Deserialize, utoipa::ToSchema)]
+pub struct LeadStatusBody {
+    /// new, contacted or closed
+    status: String,
+}
+
+#[utoipa::path(post, path = "/staff/v1/leads/{id}/status", tag = "staff", request_body = LeadStatusBody, security(("staff" = [])),
+    responses((status = 204), (status = 404, body = ErrorBody), (status = 422, body = ErrorBody)))]
+pub async fn set_lead_status(
+    _: Staff,
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    ApiJson(body): ApiJson<LeadStatusBody>,
+) -> ApiResult<StatusCode> {
+    if !matches!(body.status.as_str(), "new" | "contacted" | "closed") {
+        return Err(ApiError::Rejected(StatusCode::UNPROCESSABLE_ENTITY));
+    }
+    let n = sqlx::query!(
+        "UPDATE app.leads SET status = $2, last_activity_at = now() WHERE id = $1",
+        id,
+        body.status
+    )
+    .execute(&state.staff_db)
+    .await?
+    .rows_affected();
+    if n == 0 {
+        return Err(ApiError::NotFound);
+    }
+    audit(
+        &state.staff_db,
+        "lead.status",
+        "lead",
+        id,
+        serde_json::json!({ "status": body.status }),
+    )
+    .await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct EngagementBody {
+    lead_id: Option<Uuid>,
+    client_name: String,
+    #[schema(value_type = String, format = Date)]
+    contract_start: Date,
+}
+
+#[derive(Serialize, utoipa::ToSchema)]
+pub struct Created {
+    id: Uuid,
+}
+
+/// Marks a paying client. Their data is then kept for the contract term plus 12 months.
+#[utoipa::path(post, path = "/staff/v1/engagements", tag = "staff", request_body = EngagementBody, security(("staff" = [])),
+    responses((status = 201, body = Created), (status = 409, body = ErrorBody), (status = 422, body = ErrorBody)))]
+pub async fn create_engagement(
+    _: Staff,
+    State(state): State<AppState>,
+    ApiJson(body): ApiJson<EngagementBody>,
+) -> ApiResult<(StatusCode, Json<Created>)> {
+    let name = body.client_name.trim();
+    if name.is_empty() || name.chars().count() > 160 {
+        return Err(ApiError::Rejected(StatusCode::UNPROCESSABLE_ENTITY));
+    }
+    let id = Uuid::now_v7();
+    let mut tx = state.staff_db.begin().await?;
+    let inserted = sqlx::query!(
+        "INSERT INTO app.engagements (id, created_by, lead_id, client_name, contract_start) VALUES ($1, $2, $3, $4, $5)",
+        id,
+        ACTOR,
+        body.lead_id,
+        name,
+        body.contract_start
+    )
+    .execute(&mut *tx)
+    .await;
+    match inserted {
+        Err(sqlx::Error::Database(e)) if e.is_unique_violation() => return Err(ApiError::Conflict),
+        Err(sqlx::Error::Database(e)) if e.is_foreign_key_violation() => {
+            return Err(ApiError::NotFound);
+        }
+        other => {
+            other?;
+        }
+    }
+    let attached = if let Some(lead_id) = body.lead_id {
+        sqlx::query!("UPDATE app.scan_requests SET engagement_id = $1 WHERE lead_id = $2 AND engagement_id IS NULL", id, lead_id)
+            .execute(&mut *tx)
+            .await?
+            .rows_affected()
+    } else {
+        0
+    };
+    sqlx::query!(
+        "INSERT INTO app.audit_log (actor_type, actor_id, action, entity_type, entity_id, details)
+         VALUES ('staff', $1, 'engagement.created', 'engagement', $2, jsonb_build_object('lead_id', $3::uuid, 'scan_requests_attached', $4::bigint))",
+        ACTOR,
+        id,
+        body.lead_id,
+        i64::try_from(attached).unwrap_or(i64::MAX)
+    )
+    .execute(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok((StatusCode::CREATED, Json(Created { id })))
+}
+
+#[derive(Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct EndEngagementBody {
+    #[schema(value_type = String, format = Date)]
+    contract_end: Date,
+}
+
+#[utoipa::path(post, path = "/staff/v1/engagements/{id}/end", tag = "staff", request_body = EndEngagementBody, security(("staff" = [])),
+    responses((status = 204), (status = 404, body = ErrorBody), (status = 422, body = ErrorBody)))]
+pub async fn end_engagement(
+    _: Staff,
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    ApiJson(body): ApiJson<EndEngagementBody>,
+) -> ApiResult<StatusCode> {
+    let result = sqlx::query!(
+        "UPDATE app.engagements SET contract_end = $2 WHERE id = $1",
+        id,
+        body.contract_end
+    )
+    .execute(&state.staff_db)
+    .await;
+    match result {
+        Err(sqlx::Error::Database(e)) if e.is_check_violation() => {
+            Err(ApiError::Rejected(StatusCode::UNPROCESSABLE_ENTITY))
+        }
+        Err(e) => Err(e.into()),
+        Ok(r) if r.rows_affected() == 0 => Err(ApiError::NotFound),
+        Ok(_) => {
+            audit(
+                &state.staff_db,
+                "engagement.ended",
+                "engagement",
+                id,
+                serde_json::json!({ "contract_end": body.contract_end.to_string() }),
+            )
+            .await?;
+            Ok(StatusCode::NO_CONTENT)
+        }
+    }
+}
+
+#[derive(Serialize, utoipa::ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ScanRequest {
+    id: Uuid,
+    #[serde(with = "time::serde::rfc3339")]
+    created_at: OffsetDateTime,
+    status: String,
+    target_url: String,
+    target_host: String,
+    contact_email: String,
+    engagement_id: Option<Uuid>,
+}
+
+#[utoipa::path(get, path = "/staff/v1/scan-requests", tag = "staff", params(StatusFilter), security(("staff" = [])),
+    responses((status = 200, body = Vec<ScanRequest>)))]
+pub async fn list_scan_requests(
+    _: Staff,
+    State(state): State<AppState>,
+    Query(q): Query<StatusFilter>,
+) -> ApiResult<Json<Vec<ScanRequest>>> {
+    let rows = sqlx::query_as!(
+        ScanRequest,
+        "SELECT id, created_at, status, target_url, target_host, contact_email, engagement_id
+         FROM app.scan_requests WHERE ($1::text IS NULL OR status = $1) ORDER BY created_at DESC LIMIT $2",
+        q.status,
+        q.limit.unwrap_or(50).clamp(1, 200)
+    )
+    .fetch_all(&state.staff_db)
+    .await?;
+    Ok(Json(rows))
+}
+
+#[derive(Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct DecisionBody {
+    /// approve or reject
+    decision: String,
+    engagement_id: Option<Uuid>,
+}
+
+/// The human approval gate: no page of a target site is loaded before this.
+#[utoipa::path(post, path = "/staff/v1/scan-requests/{id}/decision", tag = "staff", request_body = DecisionBody, security(("staff" = [])),
+    responses((status = 204), (status = 404, body = ErrorBody), (status = 409, body = ErrorBody, description = "not pending approval")))]
+pub async fn decide_scan_request(
+    _: Staff,
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    ApiJson(body): ApiJson<DecisionBody>,
+) -> ApiResult<StatusCode> {
+    let approve = match body.decision.as_str() {
+        "approve" => true,
+        "reject" => false,
+        _ => return Err(ApiError::Rejected(StatusCode::UNPROCESSABLE_ENTITY)),
+    };
+    let mut tx = state.staff_db.begin().await?;
+    let current = sqlx::query_scalar!(
+        "SELECT status FROM app.scan_requests WHERE id = $1 FOR UPDATE",
+        id
+    )
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or(ApiError::NotFound)?;
+    if current != "pending_approval" {
+        return Err(ApiError::Conflict);
+    }
+    if approve {
+        sqlx::query!(
+            "UPDATE app.scan_requests SET status = 'queued', decided_by = $2, decided_at = now(),
+                    engagement_id = coalesce($3, engagement_id) WHERE id = $1",
+            id,
+            ACTOR,
+            body.engagement_id
+        )
+        .execute(&mut *tx)
+        .await?;
+        sqlx::query!(
+            "INSERT INTO app.scan_jobs (id, scan_request_id) VALUES ($1, $2)",
+            Uuid::now_v7(),
+            id
+        )
+        .execute(&mut *tx)
+        .await?;
+    } else {
+        sqlx::query!(
+            "UPDATE app.scan_requests SET status = 'rejected', decided_by = $2, decided_at = now(), closed_at = now() WHERE id = $1",
+            id,
+            ACTOR
+        )
+        .execute(&mut *tx)
+        .await?;
+    }
+    sqlx::query!(
+        "INSERT INTO app.audit_log (actor_type, actor_id, action, entity_type, entity_id)
+         VALUES ('staff', $1, $2, 'scan_request', $3)",
+        ACTOR,
+        if approve {
+            "scan_request.approved"
+        } else {
+            "scan_request.rejected"
+        },
+        id
+    )
+    .execute(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Serialize, utoipa::ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct QueuedFinding {
+    id: Uuid,
+    scan_request_id: Uuid,
+    #[serde(with = "time::serde::rfc3339")]
+    created_at: OffsetDateTime,
+    ai_likely: String,
+    disclosure: String,
+    confidence: i16,
+    finding_sentence: String,
+    greeting_redacted: String,
+    name_detection: String,
+}
+
+#[utoipa::path(get, path = "/staff/v1/review-queue", tag = "staff", security(("staff" = [])),
+    responses((status = 200, body = Vec<QueuedFinding>)))]
+pub async fn review_queue(
+    _: Staff,
+    State(state): State<AppState>,
+) -> ApiResult<Json<Vec<QueuedFinding>>> {
+    let rows = sqlx::query_as!(
+        QueuedFinding,
+        "SELECT id, scan_request_id, created_at, ai_likely, disclosure, confidence, finding_sentence, greeting_redacted, name_detection
+         FROM app.findings WHERE review_status IN ('pending_review', 'needs_changes') ORDER BY created_at LIMIT 200"
+    )
+    .fetch_all(&state.staff_db)
+    .await?;
+    Ok(Json(rows))
+}
+
+#[derive(Deserialize, utoipa::ToSchema)]
+pub struct ReviewBody {
+    /// approved, rejected or needs_changes
+    status: String,
+    note: Option<String>,
+}
+
+#[utoipa::path(post, path = "/staff/v1/findings/{id}/review", tag = "staff", request_body = ReviewBody, security(("staff" = [])),
+    responses((status = 204), (status = 404, body = ErrorBody), (status = 422, body = ErrorBody)))]
+pub async fn review_finding(
+    _: Staff,
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    ApiJson(body): ApiJson<ReviewBody>,
+) -> ApiResult<StatusCode> {
+    if !matches!(
+        body.status.as_str(),
+        "approved" | "rejected" | "needs_changes"
+    ) || body.note.as_ref().is_some_and(|n| n.chars().count() > 2000)
+    {
+        return Err(ApiError::Rejected(StatusCode::UNPROCESSABLE_ENTITY));
+    }
+    let n = sqlx::query!(
+        "UPDATE app.findings SET review_status = $2, reviewed_by = $3, reviewed_at = now(), reviewer_note = $4 WHERE id = $1",
+        id,
+        body.status,
+        ACTOR,
+        body.note
+    )
+    .execute(&state.staff_db)
+    .await?
+    .rows_affected();
+    if n == 0 {
+        return Err(ApiError::NotFound);
+    }
+    audit(
+        &state.staff_db,
+        "finding.reviewed",
+        "finding",
+        id,
+        serde_json::json!({ "status": body.status }),
+    )
+    .await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Serialize, utoipa::ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct Report {
+    id: Uuid,
+    scan_request_id: Uuid,
+    version: i32,
+    status: String,
+    #[schema(value_type = Object)]
+    content: serde_json::Value,
+    #[serde(with = "time::serde::rfc3339")]
+    created_at: OffsetDateTime,
+    #[serde(with = "time::serde::rfc3339::option")]
+    released_at: Option<OffsetDateTime>,
+}
+
+#[utoipa::path(get, path = "/staff/v1/reports/{id}", tag = "staff", security(("staff" = [])),
+    responses((status = 200, body = Report), (status = 404, body = ErrorBody)))]
+pub async fn get_report(
+    _: Staff,
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> ApiResult<Json<Report>> {
+    let report = sqlx::query_as!(
+        Report,
+        "SELECT id, scan_request_id, version, status, content, created_at, released_at FROM app.reports WHERE id = $1",
+        id
+    )
+    .fetch_optional(&state.staff_db)
+    .await?
+    .ok_or(ApiError::NotFound)?;
+    audit(
+        &state.staff_db,
+        "report.viewed",
+        "report",
+        id,
+        serde_json::json!({}),
+    )
+    .await?;
+    Ok(Json(report))
+}
+
+/// Runs the retention purge now (it also runs daily). Returns the per-table counts.
+#[utoipa::path(post, path = "/staff/v1/retention/run", tag = "staff", security(("staff" = [])),
+    responses((status = 200, body = Object)))]
+pub async fn run_retention(
+    _: Staff,
+    State(state): State<AppState>,
+) -> ApiResult<Json<serde_json::Value>> {
+    Ok(Json(crate::jobs::purge(&state.maintenance_db).await?))
+}
