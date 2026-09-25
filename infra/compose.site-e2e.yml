@@ -1,0 +1,21 @@
+# End-to-end test stack only (CI job compose-e2e, "site" step). Never use in production.
+#
+# On top of infra/compose.yml: the API verifies Cloudflare Turnstile with Cloudflare's public testing keys
+# (the real Turnstile script loads in the browser, so the storage inventory measures it), accepts their
+# results (TURNSTILE_TEST_ACCEPT_TESTING_KEYS, refused in production), and runs the AI assistant against a
+# local mock of the Anthropic API (infra/e2e/anthropic-mock.mjs on the CI host). scripts/prod-guard.sh
+# fails if any of these settings reaches a production file.
+name: actevidence
+
+services:
+  api:
+    environment:
+      TURNSTILE_MODE: enforce
+      TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+      TURNSTILE_SECRET_KEY: 1x0000000000000000000000000000000AA
+      TURNSTILE_TEST_ACCEPT_TESTING_KEYS: "true"
+      CHAT_ENABLED: "true"
+      ANTHROPIC_API_KEY: mock-key-for-tests
+      ANTHROPIC_BASE_URL: http://host.docker.internal:8787
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
