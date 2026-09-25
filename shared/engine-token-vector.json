@@ -1,0 +1,12 @@
+{
+  "_comment": "Engine token interop vector (TEST ONLY; the key is 32 bytes of 0x07). Minted by engine/tests/test_auth.py, verified by api/tests/engine_api.rs.",
+  "seed_hex": "0707070707070707070707070707070707070707070707070707070707070707",
+  "public_key": "k4.public.6kpsY-KcUgq-9VB7Ey7F-ZVHdq6-vnuSQh7qaRRG0iw",
+  "credential_id": "0192a0c0-0000-7000-8000-000000000001",
+  "now": "2026-09-25T12:00:00+00:00",
+  "scope": "jobs:claim",
+  "method": "POST",
+  "path": "/v1/engine/jobs/claim",
+  "audience": "api.actevidence.tech",
+  "token": "v4.public.eyJpc3MiOiJhY3RldmlkZW5jZS1lbmdpbmUiLCJhdWQiOiJhcGkuYWN0ZXZpZGVuY2UudGVjaCIsImlhdCI6IjIwMjYtMDktMjVUMTI6MDA6MDArMDA6MDAiLCJuYmYiOiIyMDI2LTA5LTI1VDEyOjAwOjAwKzAwOjAwIiwiZXhwIjoiMjAyNi0wOS0yNVQxMjowMTowMCswMDowMCIsImp0aSI6IkFBQUFBQUFBQUFBQUFBQUFBQUFBQUEiLCJzY29wZSI6ImpvYnM6Y2xhaW0iLCJodG0iOiJQT1NUIiwiaHR1IjoiL3YxL2VuZ2luZS9qb2JzL2NsYWltIn2WFLmCJvwaFCBmnpt6M3cGBf4aJ8b362xDQyZkhk-z1Bh4hcBnDy57QPWxA0qNgVi77ljrW2FAV8QkbFqrGwQG.eyJraWQiOiIwMTkyYTBjMC0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDEifQ"
+}

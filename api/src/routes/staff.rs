@@ -36,6 +36,14 @@ pub fn router() -> Router<AppState> {
         .route("/staff/v1/findings/{id}/review", post(review_finding))
         .route("/staff/v1/reports/{id}", get(get_report))
         .route("/staff/v1/retention/run", post(run_retention))
+        .route(
+            "/staff/v1/engine-credentials",
+            get(list_engine_credentials).post(register_engine_credential),
+        )
+        .route(
+            "/staff/v1/engine-credentials/{id}/revoke",
+            post(revoke_engine_credential),
+        )
 }
 
 /// Requires `Authorization: Bearer <staff token>`.
@@ -401,6 +409,8 @@ pub struct QueuedFinding {
     name_detection: String,
 }
 
+/// Findings awaiting review. Greetings that look personal but could not be masked (name_detection =
+/// needs_review) come first (docs/SECURITY.md §3).
 #[utoipa::path(get, path = "/staff/v1/review-queue", tag = "staff", security(("staff" = [])),
     responses((status = 200, body = Vec<QueuedFinding>)))]
 pub async fn review_queue(
@@ -410,7 +420,8 @@ pub async fn review_queue(
     let rows = sqlx::query_as!(
         QueuedFinding,
         "SELECT id, scan_request_id, created_at, ai_likely, disclosure, confidence, finding_sentence, greeting_redacted, name_detection
-         FROM app.findings WHERE review_status IN ('pending_review', 'needs_changes') ORDER BY created_at LIMIT 200"
+         FROM app.findings WHERE review_status IN ('pending_review', 'needs_changes')
+         ORDER BY name_detection = 'needs_review' DESC, created_at LIMIT 200"
     )
     .fetch_all(&state.staff_db)
     .await?;
@@ -512,4 +523,150 @@ pub async fn run_retention(
     State(state): State<AppState>,
 ) -> ApiResult<Json<serde_json::Value>> {
     Ok(Json(crate::jobs::purge(&state.maintenance_db).await?))
+}
+
+#[derive(Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct EngineCredentialBody {
+    label: String,
+    /// PASERK public key: "k4.public." followed by the base64url Ed25519 key (`actevidence-engine keygen`).
+    public_key: String,
+    /// Days until the credential expires; 1 to 90 (default 90).
+    valid_days: Option<i64>,
+    /// Subset of jobs:claim, jobs:heartbeat, jobs:complete, jobs:fail (default: all four).
+    scopes: Option<Vec<String>>,
+}
+
+#[derive(Serialize, utoipa::ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct EngineCredentialCreated {
+    id: Uuid,
+    #[serde(with = "time::serde::rfc3339")]
+    not_after: OffsetDateTime,
+}
+
+/// Registers an engine public key. Only the public key is ever sent; the private key stays on the
+/// engine machine.
+#[utoipa::path(post, path = "/staff/v1/engine-credentials", tag = "staff", request_body = EngineCredentialBody,
+    security(("staff" = [])),
+    responses((status = 201, body = EngineCredentialCreated), (status = 409, body = ErrorBody, description = "key already registered"),
+              (status = 422, body = ErrorBody)))]
+pub async fn register_engine_credential(
+    _: Staff,
+    State(state): State<AppState>,
+    ApiJson(body): ApiJson<EngineCredentialBody>,
+) -> ApiResult<(StatusCode, Json<EngineCredentialCreated>)> {
+    let label = body.label.trim();
+    let days = body.valid_days.unwrap_or(90);
+    let scopes: Vec<String> = body.scopes.unwrap_or_else(|| {
+        crate::engine_auth::Scope::ALL
+            .iter()
+            .map(|s| (*s).to_owned())
+            .collect()
+    });
+    let key = crate::engine_auth::parse_public_key(body.public_key.trim());
+    let (Some(key), true, true, true) = (
+        key,
+        !label.is_empty() && label.chars().count() <= 100,
+        (1..=90).contains(&days),
+        !scopes.is_empty()
+            && scopes
+                .iter()
+                .all(|s| crate::engine_auth::Scope::ALL.contains(&s.as_str())),
+    ) else {
+        return Err(ApiError::Rejected(StatusCode::UNPROCESSABLE_ENTITY));
+    };
+    let id = Uuid::now_v7();
+    let mut tx = state.staff_db.begin().await?;
+    let not_after = sqlx::query_scalar!(
+        "INSERT INTO app.engine_credentials (id, created_by, label, public_key, scopes, not_after)
+         VALUES ($1, $2, $3, $4, $5, now() + make_interval(days => $6)) RETURNING not_after",
+        id,
+        ACTOR,
+        label,
+        key.as_slice(),
+        &scopes,
+        i32::try_from(days).unwrap_or(90)
+    )
+    .fetch_one(&mut *tx)
+    .await;
+    let not_after = match not_after {
+        Err(sqlx::Error::Database(e)) if e.is_unique_violation() => return Err(ApiError::Conflict),
+        other => other?,
+    };
+    sqlx::query!(
+        "INSERT INTO app.audit_log (actor_type, actor_id, action, entity_type, entity_id, details)
+         VALUES ('staff', $1, 'engine_credential.registered', 'engine_credential', $2, jsonb_build_object('scopes', $3::text[]))",
+        ACTOR,
+        id,
+        &scopes
+    )
+    .execute(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok((
+        StatusCode::CREATED,
+        Json(EngineCredentialCreated { id, not_after }),
+    ))
+}
+
+#[derive(Serialize, utoipa::ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct EngineCredential {
+    id: Uuid,
+    label: String,
+    scopes: Vec<String>,
+    #[serde(with = "time::serde::rfc3339")]
+    created_at: OffsetDateTime,
+    #[serde(with = "time::serde::rfc3339")]
+    not_after: OffsetDateTime,
+    #[serde(with = "time::serde::rfc3339::option")]
+    revoked_at: Option<OffsetDateTime>,
+    #[serde(with = "time::serde::rfc3339::option")]
+    last_used_at: Option<OffsetDateTime>,
+}
+
+#[utoipa::path(get, path = "/staff/v1/engine-credentials", tag = "staff", security(("staff" = [])),
+    responses((status = 200, body = Vec<EngineCredential>)))]
+pub async fn list_engine_credentials(
+    _: Staff,
+    State(state): State<AppState>,
+) -> ApiResult<Json<Vec<EngineCredential>>> {
+    let rows = sqlx::query_as!(
+        EngineCredential,
+        "SELECT id, label, scopes, created_at, not_after, revoked_at, last_used_at
+         FROM app.engine_credentials ORDER BY created_at DESC LIMIT 200"
+    )
+    .fetch_all(&state.staff_db)
+    .await?;
+    Ok(Json(rows))
+}
+
+/// Revokes an engine credential. It takes effect on the engine's next request.
+#[utoipa::path(post, path = "/staff/v1/engine-credentials/{id}/revoke", tag = "staff", security(("staff" = [])),
+    responses((status = 204), (status = 404, body = ErrorBody)))]
+pub async fn revoke_engine_credential(
+    _: Staff,
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> ApiResult<StatusCode> {
+    let n = sqlx::query!(
+        "UPDATE app.engine_credentials SET revoked_at = now() WHERE id = $1 AND revoked_at IS NULL",
+        id
+    )
+    .execute(&state.staff_db)
+    .await?
+    .rows_affected();
+    if n == 0 {
+        return Err(ApiError::NotFound);
+    }
+    audit(
+        &state.staff_db,
+        "engine_credential.revoked",
+        "engine_credential",
+        id,
+        serde_json::json!({}),
+    )
+    .await?;
+    Ok(StatusCode::NO_CONTENT)
 }

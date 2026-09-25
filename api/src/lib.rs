@@ -4,6 +4,7 @@
 pub mod client_ip;
 pub mod config;
 pub mod crypto;
+pub mod engine_auth;
 pub mod error;
 pub mod http;
 pub mod jobs;
@@ -34,12 +35,17 @@ use crate::state::AppState;
 
 pub const MAX_BODY_BYTES: usize = 16 * 1024;
 
+/// The 16 KB body limit for a router. The engine's completion route sets its own (larger) limit.
+fn limited(router: Router<AppState>) -> Router<AppState> {
+    router
+        .layer(DefaultBodyLimit::max(MAX_BODY_BYTES))
+        .layer(RequestBodyLimitLayer::new(MAX_BODY_BYTES))
+}
+
 fn common(router: Router<AppState>, state: AppState) -> Router {
     let x_request_id = HeaderName::from_static("x-request-id");
     let mut app = router
         .with_state(state)
-        .layer(DefaultBodyLimit::max(MAX_BODY_BYTES))
-        .layer(RequestBodyLimitLayer::new(MAX_BODY_BYTES))
         .layer(TimeoutLayer::with_status_code(
             StatusCode::REQUEST_TIMEOUT,
             Duration::from_secs(15),
@@ -70,7 +76,8 @@ fn common(router: Router<AppState>, state: AppState) -> Router {
         ]))
 }
 
-/// Public listener: strict CORS for our own origins only.
+/// Public listener: strict CORS for our own origins only. The engine routes live here too (they are
+/// reached through the tunnel), with their own token authentication and body limits.
 pub fn public_app(state: AppState) -> Router {
     let origins: Vec<HeaderValue> = state
         .cfg
@@ -86,10 +93,11 @@ pub fn public_app(state: AppState) -> Router {
             HeaderName::from_static("x-csrf-token"),
         ])
         .max_age(Duration::from_secs(600));
-    common(routes::public::router(), state).layer(cors)
+    let routes = limited(routes::public::router()).merge(routes::engine::router());
+    common(routes, state).layer(cors)
 }
 
 /// Staff listener: no CORS at all (not for browsers on other origins).
 pub fn staff_app(state: AppState) -> Router {
-    common(routes::staff::router(), state)
+    common(limited(routes::staff::router()), state)
 }

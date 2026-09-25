@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT app.acquire_navigation($1, $2, $3) AS \"wait\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "wait",
+        "type_info": "Int4",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "e9bc358980138787cc6103edbf0ca54eba9c0bbc670371035a5b06b8e816823d"
+}

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, scan_request_id, created_at, ai_likely, disclosure, confidence, finding_sentence, greeting_redacted, name_detection\n         FROM app.findings WHERE review_status IN ('pending_review', 'needs_changes') ORDER BY created_at LIMIT 200",
+  "query": "SELECT id, scan_request_id, created_at, ai_likely, disclosure, confidence, finding_sentence, greeting_redacted, name_detection\n         FROM app.findings WHERE review_status IN ('pending_review', 'needs_changes')\n         ORDER BY name_detection = 'needs_review' DESC, created_at LIMIT 200",
   "describe": {
     "columns": [
       {
@@ -118,5 +118,5 @@
       false
     ]
   },
-  "hash": "d0232ce307ed370cc78cb53910289f23047d601771fe3e3334ef718f46a17124"
+  "hash": "7a0aa9c03a9a0d1e069941bb394de49e9d263157b5ee9483ff22ab5f0036bfd6"
 }

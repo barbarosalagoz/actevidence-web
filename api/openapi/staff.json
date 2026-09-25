@@ -107,6 +107,111 @@
         ]
       }
     },
+    "/staff/v1/engine-credentials": {
+      "get": {
+        "tags": [
+          "staff"
+        ],
+        "operationId": "list_engine_credentials",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EngineCredential"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staff": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "staff"
+        ],
+        "summary": "Registers an engine public key. Only the public key is ever sent; the private key stays on the\nengine machine.",
+        "operationId": "register_engine_credential",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EngineCredentialBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngineCredentialCreated"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "key already registered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staff": []
+          }
+        ]
+      }
+    },
+    "/staff/v1/engine-credentials/{id}/revoke": {
+      "post": {
+        "tags": [
+          "staff"
+        ],
+        "summary": "Revokes an engine credential. It takes effect on the engine's next request.",
+        "operationId": "revoke_engine_credential",
+        "responses": {
+          "204": {},
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staff": []
+          }
+        ]
+      }
+    },
     "/staff/v1/findings/{id}/review": {
       "post": {
         "tags": [
@@ -320,6 +425,7 @@
         "tags": [
           "staff"
         ],
+        "summary": "Findings awaiting review. Greetings that look personal but could not be masked (name_detection =\nneeds_review) come first (docs/SECURITY.md §3).",
         "operationId": "review_queue",
         "responses": {
           "200": {
@@ -507,6 +613,105 @@
               "null"
             ],
             "format": "uuid"
+          }
+        }
+      },
+      "EngineCredential": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "scopes",
+          "createdAt",
+          "notAfter"
+        ],
+        "properties": {
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string"
+          },
+          "lastUsedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "notAfter": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "revokedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "EngineCredentialBody": {
+        "type": "object",
+        "required": [
+          "label",
+          "publicKey"
+        ],
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "publicKey": {
+            "type": "string",
+            "description": "PASERK public key: \"k4.public.\" followed by the base64url Ed25519 key (`actevidence-engine keygen`)."
+          },
+          "scopes": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Subset of jobs:claim, jobs:heartbeat, jobs:complete, jobs:fail (default: all four)."
+          },
+          "validDays": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Days until the credential expires; 1 to 90 (default 90)."
+          }
+        },
+        "additionalProperties": false
+      },
+      "EngineCredentialCreated": {
+        "type": "object",
+        "required": [
+          "id",
+          "notAfter"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "notAfter": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },

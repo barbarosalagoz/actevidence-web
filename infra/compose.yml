@@ -4,6 +4,8 @@
 #   docker compose -f infra/compose.yml up -d --build --wait
 #   cd web && PUBLIC_ENV__API_BASE=http://127.0.0.1:8080 npm run build && npm run preview
 #
+# The engine (worker, sandboxed browser, egress proxy) is in compose.engine.yml.
+#
 # Host ports are bound to 127.0.0.1 only. Production differs (docs/HOSTING.md): no published ports,
 # cloudflared in front of the public listener, the staff listener on the tailnet only.
 name: actevidence
@@ -47,7 +49,7 @@ services:
     environment:
       POSTGRES_PASSWORD_FILE: /run/secrets/pg_superuser
       POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256 --data-checksums
-    secrets: [pg_superuser, pw_ae_migrator, pw_ae_api_public, pw_ae_api_staff, pw_ae_maintenance]
+    secrets: [pg_superuser, pw_ae_migrator, pw_ae_api_public, pw_ae_api_staff, pw_ae_maintenance, pw_ae_api_engine]
     volumes:
       - pgdata:/var/lib/postgresql
       - pg-server-tls:/server-tls:ro
@@ -95,6 +97,7 @@ services:
       DATABASE_URL_PUBLIC_FILE: /run/secrets/db_url_public
       DATABASE_URL_STAFF_FILE: /run/secrets/db_url_staff
       DATABASE_URL_MAINTENANCE_FILE: /run/secrets/db_url_maintenance
+      DATABASE_URL_ENGINE_FILE: /run/secrets/db_url_engine
       FORM_SIGNING_KEY_FILE: /run/secrets/form_signing_key
       IP_HASH_KEY_FILE: /run/secrets/ip_hash_key
       STAFF_TOKEN_SHA256_FILE: /run/secrets/staff_token_sha256
@@ -103,7 +106,7 @@ services:
       STAFF_QUEUE_URL: http://127.0.0.1:8081/staff/v1/leads
       OUTBOX_INTERVAL_SECS: "2"
       RUST_LOG: info
-    secrets: [db_url_public, db_url_staff, db_url_maintenance, form_signing_key, ip_hash_key, staff_token_sha256]
+    secrets: [db_url_public, db_url_staff, db_url_maintenance, db_url_engine, form_signing_key, ip_hash_key, staff_token_sha256]
     volumes: [pg-ca:/tls:ro]
     tmpfs: ["/tmp:size=16m,noexec,nosuid,nodev"]
     ports:
@@ -147,10 +150,12 @@ secrets:
   pw_ae_api_public: { file: ./secrets/pw_ae_api_public }
   pw_ae_api_staff: { file: ./secrets/pw_ae_api_staff }
   pw_ae_maintenance: { file: ./secrets/pw_ae_maintenance }
+  pw_ae_api_engine: { file: ./secrets/pw_ae_api_engine }
   db_url_migrator: { file: ./secrets/db_url_migrator }
   db_url_public: { file: ./secrets/db_url_public }
   db_url_staff: { file: ./secrets/db_url_staff }
   db_url_maintenance: { file: ./secrets/db_url_maintenance }
+  db_url_engine: { file: ./secrets/db_url_engine }
   form_signing_key: { file: ./secrets/form_signing_key }
   ip_hash_key: { file: ./secrets/ip_hash_key }
   staff_token_sha256: { file: ./secrets/staff_token_sha256 }

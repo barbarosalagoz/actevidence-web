@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ActEvidence API (public)",
-    "description": "Public endpoints, reached through Cloudflare Tunnel.",
+    "description": "Public endpoints, reached through Cloudflare Tunnel. The engine endpoints need a PASETO v4.public token signed with a registered engine key, scoped to one operation and bound to its method and path (docs/ARCHITECTURE.md).",
     "license": {
       "name": "UNLICENSED",
       "identifier": "UNLICENSED"
@@ -55,6 +55,258 @@
             }
           }
         }
+      }
+    },
+    "/v1/engine/jobs/claim": {
+      "post": {
+        "tags": [
+          "engine"
+        ],
+        "summary": "Claims the oldest approved job whose host is not being scanned by another worker.",
+        "operationId": "claim",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkerBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaimedJob"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No job waiting"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "engine": [
+              "jobs:claim"
+            ]
+          }
+        ]
+      }
+    },
+    "/v1/engine/jobs/{id}/complete": {
+      "post": {
+        "tags": [
+          "engine"
+        ],
+        "summary": "Stores findings (all pending_review) and evidence in one transaction, and puts the request in review.",
+        "operationId": "complete",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Completed"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The lease is not (or no longer) the caller's",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "engine": [
+              "jobs:complete"
+            ]
+          }
+        ]
+      }
+    },
+    "/v1/engine/jobs/{id}/fail": {
+      "post": {
+        "tags": [
+          "engine"
+        ],
+        "summary": "Gives the job back for a retry with backoff, or fails it after max_attempts (or when not retryable).",
+        "operationId": "fail",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FailBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failed"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "engine": [
+              "jobs:fail"
+            ]
+          }
+        ]
+      }
+    },
+    "/v1/engine/jobs/{id}/heartbeat": {
+      "post": {
+        "tags": [
+          "engine"
+        ],
+        "summary": "Extends the lease. With `navigation: true`, also grants a navigation slot for the job's host, or\nsays how long to wait for one.",
+        "operationId": "heartbeat",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HeartbeatBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HeartbeatResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The lease is not (or no longer) the caller's",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "engine": [
+              "jobs:heartbeat"
+            ]
+          }
+        ]
       }
     },
     "/v1/form-session": {
@@ -328,6 +580,89 @@
   },
   "components": {
     "schemas": {
+      "ClaimedJob": {
+        "type": "object",
+        "required": [
+          "jobId",
+          "scanRequestId",
+          "targetUrl",
+          "targetHost",
+          "attempt",
+          "leaseExpiresAt"
+        ],
+        "properties": {
+          "attempt": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "jobId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "leaseExpiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "scanRequestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "targetHost": {
+            "type": "string"
+          },
+          "targetUrl": {
+            "type": "string"
+          }
+        }
+      },
+      "CompleteBody": {
+        "type": "object",
+        "required": [
+          "workerId",
+          "engineVersion",
+          "outcome",
+          "findings",
+          "evidence"
+        ],
+        "properties": {
+          "engineVersion": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EvidenceIn"
+            }
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FindingIn"
+            }
+          },
+          "outcome": {
+            "type": "string",
+            "description": "ok or blocked_by_robots"
+          },
+          "workerId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Completed": {
+        "type": "object",
+        "required": [
+          "findings"
+        ],
+        "properties": {
+          "findings": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Findings stored, all pending_review."
+          }
+        }
+      },
       "ErrorBody": {
         "type": "object",
         "required": [
@@ -345,6 +680,145 @@
             "description": "One of: rejected, invalid, rate_limited, too_fast, verification_failed, unauthorized, not_found,\nconflict, unavailable, error."
           }
         }
+      },
+      "EvidenceIn": {
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "content": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Base64 PNG, at most 2 MB decoded (screenshots only)."
+          },
+          "contentType": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "image/png (screenshots only)"
+          },
+          "finding": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Index into `findings`, or null for job-level evidence.",
+            "minimum": 0
+          },
+          "kind": {
+            "type": "string",
+            "description": "screenshot, page_url or signals"
+          },
+          "masked": {
+            "type": "boolean",
+            "description": "Screenshots must be masked (every image and every staff name blacked out)."
+          },
+          "metadata": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "sha256": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Hex SHA-256 of the decoded screenshot; checked."
+          }
+        },
+        "additionalProperties": false
+      },
+      "FailBody": {
+        "type": "object",
+        "required": [
+          "workerId",
+          "errorCode",
+          "retryable"
+        ],
+        "properties": {
+          "errorCode": {
+            "type": "string",
+            "description": "a-z and _ only, at most 64 characters (no free text: nothing from the page reaches the API)"
+          },
+          "retryable": {
+            "type": "boolean"
+          },
+          "workerId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Failed": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "queued (retried later, with backoff) or failed"
+          }
+        }
+      },
+      "FindingIn": {
+        "type": "object",
+        "required": [
+          "controlId",
+          "aiLikely",
+          "disclosure",
+          "obviousAi",
+          "confidence",
+          "nameDetection"
+        ],
+        "properties": {
+          "aiLikely": {
+            "type": "string",
+            "description": "yes, no or unknown"
+          },
+          "confidence": {
+            "type": "integer",
+            "format": "int32",
+            "maximum": 10,
+            "minimum": 0
+          },
+          "controlId": {
+            "type": "string"
+          },
+          "disclosure": {
+            "type": "string",
+            "description": "present, absent or unknown"
+          },
+          "disclosurePhrase": {
+            "type": "string"
+          },
+          "findingSentence": {
+            "type": "string"
+          },
+          "greetingRedacted": {
+            "type": "string",
+            "description": "The greeting with staff names replaced by [name]."
+          },
+          "nameDetection": {
+            "type": "string",
+            "description": "none, masked or needs_review"
+          },
+          "obviousAi": {
+            "type": "boolean"
+          },
+          "widgetVendor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
       },
       "FormSessionResponse": {
         "type": "object",
@@ -386,6 +860,49 @@
         "properties": {
           "status": {
             "type": "string"
+          }
+        }
+      },
+      "HeartbeatBody": {
+        "type": "object",
+        "required": [
+          "workerId"
+        ],
+        "properties": {
+          "navigation": {
+            "type": "boolean",
+            "description": "Also ask for a navigation slot for the job's host (1 per second per host, all workers)."
+          },
+          "workerId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "HeartbeatResponse": {
+        "type": "object",
+        "required": [
+          "leaseExpiresAt",
+          "cancelled",
+          "navigation",
+          "retryAfterMs"
+        ],
+        "properties": {
+          "cancelled": {
+            "type": "boolean",
+            "description": "True when staff closed the request: stop and do not complete."
+          },
+          "leaseExpiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "navigation": {
+            "type": "string",
+            "description": "granted, wait or not_requested"
+          },
+          "retryAfterMs": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -540,6 +1057,26 @@
           "workshop",
           "other"
         ]
+      },
+      "WorkerBody": {
+        "type": "object",
+        "required": [
+          "workerId"
+        ],
+        "properties": {
+          "workerId": {
+            "type": "string",
+            "description": "1-64 characters: A-Z a-z 0-9 . _ -"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "securitySchemes": {
+      "engine": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "PASETO v4.public"
       }
     }
   }

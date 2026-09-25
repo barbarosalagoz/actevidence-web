@@ -1,0 +1,33 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO app.engine_credentials (id, created_by, label, public_key, scopes, not_after)\n         VALUES ($1, $2, $3, $4, $5, now() + make_interval(days => $6)) RETURNING not_after",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "not_after",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "app.engine_credentials",
+            "name": "not_after"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Bytea",
+        "TextArray",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "3c66807257b70a79abd47e931cec3f49c34c6bf2146e382a893c012ca9b644b8"
+}

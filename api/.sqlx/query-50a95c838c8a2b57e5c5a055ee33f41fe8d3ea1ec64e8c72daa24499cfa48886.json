@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT public_key AS \"public_key!\", scopes AS \"scopes!\" FROM app.engine_credential($1)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "public_key!",
+        "type_info": "Bytea",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "scopes!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "50a95c838c8a2b57e5c5a055ee33f41fe8d3ea1ec64e8c72daa24499cfa48886"
+}

@@ -28,6 +28,7 @@ use tower::ServiceExt;
 pub const ORIGIN: &str = "https://actevidence.tech";
 pub const STAFF_TOKEN: &str = "test-staff-token-with-at-least-32-characters";
 pub const SIGNING_KEY: &[u8] = b"test-form-signing-key-0123456789abcdef";
+pub const ENGINE_AUDIENCE: &str = "api.actevidence.tech";
 
 /// Role pools use their own options rather than sqlx::test's, whose shared parent pool caps all
 /// tests in a binary at 20 connections in total.
@@ -40,6 +41,7 @@ pub async fn role_pool(
         "ae_api_public" => "SET ROLE ae_api_public",
         "ae_api_staff" => "SET ROLE ae_api_staff",
         "ae_maintenance" => "SET ROLE ae_maintenance",
+        "ae_api_engine" => "SET ROLE ae_api_engine",
         other => panic!("unknown role {other}"),
     };
     PgPoolOptions::new()
@@ -69,6 +71,8 @@ pub fn config(turnstile: TurnstileMode) -> Config {
         database_url_public: String::new(),
         database_url_staff: String::new(),
         database_url_maintenance: String::new(),
+        database_url_engine: String::new(),
+        engine_audience: ENGINE_AUDIENCE.into(),
         form_signing_key: SIGNING_KEY.to_vec(),
         ip_hash_key: b"test-ip-hash-key-0123456789abcdef0123".to_vec(),
         staff_token_sha256: crypto::sha256(STAFF_TOKEN.as_bytes()),
@@ -110,6 +114,7 @@ pub async fn app(
         public_db: role_pool(&pool_opts, &conn_opts, "ae_api_public").await,
         staff_db: role_pool(&pool_opts, &conn_opts, "ae_api_staff").await,
         maintenance_db: role_pool(&pool_opts, &conn_opts, "ae_maintenance").await,
+        engine_db: role_pool(&pool_opts, &conn_opts, "ae_api_engine").await,
         http: reqwest::Client::new(),
         resolver,
     };
