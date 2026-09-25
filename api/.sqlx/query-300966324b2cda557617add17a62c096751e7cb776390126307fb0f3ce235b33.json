@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO app.scan_requests (id, created_at, target_url, target_host, contact_email, consent_at, status_token_hash, engagement_id)\n         VALUES ($1, now() - make_interval(days => $2), 'https://example.com/', 'example.com', 'o@example.com', now(), $3, $4)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4",
+        "Bytea",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "300966324b2cda557617add17a62c096751e7cb776390126307fb0f3ce235b33"
+}

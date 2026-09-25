@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO app.engagements (id, created_by, lead_id, client_name, contract_start, contract_end)\n         VALUES ($1, 'test', $2, 'Client', (now() - interval '3 years')::date, (now() - make_interval(days => $3))::date)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "df63270c454fc8a0aee7dda65c9de877207f0fc57c1faacda0e9b34acba0b31b"
+}

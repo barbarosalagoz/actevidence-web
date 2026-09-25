@@ -1,0 +1,546 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "ActEvidence API (public)",
+    "description": "Public endpoints, reached through Cloudflare Tunnel.",
+    "license": {
+      "name": "UNLICENSED",
+      "identifier": "UNLICENSED"
+    },
+    "version": "1"
+  },
+  "paths": {
+    "/healthz": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "operationId": "healthz",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/readyz": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "operationId": "readyz",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/form-session": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "operationId": "form_session",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormSessionResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/review-requests": {
+      "post": {
+        "tags": [
+          "public"
+        ],
+        "operationId": "create_review_request",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "CSRF token from /v1/form-session",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewRequestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceivedResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "rejected or too_fast",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "rejected origin or verification_failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "invalid, with field error codes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/scan-requests": {
+      "post": {
+        "tags": [
+          "public"
+        ],
+        "operationId": "create_scan_request",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "CSRF token from /v1/form-session",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScanRequestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Queued for staff approval; keep statusToken",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceivedResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/scan-requests/{token}/status": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "operationId": "scan_request_status",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "description": "Status token returned when the scan was requested",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanStatusResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ErrorBody": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "errors": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "description": "One of: rejected, invalid, rate_limited, too_fast, verification_failed, unauthorized, not_found,\nconflict, unavailable, error."
+          }
+        }
+      },
+      "FormSessionResponse": {
+        "type": "object",
+        "required": [
+          "dwellToken",
+          "csrfToken",
+          "turnstileAction",
+          "scanTurnstileAction"
+        ],
+        "properties": {
+          "csrfToken": {
+            "type": "string",
+            "description": "Send back in the `X-CSRF-Token` header."
+          },
+          "dwellToken": {
+            "type": "string",
+            "description": "Signed timestamp; send back as `dwellToken` in the submission body."
+          },
+          "scanTurnstileAction": {
+            "type": "string"
+          },
+          "turnstileAction": {
+            "type": "string"
+          },
+          "turnstileSiteKey": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Cloudflare Turnstile site key, or null when Turnstile is disabled (development only)."
+          }
+        }
+      },
+      "HealthResponse": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "ReceivedResponse": {
+        "type": "object",
+        "required": [
+          "status",
+          "requestId"
+        ],
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "description": "Always \"received\"."
+          },
+          "statusToken": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ReviewRequestBody": {
+        "type": "object",
+        "description": "Documentation schema for the review-request body (validated field by field on the server).",
+        "required": [
+          "topic",
+          "name",
+          "email",
+          "company",
+          "message",
+          "consent",
+          "dwellToken"
+        ],
+        "properties": {
+          "company": {
+            "type": "string"
+          },
+          "consent": {
+            "type": "boolean"
+          },
+          "dwellToken": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "fax": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Honeypot: must be empty."
+          },
+          "markets": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "system": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "topic": {
+            "$ref": "#/components/schemas/Topic"
+          },
+          "touchpoint": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "turnstileToken": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "website": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ScanRequestBody": {
+        "type": "object",
+        "required": [
+          "url",
+          "email",
+          "consent",
+          "dwellToken"
+        ],
+        "properties": {
+          "consent": {
+            "type": "boolean"
+          },
+          "dwellToken": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "fax": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "turnstileToken": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "url": {
+            "type": "string",
+            "description": "Public website URL to scan (http/https, ports 80/443, public addresses only)."
+          }
+        }
+      },
+      "ScanStatusResponse": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Coarse status only: received, in_review, completed or closed. Findings are never exposed here."
+          }
+        }
+      },
+      "Topic": {
+        "type": "string",
+        "enum": [
+          "review",
+          "workshop",
+          "other"
+        ]
+      }
+    }
+  }
+}

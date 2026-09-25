@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE app.scan_requests SET engagement_id = $1 WHERE lead_id = $2 AND engagement_id IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "903650c19d8924b19ad9519faa2ae25a8309fe70867f392860c23f0b054c5837"
+}

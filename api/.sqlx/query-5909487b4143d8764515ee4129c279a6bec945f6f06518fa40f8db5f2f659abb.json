@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT website, ip_hash, consent_version FROM app.leads WHERE id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "website",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "app.leads",
+            "name": "website"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "ip_hash",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "app.leads",
+            "name": "ip_hash"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "consent_version",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "app.leads",
+            "name": "consent_version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "5909487b4143d8764515ee4129c279a6bec945f6f06518fa40f8db5f2f659abb"
+}

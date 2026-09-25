@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE app.scan_requests SET status = 'rejected', decided_by = $2, decided_at = now(), closed_at = now() WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "216d1b09208717ba40a470b99cba1db3965b13db91f7df5bf20a6a8eb81d47c5"
+}
