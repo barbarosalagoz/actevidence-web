@@ -1,8 +1,6 @@
 ---
 title: 'Article 50 in practice: transparency for customer-facing AI'
 description: 'A plain-language guide to the EU AI Act Article 50 transparency obligations: who they apply to, what they ask for, the exceptions, and the timing.'
-lang: en
-translationKey: article-50-in-practice
 status: published
 published: 2026-09-24
 lastReviewed: 2026-09-24

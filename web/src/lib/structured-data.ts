@@ -3,7 +3,6 @@
 import { site } from '@/config/site';
 
 export function organizationSchema() {
-  const a = site.legalEntity.address;
   return {
     '@context': 'https://schema.org',
     '@type': 'Organization',
@@ -12,17 +11,6 @@ export function organizationSchema() {
     logo: `${site.url}/icon-512.png`,
     email: site.contactEmail,
     slogan: site.tagline,
-    parentOrganization: {
-      '@type': 'Organization',
-      legalName: site.legalEntity.name,
-      address: {
-        '@type': 'PostalAddress',
-        streetAddress: a.street,
-        addressLocality: a.locality,
-        addressRegion: a.region,
-        addressCountry: a.countryCode,
-      },
-    },
   };
 }
 

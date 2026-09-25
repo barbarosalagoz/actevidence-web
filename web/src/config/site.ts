@@ -8,26 +8,32 @@ export const site = {
   contactEmail: 'hello@actevidence.tech',
   locale: 'en',
   legalEntity: {
+    // Shown only where the law requires it (footer, privacy notice, legal notice), through
+    // <LegalEntityLine>. The English-only check allows this text nowhere else.
     name: 'Blockforge Akademi Eğitim Ltd. Şti.',
-    relationship: 'ActEvidence is a brand of Blockforge Akademi Eğitim Ltd. Şti.',
     address: {
       street: 'Kızılırmak Mah. 1443 Cad. No: 25B İç Kapı No: 8',
       locality: 'Çankaya',
       region: 'Ankara',
       country: 'Türkiye',
-      countryCode: 'TR',
     },
   },
   founder: {
     name: 'Barbaros Emre Alagöz',
     role: 'Forward Deployed AI Engineer',
-    languages: ['English', 'Turkish', 'French'],
+    languages: ['English', 'French'],
     barkeepUrl: 'https://github.com/barbarosalagoz/barkeep-arc',
   },
   review: {
     startingPriceEur: 490,
   },
 } as const;
+
+/** The controller's legal name and registered address, in one plain line. */
+export function legalEntityLine(): string {
+  const { name, address: a } = site.legalEntity;
+  return `${name}, ${a.street}, ${a.locality}, ${a.region}, ${a.country}`;
+}
 
 export const officialSources = [
   {

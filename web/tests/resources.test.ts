@@ -2,10 +2,10 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseArticle } from '@/lib/resources';
 
-const dir = new URL('../src/content/resources/en/', import.meta.url);
+const dir = new URL('../src/content/resources/', import.meta.url);
 const articles = readdirSync(dir)
   .filter((f) => f.endsWith('.md'))
-  .map((f) => parseArticle(`/src/content/resources/en/${f}`, readFileSync(new URL(f, dir), 'utf8')));
+  .map((f) => parseArticle(`/src/content/resources/${f}`, readFileSync(new URL(f, dir), 'utf8')));
 
 describe('resources', () => {
   it('every article passes the front-matter schema', () => {

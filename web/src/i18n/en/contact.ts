@@ -29,7 +29,7 @@ export const contact = {
         label: 'Where do users encounter it?',
         hint: 'For example website chat, mobile app, phone line, generated images in the product.',
       },
-      markets: { label: 'Target markets', hint: 'For example EU-wide, Germany and France, Türkiye and the EU.' },
+      markets: { label: 'Target markets', hint: 'For example EU-wide, or Germany and France.' },
       message: {
         label: 'What would you like reviewed?',
         workshopLabel: 'What would you like the workshop to cover?',

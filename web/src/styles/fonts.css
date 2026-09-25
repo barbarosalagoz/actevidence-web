@@ -1,5 +1,5 @@
 /* Self-hosted fonts (SIL Open Font License; see src/assets/fonts/OFL-*.txt).
-   latin-ext covers Turkish (ğ, ş, İ) for the legal entity name and a later translation. */
+   U+0131 and latin-ext cover the letters of the controller's legal-entity line. */
 @font-face {
   font-family: 'Newsreader';
   font-weight: 600;

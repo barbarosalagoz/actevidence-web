@@ -32,17 +32,19 @@
 .site-footer li {
   margin-bottom: 0.5rem;
 }
-.site-footer address {
-  font-style: normal;
-}
 .site-footer__base {
   margin-top: 3rem;
-  padding-block: 1.5rem 2rem;
+  /* Room for the fixed "Ask our AI assistant" button, so it never covers the legal-entity line. */
+  padding-block: 1.5rem 5.5rem;
   border-top: 1px solid var(--muted);
   font-size: 0.85rem;
 }
 .site-footer__base p {
   margin: 0;
+}
+.site-footer__legal {
+  margin-top: 0.35rem;
+  color: var(--paper);
 }
 @media (min-width: 48rem) {
   .site-footer__grid {

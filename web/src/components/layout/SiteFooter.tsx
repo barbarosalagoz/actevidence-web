@@ -1,9 +1,9 @@
 import { Logo } from '@/components/brand/Logo';
+import { LegalEntityLine } from '@/components/legal/LegalEntityLine';
 import { nav, site } from '@/config/site';
 import s from './SiteFooter.module.css';
 
 export function SiteFooter() {
-  const a = site.legalEntity.address;
   return (
     <footer className={`${s.siteFooter} on-dark`}>
       <div className={`container ${s.siteFooterGrid}`}>
@@ -40,6 +40,12 @@ export function SiteFooter() {
             <li>
               <a href="/terms/">Terms</a>
             </li>
+            <li>
+              <a href="/legal/">Legal notice</a>
+            </li>
+            <li>
+              <a href="/assistant/how-it-works/">How our AI assistant works</a>
+            </li>
           </ul>
         </div>
         <div>
@@ -47,17 +53,14 @@ export function SiteFooter() {
           <p>
             <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>
           </p>
-          <address>
-            {site.legalEntity.relationship}
-            <br />
-            {a.street}, {a.locality}, {a.region}, {a.country}
-          </address>
         </div>
       </div>
       <div className={`container ${s.siteFooterBase}`}>
         <p>
-          © {new Date().getUTCFullYear()} {site.legalEntity.name} ActEvidence is not affiliated with the European
-          Commission.
+          © {new Date().getUTCFullYear()} {site.name}. Not affiliated with the European Commission.
+        </p>
+        <p className={s.siteFooterLegal}>
+          <LegalEntityLine />
         </p>
       </div>
     </footer>

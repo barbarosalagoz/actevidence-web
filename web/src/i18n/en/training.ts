@@ -2,7 +2,7 @@ export const training = {
   meta: {
     title: 'Team Training',
     description:
-      'An applied EU AI Act Article 50 workshop for product, engineering, UX, customer support, marketing and compliance teams. Delivered in English or Turkish.',
+      'An applied EU AI Act Article 50 workshop for product, engineering, UX, customer support, marketing and compliance teams. Delivered in English.',
   },
   hero: {
     eyebrow: 'Team Training',
@@ -47,7 +47,7 @@ export const training = {
   format: {
     title: 'Format',
     items: [
-      'Delivered in English or Turkish',
+      'Delivered in English',
       'Length, group size and format are agreed with you in advance',
       'Examples are illustrative; your own flows can be used as the scenario if agreed',
     ],

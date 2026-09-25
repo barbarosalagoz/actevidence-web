@@ -6,7 +6,6 @@ import { about as c } from '@/i18n/en/about';
 import s from './page.module.css';
 
 export default function Page() {
-  const a = site.legalEntity.address;
   return (
     <>
       <PageHero eyebrow={c.hero.eyebrow} title={c.hero.title} lede={c.hero.lede} />
@@ -36,7 +35,7 @@ export default function Page() {
       <Section tone="white" labelledby="founder-title">
         <div className={s.founder}>
           <div className={s.founderPhoto}>
-            <Placeholder label={c.founder.photoPlaceholder} block>
+            <Placeholder owner="owner" label={c.founder.photoPlaceholder} block>
               Founder photo to be supplied. Use a real, recent photo with the founder's consent.
             </Placeholder>
           </div>
@@ -70,9 +69,7 @@ export default function Page() {
           {c.entity.title}
         </h2>
         <p>
-          {site.legalEntity.relationship}
-          <br />
-          {a.street}, {a.locality}, {a.region}, {a.country}
+          The company that operates ActEvidence is named in our <a href="/legal/">legal notice</a>.
         </p>
         <p>
           Contact: <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>

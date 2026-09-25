@@ -1,7 +1,7 @@
 import { publishedArticles } from '@/lib/resources';
 
 export function data() {
-  return publishedArticles('en').map((a) => ({
+  return publishedArticles().map((a) => ({
     slug: a.slug,
     title: a.meta.title,
     description: a.meta.description,

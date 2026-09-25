@@ -5,7 +5,7 @@ import { pageTitle } from '@/lib/meta';
 import { publishedArticles } from '@/lib/resources';
 
 export function data(pageContext: PageContextServer) {
-  const article = publishedArticles('en').find((a) => a.slug === pageContext.routeParams.slug);
+  const article = publishedArticles().find((a) => a.slug === pageContext.routeParams.slug);
   if (!article) throw render(404);
   // useConfig() is Vike's documented API inside +data hooks (https://vike.dev/useConfig), not a React hook here.
   // eslint-disable-next-line react-hooks/rules-of-hooks

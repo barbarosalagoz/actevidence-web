@@ -104,7 +104,7 @@ export const home = {
   training: {
     eyebrow: 'Team training',
     title: 'Build shared understanding before you build the fix.',
-    text: 'An applied workshop for product, engineering, UX, support, marketing and compliance teams, in English or Turkish.',
+    text: 'An applied workshop for product, engineering, UX, support, marketing and compliance teams.',
     cta: 'Explore the workshop',
   },
   final: {

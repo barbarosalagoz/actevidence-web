@@ -17,8 +17,6 @@ const source = z.strictObject({
 export const frontMatterSchema = z.strictObject({
   title: z.string().max(120),
   description: z.string().max(200),
-  lang: z.enum(['en']),
-  translationKey: z.string(),
   status: z.enum(['draft', 'published']),
   published: isoDate,
   lastReviewed: isoDate,
@@ -33,7 +31,7 @@ export interface Article {
   html: string;
 }
 
-const files = import.meta.glob('/src/content/resources/*/*.md', {
+const files = import.meta.glob('/src/content/resources/*.md', {
   query: '?raw',
   import: 'default',
   eager: true,
@@ -47,10 +45,10 @@ export function parseArticle(path: string, raw: string): Article {
   return { slug, meta, html: marked.parse(m[2]!, { async: false }) };
 }
 
-/** Published articles for a locale, newest first. Drafts are never returned. */
-export function publishedArticles(lang: 'en' = 'en'): Article[] {
+/** Published articles, newest first. Drafts are never returned. */
+export function publishedArticles(): Article[] {
   return Object.entries(files)
     .map(([path, raw]) => parseArticle(path, raw))
-    .filter((a) => a.meta.status === 'published' && a.meta.lang === lang)
+    .filter((a) => a.meta.status === 'published')
     .sort((a, b) => b.meta.published.getTime() - a.meta.published.getTime());
 }

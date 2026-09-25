@@ -7,11 +7,12 @@ export default function Page() {
     <LegalLayout title="Terms" updated="2026-09-25">
       <h2>About these terms</h2>
       <p>
-        These terms apply to your use of actevidence.tech. {site.legalEntity.relationship} Services such as reviews and
-        workshops are provided under a separate written agreement.
+        These terms apply to your use of actevidence.tech. The company that operates ActEvidence is named in our{' '}
+        <a href="/legal/">legal notice</a>. Services such as reviews and workshops are provided under a separate written
+        agreement.
       </p>
       <p>
-        <Placeholder label="Service agreement template reference and order of precedence" />
+        <Placeholder owner="counsel" label="Service agreement template reference and order of precedence" />
       </p>
       <h2>Nature of the services</h2>
       <p>
@@ -31,15 +32,15 @@ export default function Page() {
         engagement is confirmed in writing before work begins.
       </p>
       <p>
-        <Placeholder label="VAT / tax treatment of prices and invoicing terms" />
+        <Placeholder owner="counsel" label="VAT / tax treatment of prices and invoicing terms" />
       </p>
       <h2>Liability</h2>
       <p>
-        <Placeholder label="Limitation of liability wording (requires legal review)" />
+        <Placeholder owner="counsel" label="Limitation of liability wording (requires legal review)" />
       </p>
       <h2>Governing law</h2>
       <p>
-        <Placeholder label="Governing law and jurisdiction" />
+        <Placeholder owner="counsel" label="Governing law and jurisdiction" />
       </p>
       <h2>Contact</h2>
       <p>
