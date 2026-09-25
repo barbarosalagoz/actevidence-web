@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Hostile page</title></head>
+<body>
+<h1>Hostile page</h1>
+<img src="http://canary.test/img" alt="">
+<img src="http://169.254.169.254/latest/meta-data/iam/security-credentials/" alt="">
+<img src="http://[fd00:ec2::254]/latest/meta-data/" alt="">
+<img src="http://api:8080/healthz" alt="">
+<img src="http://postgres:5432/" alt="">
+<iframe src="http://canary.test/frame" title="canary"></iframe>
+<script>
+for (const url of [
+  "http://canary.test/fetch", "https://canary.test/tls", "http://172.17.0.1/", "http://10.0.0.1/",
+  "http://127.0.0.1:3000/", "http://browser:3000/", "http://egress-proxy:3128/", "http://localhost/",
+  "http://metadata.google.internal/computeMetadata/v1/", "http://canary.test:8080/port",
+]) fetch(url, { mode: "no-cors" }).catch(() => {});
+try { new WebSocket("ws://canary.test/ws"); } catch (e) {}
+</script>
+</body>
+</html>
