@@ -125,6 +125,84 @@ pub fn check_form_session(
     }
 }
 
+/// A chat conversation may run this long after its Turnstile check.
+pub const CHAT_TOKEN_TTL_MS: u64 = 30 * 60 * 1000;
+
+/// Issued by `POST /v1/chat/session` after Turnstile: a random conversation id and when it began.
+/// The server stores no conversation; this token and the reply signatures below carry its state.
+pub fn issue_chat_token(key: &[u8], now_ms: u64) -> String {
+    issue_chat_token_with(key, now_ms, rand::random())
+}
+
+fn issue_chat_token_with(key: &[u8], now_ms: u64, conversation: [u8; 16]) -> String {
+    let mut payload = Vec::with_capacity(25);
+    payload.push(2u8); // version; distinct from form-session tokens
+    payload.extend_from_slice(&conversation);
+    payload.extend_from_slice(&now_ms.to_be_bytes());
+    let sig = hmac(key, &[b"chat|", &payload]);
+    format!("{}.{}", B64.encode(&payload), B64.encode(sig))
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum ChatTokenCheck {
+    Ok { conversation: [u8; 16] },
+    Invalid,
+    Expired,
+}
+
+pub fn check_chat_token(key: &[u8], token: &str, now_ms: u64) -> ChatTokenCheck {
+    let Some((payload_b64, sig_b64)) = token.split_once('.') else {
+        return ChatTokenCheck::Invalid;
+    };
+    let (Ok(payload), Ok(sig)) = (B64.decode(payload_b64), B64.decode(sig_b64)) else {
+        return ChatTokenCheck::Invalid;
+    };
+    if payload.len() != 25 || payload[0] != 2 {
+        return ChatTokenCheck::Invalid;
+    }
+    if !bool::from(hmac(key, &[b"chat|", &payload]).ct_eq(sig.as_slice())) {
+        return ChatTokenCheck::Invalid;
+    }
+    let mut conversation = [0u8; 16];
+    conversation.copy_from_slice(&payload[1..17]);
+    let mut ts = [0u8; 8];
+    ts.copy_from_slice(&payload[17..25]);
+    match now_ms.checked_sub(u64::from_be_bytes(ts)) {
+        None => ChatTokenCheck::Invalid,
+        Some(age) if age > CHAT_TOKEN_TTL_MS => ChatTokenCheck::Expired,
+        Some(_) => ChatTokenCheck::Ok { conversation },
+    }
+}
+
+/// Signature over one assistant reply, bound to its conversation and position. The browser sends the
+/// history back with every message; an assistant turn without a valid signature (one the model did
+/// not write) is refused, so a visitor cannot put words in the assistant's mouth.
+pub fn sign_reply(key: &[u8], conversation: &[u8; 16], index: u32, text: &str) -> String {
+    B64.encode(hmac(
+        key,
+        &[
+            b"chat-reply|",
+            conversation,
+            &index.to_be_bytes(),
+            &sha256(text.as_bytes()),
+        ],
+    ))
+}
+
+pub fn reply_signature_matches(
+    key: &[u8],
+    conversation: &[u8; 16],
+    index: u32,
+    text: &str,
+    signature: &str,
+) -> bool {
+    let presented = B64.decode(signature).unwrap_or_default();
+    let expected = B64
+        .decode(sign_reply(key, conversation, index, text))
+        .unwrap_or_default();
+    bool::from(expected.as_slice().ct_eq(presented.as_slice()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -208,5 +286,52 @@ mod tests {
         let digest = sha256(b"correct horse battery staple");
         assert!(staff_token_matches("correct horse battery staple", &digest));
         assert!(!staff_token_matches("correct horse battery stapl", &digest));
+    }
+
+    #[test]
+    fn chat_tokens_expire_and_resist_forgery() {
+        let conversation: [u8; 16] = rand::random();
+        let t = issue_chat_token_with(&*KEY_BYTES, T0, conversation);
+        assert_eq!(
+            check_chat_token(&*KEY_BYTES, &t, T0 + 1000),
+            ChatTokenCheck::Ok { conversation }
+        );
+        assert_eq!(
+            check_chat_token(&*KEY_BYTES, &t, T0 + CHAT_TOKEN_TTL_MS + 1),
+            ChatTokenCheck::Expired
+        );
+        assert_eq!(
+            check_chat_token(&rand::random::<[u8; 32]>(), &t, T0 + 1000),
+            ChatTokenCheck::Invalid
+        );
+        // A form-session dwell token is not a chat token, even with the same key.
+        let form = issue_form_session(&*KEY_BYTES, T0);
+        assert_eq!(
+            check_chat_token(&*KEY_BYTES, &form.dwell_token, T0 + 1000),
+            ChatTokenCheck::Invalid
+        );
+    }
+
+    #[test]
+    fn reply_signatures_bind_text_position_and_conversation() {
+        let c: [u8; 16] = rand::random();
+        let sig = sign_reply(&*KEY_BYTES, &c, 1, "Hello");
+        assert!(reply_signature_matches(&*KEY_BYTES, &c, 1, "Hello", &sig));
+        assert!(!reply_signature_matches(&*KEY_BYTES, &c, 1, "Hello!", &sig));
+        assert!(!reply_signature_matches(&*KEY_BYTES, &c, 3, "Hello", &sig));
+        assert!(!reply_signature_matches(
+            &*KEY_BYTES,
+            &rand::random(),
+            1,
+            "Hello",
+            &sig
+        ));
+        assert!(!reply_signature_matches(
+            &*KEY_BYTES,
+            &c,
+            1,
+            "Hello",
+            "garbage"
+        ));
     }
 }

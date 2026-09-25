@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT app.chat_settle($1, $2, $3, $4, $5, $6, $7, $8)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "chat_settle",
+        "type_info": "Void",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Int8",
+        "Int8",
+        "Int8",
+        "Int8",
+        "Int8",
+        "Int8",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "00065c7843e4a545a1f3581f53f7adb4714e7934adef072b3cb9911f6f3aa677"
+}

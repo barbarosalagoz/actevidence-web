@@ -16,6 +16,8 @@ ENV CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc \
     SQLX_OFFLINE=true
 WORKDIR /src
 COPY db/migrations db/migrations
+# The AI assistant's content index (built by web/scripts/chat-index.mjs), compiled into the binary.
+COPY shared/chat-index.json shared/chat-index.json
 COPY api api
 WORKDIR /src/api
 RUN rustup target add "$(cat /rust-target)" \

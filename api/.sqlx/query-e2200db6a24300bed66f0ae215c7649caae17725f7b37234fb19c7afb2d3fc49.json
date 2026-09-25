@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT app.chat_count($1)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "chat_count",
+        "type_info": "Void",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "e2200db6a24300bed66f0ae215c7649caae17725f7b37234fb19c7afb2d3fc49"
+}

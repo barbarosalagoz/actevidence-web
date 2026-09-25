@@ -29,6 +29,15 @@ pub enum ApiError {
     Conflict,
     #[error("upstream unavailable")]
     Unavailable,
+    /// The assistant is switched off (kill switch).
+    #[error("disabled")]
+    Disabled,
+    /// The assistant's daily spend cap is reached.
+    #[error("cap reached")]
+    CapReached,
+    /// This conversation has used all its messages.
+    #[error("conversation limit")]
+    ConversationLimit,
     #[error("database error: {0}")]
     Database(#[from] sqlx::Error),
     #[error("internal error: {0}")]
@@ -38,7 +47,7 @@ pub enum ApiError {
 #[derive(Serialize, utoipa::ToSchema)]
 pub struct ErrorBody {
     /// One of: rejected, invalid, rate_limited, too_fast, verification_failed, unauthorized, not_found,
-    /// conflict, unavailable, error.
+    /// conflict, unavailable, disabled, cap_reached, conversation_limit, error.
     pub status: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[schema(value_type = Option<Object>)]
@@ -59,6 +68,11 @@ impl IntoResponse for ApiError {
             ApiError::NotFound => (StatusCode::NOT_FOUND, "not_found", None),
             ApiError::Conflict => (StatusCode::CONFLICT, "conflict", None),
             ApiError::Unavailable => (StatusCode::SERVICE_UNAVAILABLE, "unavailable", None),
+            ApiError::Disabled => (StatusCode::SERVICE_UNAVAILABLE, "disabled", None),
+            ApiError::CapReached => (StatusCode::SERVICE_UNAVAILABLE, "cap_reached", None),
+            ApiError::ConversationLimit => {
+                (StatusCode::TOO_MANY_REQUESTS, "conversation_limit", None)
+            }
             ApiError::Database(e) => {
                 tracing::error!(error.kind = "database", error = %sanitize(&e.to_string()), "request failed");
                 (StatusCode::INTERNAL_SERVER_ERROR, "error", None)

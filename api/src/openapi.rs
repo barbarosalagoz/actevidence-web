@@ -7,7 +7,7 @@ use utoipa::{
 
 use crate::{
     error::ErrorBody,
-    routes::{engine, public, staff},
+    routes::{chat, engine, public, staff},
 };
 
 #[derive(OpenApi)]
@@ -15,7 +15,7 @@ use crate::{
     info(
         title = "ActEvidence API (public)",
         version = "1",
-        description = "Public endpoints, reached through Cloudflare Tunnel. The engine endpoints need a PASETO v4.public token signed with a registered engine key, scoped to one operation and bound to its method and path (docs/ARCHITECTURE.md)."
+        description = "Public endpoints, reached through Cloudflare Tunnel. The assistant endpoints (tag assistant) answer from the site's published content through the Anthropic API; no transcript is stored. The engine endpoints need a PASETO v4.public token signed with a registered engine key, scoped to one operation and bound to its method and path (docs/ARCHITECTURE.md)."
     ),
     paths(
         public::form_session,
@@ -24,6 +24,9 @@ use crate::{
         public::scan_request_status,
         public::healthz,
         public::readyz,
+        chat::status,
+        chat::session,
+        chat::messages,
         engine::claim,
         engine::heartbeat,
         engine::complete,

@@ -1,6 +1,7 @@
 //! ActEvidence API. Two listeners: the public one (behind Cloudflare Tunnel) and the staff one
 //! (tailnet only). Each uses its own database role; see docs/ARCHITECTURE.md.
 
+pub mod chat;
 pub mod client_ip;
 pub mod config;
 pub mod crypto;
@@ -95,7 +96,14 @@ pub fn public_app(state: AppState) -> Router {
             HeaderName::from_static("x-csrf-token"),
         ])
         .max_age(Duration::from_secs(600));
-    let routes = limited(routes::public::router()).merge(routes::engine::router());
+    let chat = routes::chat::router()
+        .layer(DefaultBodyLimit::max(routes::chat::MAX_CHAT_BODY_BYTES))
+        .layer(RequestBodyLimitLayer::new(
+            routes::chat::MAX_CHAT_BODY_BYTES,
+        ));
+    let routes = limited(routes::public::router())
+        .merge(chat)
+        .merge(routes::engine::router());
     common(routes, state).layer(cors)
 }
 
