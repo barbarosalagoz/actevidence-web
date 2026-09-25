@@ -40,3 +40,14 @@ exceptions:
       public by design so both implementations can be checked against it.
     owner: api
     expires: 2027-03-01
+
+  - id: test-writable-key-file
+    tool: codeql
+    rule: py/overly-permissive-file
+    paths: [engine/tests/test_auth.py]
+    reason: >-
+      The test makes a throwaway key file in pytest's temporary directory group-writable on purpose, to
+      prove that the engine refuses to load a key that others can write. Any mode that proves the point
+      trips this rule. Production code never loosens a file's mode (keygen creates keys 0600).
+    owner: engine
+    expires: 2027-03-01

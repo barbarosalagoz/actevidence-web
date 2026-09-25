@@ -135,7 +135,8 @@ mod tests {
 
     #[test]
     fn valid_session_after_minimum_dwell() {
-        let s = issue_with_nonce(&*KEY_BYTES, T0, [7; 16]);
+        let nonce: [u8; 16] = rand::random();
+        let s = issue_with_nonce(&*KEY_BYTES, T0, nonce);
         assert_eq!(
             check_form_session(
                 &*KEY_BYTES,
@@ -144,7 +145,7 @@ mod tests {
                 T0 + MIN_DWELL_MS
             ),
             SessionCheck::Ok {
-                nonce: [7; 16],
+                nonce,
                 expires_at_ms: T0 + MAX_SESSION_AGE_MS
             }
         );

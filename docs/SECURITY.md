@@ -156,11 +156,12 @@ a code change.
 `security/exceptions.yml` is the single register. Each entry has a reason, an owner and an expiry at most
 180 days out; `scripts/check-exceptions.py` fails CI when one expires, is incomplete, or when a scanner
 reports a blocking finding that is not listed. An exception in a tool's own configuration (for example
-`api/deny.toml`) must also be in the register. Today there are three, all Semgrep, expiring 2027-03-01:
+`api/deny.toml`) must also be in the register. Today there are four, expiring 2027-03-01:
 
 - `ws://` between the worker and the browser container (internal network, no route, secret path, no credentials);
 - a Python 3.7 compatibility rule (the engine requires Python 3.12);
-- the public, expired engine-token test vector.
+- the public, expired engine-token test vector;
+- a test that makes a temporary key file group-writable to prove the engine refuses it (CodeQL).
 
 No dependency or image vulnerability is accepted. Base-image findings were removed rather than excepted:
 the engine worker and the egress proxy run on distroless (`gcr.io/distroless/cc-debian13`) with a trimmed
