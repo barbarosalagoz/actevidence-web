@@ -1,6 +1,6 @@
 # Architecture
 
-Status: P1 implements `web/`. P2 implements `api/`, `db/` and the local stack in `infra/`. P3 implements `engine/` (the art50 scanner, the queue worker, the sandboxed browser and the SSRF egress proxy), the engine routes and their authentication. P4 covers deployment.
+Status: P1 implements `web/`. P2 implements `api/`, `db/` and the local stack in `infra/`. P3 implements `engine/` (the art50 scanner, the queue worker, the sandboxed browser and the SSRF egress proxy), the engine routes and their authentication. P4 adds the deployment configuration (`infra/deploy/`, runbook in docs/DEPLOY.md), the backup restore drill, staff access to evidence and the CI security jobs.
 
 ## Components
 
@@ -59,11 +59,12 @@ The generated OpenAPI documents are in `api/openapi/public.json` and `api/openap
 | `GET /staff/v1/scan-requests`, `POST /staff/v1/scan-requests/{id}/decision` | **staff** | The approval gate. Approving creates the queue job |
 | `GET /staff/v1/review-queue`, `POST /staff/v1/findings/{id}/review` | **staff** | Human review of every finding |
 | `GET /staff/v1/reports/{id}` | **staff** | Report retrieval (audit-logged) |
+| `GET /staff/v1/findings/{id}/evidence`, `GET /staff/v1/evidence/{id}/content` | **staff** | A finding's evidence, and the bytes of a masked screenshot (hash re-checked). Every call audit-logged (P4) |
 | `POST /staff/v1/retention/run` | **staff** | Run the retention purge now (it also runs daily) |
 | `POST /v1/engine/jobs/claim`, `/{id}/heartbeat`, `/{id}/complete`, `/{id}/fail` | public (engine token) | Engine queue operations (P3). The heartbeat also hands out navigation slots |
 | `GET`/`POST /staff/v1/engine-credentials`, `POST /staff/v1/engine-credentials/{id}/revoke` | **staff** | Register, list and revoke engine public keys (P3) |
 
-The public listener sits behind Cloudflare Tunnel. The staff listener binds to the tailnet address only and has no CORS. Staff routes do not exist on the public listener (tested).
+The public listener sits behind Cloudflare Tunnel. The staff listener is published on loopback and served on the tailnet by `tailscale serve`; it has no CORS and answers 404 to anything carrying Cloudflare's headers. Staff routes do not exist on the public listener (tested).
 
 ## Data model (P2)
 

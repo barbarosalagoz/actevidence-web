@@ -2,7 +2,7 @@
 #
 # Adds a fixture site and a canary on the egress network, under names in the reserved .test domain,
 # and lets the egress proxy reach the fixture site (and only it) although its address is private:
-# EGRESS_TEST_ALLOW_HOSTS accepts .test names only. The canary is not on that list, so every attempt
+# EGRESS_TEST_ALLOW_HOSTS accepts .test names only, and only in the proxy's e2e image. The canary is not on that list, so every attempt
 # to reach it must be refused; it logs every request it receives.
 name: actevidence
 
@@ -14,6 +14,9 @@ x-hardening: &hardening
 
 services:
   egress-proxy:
+    # The e2e build target: the production image refuses to start with EGRESS_TEST_ALLOW_HOSTS set.
+    image: actevidence-egress:e2e
+    build: { context: ../engine, dockerfile: Dockerfile.egress, target: e2e }
     environment:
       EGRESS_TEST_ALLOW_HOSTS: shop.test,hostile.test
 

@@ -1,0 +1,8 @@
+[Unit]
+Description=pgBackRest %i backup to Cloudflare R2
+Requires=actevidence.service
+After=actevidence.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/actevidence-backup %i

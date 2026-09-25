@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily differential backup (Monday to Saturday)
+
+[Timer]
+OnCalendar=Mon..Sat *-*-* 02:30:00 UTC
+RandomizedDelaySec=10m
+Persistent=true
+Unit=actevidence-backup@diff.service
+
+[Install]
+WantedBy=timers.target

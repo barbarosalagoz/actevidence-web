@@ -170,7 +170,7 @@ async fn rejections_are_generic(opts: PgPoolOptions, conn: PgConnectOptions) {
 
     // Too fast
     let fresh = actevidence_api::crypto::issue_form_session(
-        SIGNING_KEY,
+        &*SIGNING_KEY,
         u64::try_from(time::OffsetDateTime::now_utc().unix_timestamp() * 1000).unwrap(),
     );
     let res = send(

@@ -31,6 +31,8 @@ use tower_http::{
     trace::TraceLayer,
 };
 
+use axum::response::IntoResponse;
+
 use crate::state::AppState;
 
 pub const MAX_BODY_BYTES: usize = 16 * 1024;
@@ -97,7 +99,24 @@ pub fn public_app(state: AppState) -> Router {
     common(routes, state).layer(cors)
 }
 
-/// Staff listener: no CORS at all (not for browsers on other origins).
+/// Staff listener: no CORS at all (not for browsers on other origins). It is reached over the tailnet
+/// only; a request that came through Cloudflare (it carries Cloudflare's headers) is answered 404, so a
+/// tunnel ingress pointed at this listener by mistake exposes nothing.
 pub fn staff_app(state: AppState) -> Router {
     common(limited(routes::staff::router()), state)
+        .layer(axum::middleware::from_fn(refuse_cloudflare))
+}
+
+async fn refuse_cloudflare(req: Request, next: axum::middleware::Next) -> axum::response::Response {
+    let via_cloudflare = ["cf-ray", "cf-connecting-ip", "cf-visitor", "cdn-loop"]
+        .iter()
+        .any(|h| req.headers().contains_key(*h));
+    if via_cloudflare {
+        tracing::warn!(
+            event = "staff.via_cloudflare",
+            "staff listener reached through Cloudflare; refused"
+        );
+        return StatusCode::NOT_FOUND.into_response();
+    }
+    next.run(req).await
 }

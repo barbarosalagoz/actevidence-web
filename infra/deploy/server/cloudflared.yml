@@ -1,0 +1,13 @@
+# Cloudflare Tunnel ingress (locally managed, so the rules are reviewed here and checked by CI:
+# scripts/prod-guard.sh). Exactly one public hostname, to the API's public listener. The staff listener
+# (8081) must never appear here; it also refuses anything carrying Cloudflare's headers.
+tunnel: actevidence-api
+credentials-file: /run/secrets/tunnel_credentials
+no-autoupdate: true
+ingress:
+  - hostname: api.actevidence.tech
+    service: http://api:8080
+    originRequest:
+      connectTimeout: 10s
+      noHappyEyeballs: true
+  - service: http_status:404

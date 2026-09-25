@@ -1,0 +1,13 @@
+// Automatic security updates, including Docker and Tailscale, with a reboot in a fixed window when a
+// kernel or library update needs one. Containers restart on their own (restart: unless-stopped).
+Unattended-Upgrade::Origins-Pattern {
+  "origin=Ubuntu,archive=${distro_codename}-security";
+  "origin=UbuntuESM,archive=${distro_codename}-infra-security";
+  "origin=Docker,codename=${distro_codename}";
+  "origin=Tailscale";
+};
+Unattended-Upgrade::Remove-Unused-Kernel-Packages "true";
+Unattended-Upgrade::Remove-Unused-Dependencies "true";
+Unattended-Upgrade::Automatic-Reboot "true";
+Unattended-Upgrade::Automatic-Reboot-Time "04:30";
+Unattended-Upgrade::SyslogEnable "true";

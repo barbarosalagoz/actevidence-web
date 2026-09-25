@@ -1,10 +1,28 @@
 # syntax=docker/dockerfile:1
-# The SSRF egress proxy: standard library only, no packages installed. Multi-arch (amd64, arm64).
-# Build context: engine/.
-FROM docker.io/library/python:3.12.14-slim-trixie@sha256:2f17fc044b579bab302c2e8054d3a686e2cb9a83de48e70534b94cd8ebbe06a9
+# The SSRF egress proxy: standard library only. Multi-arch (amd64, arm64). Build context: engine/.
+# Runtime: distroless (no shell, no package manager) plus the trimmed Python 3.12 from the official slim
+# image, as in engine/Dockerfile. The default target is the production image. The `e2e` target adds the
+# marker that lets EGRESS_TEST_ALLOW_HOSTS work; only infra/compose.e2e.yml builds it
+# (see egress/__main__.py).
+FROM docker.io/library/python:3.12.14-slim-trixie@sha256:2f17fc044b579bab302c2e8054d3a686e2cb9a83de48e70534b94cd8ebbe06a9 AS python
+RUN set -eu; \
+    d=/usr/local/lib/python3.12; \
+    rm -rf "$d"/ensurepip "$d"/idlelib "$d"/tkinter "$d"/turtledemo "$d"/test "$d"/lib2to3 "$d"/sqlite3 "$d"/curses "$d"/dbm \
+      "$d"/site-packages/pip* /usr/local/bin/pip* /usr/local/bin/idle* /usr/local/bin/pydoc*; \
+    rm -f "$d"/lib-dynload/_crypt.* "$d"/lib-dynload/_uuid.* "$d"/lib-dynload/_curses* "$d"/lib-dynload/readline.* \
+      "$d"/lib-dynload/_dbm.* "$d"/lib-dynload/_gdbm.* "$d"/lib-dynload/_tkinter.* "$d"/lib-dynload/_sqlite3.*; \
+    mkdir /runtime-libs /marker; \
+    for lib in libffi.so.8 liblzma.so.5 libbz2.so.1.0; do cp -L /usr/lib/*-linux-gnu/"$lib" /runtime-libs/; done; \
+    echo "e2e build: EGRESS_TEST_ALLOW_HOSTS is honoured" > /marker/egress-e2e-build
+
+FROM gcr.io/distroless/cc-debian13:nonroot@sha256:54df941ed0d06a1bd95ef5e0ce391fd8d9f94b64782dc9a60062727849ee3f97 AS base
+COPY --from=python /usr/local /usr/local
+COPY --from=python /runtime-libs/ /usr/local/lib/
 COPY src/actevidence_engine/__init__.py /app/src/actevidence_engine/__init__.py
 COPY src/actevidence_engine/egress /app/src/actevidence_engine/egress
-ENV PYTHONPATH=/app/src \
+ENV PATH=/usr/local/bin:/usr/bin:/bin \
+    LD_LIBRARY_PATH=/usr/local/lib \
+    PYTHONPATH=/app/src \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 USER 65532:65532
@@ -13,3 +31,11 @@ HEALTHCHECK --interval=10s --timeout=3s --retries=6 \
   CMD ["python", "-c", "import socket; socket.create_connection(('127.0.0.1', 3128), 2).close()"]
 ENTRYPOINT ["python", "-m", "actevidence_engine.egress"]
 CMD ["--listen", "0.0.0.0:3128"]
+
+# Test-only image for the end-to-end stack. Never deployed.
+FROM base AS e2e
+COPY --from=python /marker/egress-e2e-build /etc/actevidence/egress-e2e-build
+LABEL tech.actevidence.build="e2e-test-only"
+
+# Production (the default target: last stage).
+FROM base AS production

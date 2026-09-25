@@ -1,0 +1,42 @@
+# Backup restore drill (restore-drill.sh; CI job restore-drill). A local S3 service (versitygw, TLS) stands
+# in for Cloudflare R2; PostgreSQL and pgBackRest are the production image (infra/postgres/Dockerfile) with
+# the production settings: WAL archiving, aes-256-cbc client-side encryption, path-style S3 over TLS.
+name: ae-drill
+
+services:
+  s3:
+    image: docker.io/versity/versitygw:v1.8.0@sha256:30292fc2eeacc67a36993b01f7a7a5e3361a19cced0e80c1d71cfa2a4b0a2499
+    command: ["--access", "drill-access-key", "--secret", "${DRILL_S3_SECRET:?}", "--region", "auto", "--cert", "/work/s3.crt",
+              "--key", "/work/s3.key", "--port", ":7070", "posix", "/data"]
+    volumes: [s3data:/data, "${DRILL_WORK:?}:/work:ro"]
+    ports: ["127.0.0.1:${DRILL_S3_PORT:-17070}:7070"] # for creating the bucket through the S3 API
+    networks: [drill]
+
+  pg:
+    image: actevidence-postgres:local
+    environment:
+      POSTGRES_PASSWORD: drill
+    command: ["postgres", "-c", "wal_level=replica", "-c", "archive_mode=on",
+              "-c", "archive_command=pgbackrest --stanza=drill archive-push %p", "-c", "archive_timeout=60"]
+    volumes: [pgdata:/var/lib/postgresql, "${DRILL_WORK:?}/pgbackrest.conf:/etc/pgbackrest/pgbackrest.conf:ro",
+              "${DRILL_WORK:?}/ca.crt:/work/ca.crt:ro"]
+    networks: [drill]
+    depends_on: [s3]
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "postgres"], interval: 2s, retries: 30 }
+
+  # A fresh server restored from the repository into an empty volume.
+  restored:
+    image: actevidence-postgres:local
+    user: "70:70"
+    volumes: [restored:/var/lib/postgresql, "${DRILL_WORK:?}/pgbackrest.conf:/etc/pgbackrest/pgbackrest.conf:ro",
+              "${DRILL_WORK:?}/ca.crt:/work/ca.crt:ro"]
+    networks: [drill]
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "postgres"], interval: 2s, retries: 60 }
+
+networks:
+  drill: {}
+
+volumes:
+  s3data:
+  pgdata:
+  restored:

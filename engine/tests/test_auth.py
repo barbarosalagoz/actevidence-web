@@ -91,7 +91,7 @@ def test_keygen_writes_an_owner_only_key_and_never_overwrites(tmp_path):
 def test_a_key_file_others_can_write_is_refused(tmp_path):
     path = tmp_path / "engine_key"
     generate_key(path)
-    os.chmod(path, 0o666)
+    os.chmod(path, 0o620)  # group-writable is enough to be refused
     with pytest.raises(PermissionError):
         load_private_key(path)
 

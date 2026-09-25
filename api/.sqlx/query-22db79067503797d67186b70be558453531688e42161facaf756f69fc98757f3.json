@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT scan_job_id FROM app.findings WHERE id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "scan_job_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "app.findings",
+            "name": "scan_job_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "22db79067503797d67186b70be558453531688e42161facaf756f69fc98757f3"
+}

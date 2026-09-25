@@ -57,7 +57,7 @@ if (production && !apiBase) {
 if (apiBase) {
   const headersPath = join(root, '_headers');
   const headers = await readFile(headersPath, 'utf8');
-  const base = headers.match(/^\/\*\n(?:[ \t]+.*\n)*?[ \t]+Content-Security-Policy: (.+)$/m)?.[1];
+  const base = siteWideCsp(headers);
   if (!base) {
     console.error('postbuild: could not find the site-wide Content-Security-Policy in _headers');
     process.exit(1);
@@ -81,4 +81,18 @@ if (blocking.length) {
   console.warn(
     `WARNING: ${blocking.length} placeholder(s) outside legal pages (production builds will fail):\n${list}`,
   );
+}
+
+/** The Content-Security-Policy of the site-wide "/*" block in _headers. A line-by-line walk, linear in
+ * the file's size (a regular expression with nested quantifiers could backtrack badly). */
+function siteWideCsp(text) {
+  const lines = text.split('\n');
+  const start = lines.findIndex((line) => line === '/*');
+  if (start < 0) return undefined;
+  for (const line of lines.slice(start + 1)) {
+    if (!/^[ \t]/.test(line)) return undefined; // the block ended
+    const trimmed = line.trim();
+    if (trimmed.startsWith('Content-Security-Policy: ')) return trimmed.slice('Content-Security-Policy: '.length);
+  }
+  return undefined;
 }

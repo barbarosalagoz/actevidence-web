@@ -1,0 +1,10 @@
+# Defence in depth: SSH is tailnet-only and key-only, but repeated failures still get banned.
+[sshd]
+enabled = true
+backend = systemd
+mode = aggressive
+maxretry = 3
+findtime = 10m
+bantime = 1h
+bantime.increment = true
+banaction = nftables-multiport

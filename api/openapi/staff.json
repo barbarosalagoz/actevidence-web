@@ -212,6 +212,83 @@
         ]
       }
     },
+    "/staff/v1/evidence/{id}/content": {
+      "get": {
+        "tags": [
+          "staff"
+        ],
+        "summary": "The bytes of one masked screenshot (image/png). Only masked screenshots are ever served, and only if\ntheir content still matches the stored SHA-256. Every view is written to the audit log.",
+        "operationId": "evidence_content",
+        "responses": {
+          "200": {
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, not a screenshot, or not masked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staff": []
+          }
+        ]
+      }
+    },
+    "/staff/v1/findings/{id}/evidence": {
+      "get": {
+        "tags": [
+          "staff"
+        ],
+        "summary": "Evidence for a finding, and the job-level evidence of the same scan. Screenshot bytes are fetched\nseparately. Every call is written to the audit log.",
+        "operationId": "list_evidence",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EvidenceItem"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staff": []
+          }
+        ]
+      }
+    },
     "/staff/v1/findings/{id}/review": {
       "post": {
         "tags": [
@@ -730,6 +807,62 @@
           "status": {
             "type": "string",
             "description": "One of: rejected, invalid, rate_limited, too_fast, verification_failed, unauthorized, not_found,\nconflict, unavailable, error."
+          }
+        }
+      },
+      "EvidenceItem": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "sha256",
+          "size",
+          "masked",
+          "metadata",
+          "createdAt"
+        ],
+        "properties": {
+          "contentType": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "findingId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The finding it belongs to, or null for job-level evidence (e.g. robots.txt)."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "description": "screenshot, page_url or signals"
+          },
+          "masked": {
+            "type": "boolean"
+          },
+          "metadata": {
+            "type": "object",
+            "description": "Masked signals (staff names already replaced by [name]); empty for screenshots."
+          },
+          "sha256": {
+            "type": "string",
+            "description": "Hex SHA-256 of the stored content (screenshots) or metadata."
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Size of the stored screenshot in bytes (0 for metadata evidence)."
           }
         }
       },

@@ -2,16 +2,36 @@
 # ActEvidence Engine: the queue worker (default) and the art50-scan CLI. Multi-arch (amd64, arm64).
 # Build context: engine/. The image has no browser: it drives the sandboxed browser container over the
 # Playwright protocol, and reaches scan targets only through the egress proxy.
+#
+# Runtime: distroless (glibc, OpenSSL, zlib; no shell, no package manager) plus the Python 3.12 build from
+# the official slim image and the three shared libraries its modules need. Modules whose libraries would
+# pull in more of Debian (curses, readline, dbm, uuid, crypt, sqlite, tkinter) are left out: the engine
+# uses none of them.
+FROM docker.io/library/python:3.12.14-slim-trixie@sha256:2f17fc044b579bab302c2e8054d3a686e2cb9a83de48e70534b94cd8ebbe06a9 AS python
+RUN set -eu; \
+    d=/usr/local/lib/python3.12; \
+    rm -rf "$d"/ensurepip "$d"/idlelib "$d"/tkinter "$d"/turtledemo "$d"/test "$d"/lib2to3 "$d"/sqlite3 "$d"/curses "$d"/dbm \
+      "$d"/site-packages/pip* /usr/local/bin/pip* /usr/local/bin/idle* /usr/local/bin/pydoc*; \
+    rm -f "$d"/lib-dynload/_crypt.* "$d"/lib-dynload/_uuid.* "$d"/lib-dynload/_curses* "$d"/lib-dynload/readline.* \
+      "$d"/lib-dynload/_dbm.* "$d"/lib-dynload/_gdbm.* "$d"/lib-dynload/_tkinter.* "$d"/lib-dynload/_sqlite3.*; \
+    mkdir /runtime-libs; \
+    for lib in libffi.so.8 liblzma.so.5 libbz2.so.1.0; do cp -L /usr/lib/*-linux-gnu/"$lib" /runtime-libs/; done
+
+# Dependencies, in the untouched slim image (it still has pip). Every package is pinned and hash-checked;
+# wheels only, so nothing is compiled or run at install time. pip itself is not kept.
 FROM docker.io/library/python:3.12.14-slim-trixie@sha256:2f17fc044b579bab302c2e8054d3a686e2cb9a83de48e70534b94cd8ebbe06a9 AS deps
 COPY requirements.lock /tmp/requirements.lock
-# Every package is pinned and hash-checked; wheels only, so nothing is compiled or run at install time.
 RUN python -m venv /venv \
- && /venv/bin/pip install --no-cache-dir --require-hashes --only-binary=:all: --no-deps -r /tmp/requirements.lock
+ && /venv/bin/pip install --no-cache-dir --require-hashes --only-binary=:all: --no-deps -r /tmp/requirements.lock \
+ && rm -rf /venv/lib/python3.12/site-packages/pip* /venv/bin/pip* /venv/bin/activate*
 
-FROM docker.io/library/python:3.12.14-slim-trixie@sha256:2f17fc044b579bab302c2e8054d3a686e2cb9a83de48e70534b94cd8ebbe06a9
+FROM gcr.io/distroless/cc-debian13:nonroot@sha256:54df941ed0d06a1bd95ef5e0ce391fd8d9f94b64782dc9a60062727849ee3f97
+COPY --from=python /usr/local /usr/local
+COPY --from=python /runtime-libs/ /usr/local/lib/
 COPY --from=deps /venv /venv
 COPY src /app/src
-ENV PATH=/venv/bin:$PATH \
+ENV PATH=/venv/bin:/usr/local/bin:/usr/bin:/bin \
+    LD_LIBRARY_PATH=/usr/local/lib \
     PYTHONPATH=/app/src \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \

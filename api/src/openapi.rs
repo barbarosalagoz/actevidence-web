@@ -67,7 +67,8 @@ impl Modify for StaffAuth {
     paths(staff::list_leads, staff::set_lead_status, staff::create_engagement, staff::end_engagement,
           staff::list_scan_requests, staff::decide_scan_request, staff::review_queue, staff::review_finding,
           staff::get_report, staff::run_retention, staff::register_engine_credential,
-          staff::list_engine_credentials, staff::revoke_engine_credential),
+          staff::list_engine_credentials, staff::revoke_engine_credential, staff::list_evidence,
+          staff::evidence_content),
     components(schemas(ErrorBody)),
     modifiers(&StaffAuth)
 )]

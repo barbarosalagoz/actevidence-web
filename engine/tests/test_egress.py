@@ -438,3 +438,23 @@ def test_harness_redirect_target_would_be_reachable_without_the_proxy(h):
     with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(f"http://{INTERNAL_IP}:{port}/direct") as r:
         assert r.read() == b"ok /direct"
     assert h.internal_log[-1][0] == "/direct"
+
+
+# ---- the test-only allowlist is refused outside an e2e build --------------------------------------
+
+
+def test_test_allowlist_needs_the_e2e_build_marker(tmp_path):
+    from actevidence_engine.egress.__main__ import test_allow_hosts
+
+    marker = tmp_path / "egress-e2e-build"
+    assert test_allow_hosts({}, marker) == frozenset()
+    with pytest.raises(SystemExit) as refused:
+        test_allow_hosts({"EGRESS_TEST_ALLOW_HOSTS": "shop.test"}, marker)
+    assert refused.value.code == 2
+    marker.write_text("e2e")
+    assert test_allow_hosts({"EGRESS_TEST_ALLOW_HOSTS": "shop.test, Hostile.test"}, marker) == {"shop.test", "hostile.test"}
+
+
+def test_the_allowlist_only_ever_accepts_test_names():
+    proxy = EgressProxy(test_allow_hosts=frozenset({"shop.test", "api", "postgres", "example.com", "evil.test.example.com"}))
+    assert proxy.test_allow_hosts == {"shop.test"}

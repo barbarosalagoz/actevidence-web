@@ -1,11 +1,12 @@
 //! Staff listener: bound to the tailnet only, never routed through Cloudflare Tunnel.
 //! Bearer token (SHA-256 compared in constant time) until passkeys arrive (docs/SECURITY.md §4).
-//! Every state change writes an audit_log row.
+//! Every state change writes an audit_log row, and so does every read of evidence or a report.
 
 use axum::{
     Json, Router,
     extract::{FromRequestParts, Path, Query, State},
-    http::{StatusCode, header, request::Parts},
+    http::{HeaderValue, StatusCode, header, request::Parts},
+    response::{IntoResponse, Response},
     routing::{get, post},
 };
 use serde::{Deserialize, Serialize};
@@ -35,6 +36,8 @@ pub fn router() -> Router<AppState> {
         .route("/staff/v1/review-queue", get(review_queue))
         .route("/staff/v1/findings/{id}/review", post(review_finding))
         .route("/staff/v1/reports/{id}", get(get_report))
+        .route("/staff/v1/findings/{id}/evidence", get(list_evidence))
+        .route("/staff/v1/evidence/{id}/content", get(evidence_content))
         .route("/staff/v1/retention/run", post(run_retention))
         .route(
             "/staff/v1/engine-credentials",
@@ -669,4 +672,120 @@ pub async fn revoke_engine_credential(
     )
     .await?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Serialize, utoipa::ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct EvidenceItem {
+    id: Uuid,
+    /// screenshot, page_url or signals
+    kind: String,
+    /// Hex SHA-256 of the stored content (screenshots) or metadata.
+    sha256: String,
+    content_type: Option<String>,
+    /// Size of the stored screenshot in bytes (0 for metadata evidence).
+    size: i32,
+    masked: bool,
+    /// Masked signals (staff names already replaced by [name]); empty for screenshots.
+    #[schema(value_type = Object)]
+    metadata: serde_json::Value,
+    /// The finding it belongs to, or null for job-level evidence (e.g. robots.txt).
+    finding_id: Option<Uuid>,
+    #[serde(with = "time::serde::rfc3339")]
+    created_at: OffsetDateTime,
+}
+
+/// Evidence for a finding, and the job-level evidence of the same scan. Screenshot bytes are fetched
+/// separately. Every call is written to the audit log.
+#[utoipa::path(get, path = "/staff/v1/findings/{id}/evidence", tag = "staff", security(("staff" = [])),
+    responses((status = 200, body = Vec<EvidenceItem>), (status = 404, body = ErrorBody)))]
+pub async fn list_evidence(
+    _: Staff,
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> ApiResult<Json<Vec<EvidenceItem>>> {
+    let job = sqlx::query_scalar!("SELECT scan_job_id FROM app.findings WHERE id = $1", id)
+        .fetch_optional(&state.staff_db)
+        .await?
+        .ok_or(ApiError::NotFound)?;
+    let rows = sqlx::query!(
+        r#"SELECT id, kind, sha256, content_type, coalesce(octet_length(content), 0) AS "size!", masked, metadata,
+                  finding_id, created_at
+           FROM app.evidence
+           WHERE finding_id = $1 OR (finding_id IS NULL AND scan_job_id = $2)
+           ORDER BY created_at, id"#,
+        id,
+        job
+    )
+    .fetch_all(&state.staff_db)
+    .await?;
+    audit(
+        &state.staff_db,
+        "evidence.listed",
+        "finding",
+        id,
+        serde_json::json!({ "items": rows.len() }),
+    )
+    .await?;
+    Ok(Json(
+        rows.into_iter()
+            .map(|r| EvidenceItem {
+                id: r.id,
+                sha256: hex::encode(&r.sha256),
+                metadata: if r.kind == "screenshot" {
+                    serde_json::json!({})
+                } else {
+                    r.metadata
+                },
+                kind: r.kind,
+                content_type: r.content_type,
+                size: r.size,
+                masked: r.masked,
+                finding_id: r.finding_id,
+                created_at: r.created_at,
+            })
+            .collect(),
+    ))
+}
+
+/// The bytes of one masked screenshot (image/png). Only masked screenshots are ever served, and only if
+/// their content still matches the stored SHA-256. Every view is written to the audit log.
+#[utoipa::path(get, path = "/staff/v1/evidence/{id}/content", tag = "staff", security(("staff" = [])),
+    responses((status = 200, content_type = "image/png", body = Vec<u8>),
+              (status = 404, body = ErrorBody, description = "Unknown, not a screenshot, or not masked")))]
+pub async fn evidence_content(
+    _: Staff,
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> ApiResult<Response> {
+    let row = sqlx::query!(
+        r#"SELECT finding_id, sha256, content AS "content!" FROM app.evidence
+           WHERE id = $1 AND kind = 'screenshot' AND masked AND content IS NOT NULL AND content_type = 'image/png'"#,
+        id
+    )
+    .fetch_optional(&state.staff_db)
+    .await?
+    .ok_or(ApiError::NotFound)?;
+    if crypto::sha256(&row.content).as_slice() != row.sha256.as_slice() {
+        tracing::error!(event = "evidence.hash_mismatch", evidence_id = %id, "stored evidence does not match its hash");
+        return Err(ApiError::Internal(anyhow::anyhow!(
+            "evidence hash mismatch"
+        )));
+    }
+    audit(
+        &state.staff_db,
+        "evidence.viewed",
+        "evidence",
+        id,
+        serde_json::json!({ "finding_id": row.finding_id }),
+    )
+    .await?;
+    let mut response = row.content.into_response();
+    let headers = response.headers_mut();
+    headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("image/png"));
+    headers.insert(
+        header::CONTENT_DISPOSITION,
+        HeaderValue::from_static("inline; filename=\"evidence.png\""),
+    );
+    Ok(response)
 }
