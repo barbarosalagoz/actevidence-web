@@ -15,7 +15,8 @@ Conventions: *laptop* is your machine (also the engine machine), *server* is the
   (free), an SMTP relay for notification emails (step 2), GitHub (already).
 - Data processing agreements accepted in each dashboard where offered: Hetzner, Cloudflare, Tailscale,
   GitHub, the SMTP relay, Healthchecks.io.
-- On the laptop: Docker with buildx, `cloudflared`, `tailscale`, `gh`.
+- On the laptop: Docker with buildx, `cloudflared`, `tailscale`, `gh`, and **cosign v3** (to verify image
+  signatures before the server pulls them; https://docs.sigstore.dev/cosign/system_config/installation/).
 
 ## 1. DNS: move actevidence.tech from Hostinger to Cloudflare
 
@@ -95,9 +96,29 @@ expiry for `actevidence-api` (tagged nodes may already have it off).
 ## 7. Images
 
 1. Tag a release on `main` after the PRs are merged: `git tag v1.0.0 && git push origin v1.0.0`. The
-   `images` workflow pushes all images to GHCR (multi-arch) and lists their digests in the run summary.
+   `images` workflow pushes all images to GHCR (multi-arch), **signs each digest with cosign** (keyless,
+   GitHub OIDC), verifies the signature, and lists the digests in the run summary.
 2. GitHub → *Settings → Developer settings → Personal access tokens (classic)* → a token with only
-   `read:packages`, expiry 90 days. On the server: `echo <token> | docker login ghcr.io -u <user> --password-stdin`.
+   `read:packages`, expiry 90 days. Log in with it **on the server and on the laptop** (the laptop needs it
+   to read the signatures of the private packages):
+   `echo <token> | docker login ghcr.io -u <user> --password-stdin`.
+3. **Verify before anything is pulled.** On the laptop, put the digests you are about to use in a file and
+   check them:
+
+   ```sh
+   cat > /tmp/release.env <<'X'
+   POSTGRES_IMAGE=ghcr.io/barbarosalagoz/actevidence-postgres@sha256:…
+   API_IMAGE=ghcr.io/barbarosalagoz/actevidence-api@sha256:…
+   X
+   infra/deploy/verify-images.sh /tmp/release.env      # "all 2 image signature(s) verified"
+   ```
+
+   The script refuses any image that is not pinned by digest, or that is not signed by this repository's
+   `images.yml` workflow on a `v*` tag (issuer `https://token.actions.githubusercontent.com`). The manual
+   equivalent for one image:
+   `cosign verify ghcr.io/barbarosalagoz/actevidence-api@sha256:… --certificate-oidc-issuer https://token.actions.githubusercontent.com --certificate-identity-regexp '^https://github\.com/barbarosalagoz/actevidence-web/\.github/workflows/images\.yml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$'`.
+   Only digests that pass go into `/etc/actevidence/actevidence.env` (step 8). `sync.sh` checks them again
+   before every restart. Never edit the digests on the server and restart by hand: that skips the check.
 
 ## 8. Secrets and settings on the server
 
@@ -196,11 +217,32 @@ Rotate the key every 90 days (register the new one, switch, revoke the old one).
 3. Submit the contact form and a scan request on the live site; the notification arrives; the lead is in
    the staff API.
 
+## Reports: build, review, release (staff, tailnet only)
+
+Nothing is built or released automatically, and nothing is sent to the client by the system.
+
+```sh
+S=http://actevidence-api:8081; H="Authorization: Bearer <staff token>"
+# 1. Every finding of the request has a decision (approved, rejected); then build a draft from the approved ones:
+curl -fsS -X POST -H "$H" $S/staff/v1/scan-requests/<request id>/reports      # -> id, version, contentSha256
+# 2. Review the draft (audited), then approve exactly what you read:
+curl -fsS -H "$H" $S/staff/v1/reports/<report id>
+curl -fsS -X POST -H "$H" -H 'Content-Type: application/json' $S/staff/v1/reports/<report id>/approve \
+  -d '{"contentSha256":"<hash>","note":"checked"}'
+# 3. Release: a separate step that repeats the hash and the confirmation phrase:
+curl -fsS -X POST -H "$H" -H 'Content-Type: application/json' $S/staff/v1/reports/<report id>/release \
+  -d '{"contentSha256":"<hash>","confirm":"RELEASE <report id>"}'
+```
+
+Each step writes an audit-log entry. A request can have one released report; to change it, build a new
+version before releasing. Then send the released report to the client yourself.
+
 ## Releases and rollbacks
 
-- **Release:** merge to `main`, tag `vX.Y.Z`, take the digests from the `images` run summary, update
-  `/etc/actevidence/actevidence.env`, `infra/deploy/sync.sh deploy@actevidence-api` (restarts the stack;
-  migrations run first).
+- **Release:** merge to `main`, tag `vX.Y.Z`, take the digests from the `images` run summary, verify them
+  (step 7.3), update `/etc/actevidence/actevidence.env`, then `infra/deploy/sync.sh deploy@actevidence-api`.
+  It verifies the configured digests' signatures again and stops on any failure, then restarts the stack
+  (migrations run first).
 - **Rollback:** put the previous digests back and `sudo systemctl restart actevidence`. Migrations are
   forward-only: a release that adds one is rolled back by a new release, not by an older image.
 - **Credential or token leak:** revoke the engine credential (staff API) or rotate the staff token
@@ -218,7 +260,8 @@ Rotate the key every 90 days (register the new one, switch, revoke the old one).
 
 ## Launch checklist (in order)
 
-1. [ ] Merge the PRs in order (#2 → #3 → #4 → P4; see the P4 PR) and tag `v1.0.0`; images published.
+1. [ ] Merge the PRs in order (#2 → #3 → #4 → #5, then the launch-gaps PR) and tag `v1.0.0`; images
+       published and signed; digests verified with `verify-images.sh` (step 7).
 2. [ ] Password manager ready; DPAs accepted (Hetzner, Cloudflare, Tailscale, GitHub, SMTP relay,
        Healthchecks.io).
 3. [ ] Cloudflare zone added and records checked; Hostinger DNSSEC off; nameservers switched; zone

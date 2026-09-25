@@ -59,6 +59,9 @@ The generated OpenAPI documents are in `api/openapi/public.json` and `api/openap
 | `GET /staff/v1/scan-requests`, `POST /staff/v1/scan-requests/{id}/decision` | **staff** | The approval gate. Approving creates the queue job |
 | `GET /staff/v1/review-queue`, `POST /staff/v1/findings/{id}/review` | **staff** | Human review of every finding |
 | `GET /staff/v1/reports/{id}` | **staff** | Report retrieval (audit-logged) |
+| `POST /staff/v1/scan-requests/{id}/reports`, `GET` same path | **staff** | Build a draft report from **approved** findings only (refused while any finding is undecided); list versions |
+| `POST /staff/v1/reports/{id}/approve` | **staff** | Approve the draft whose content hash the reviewer presents |
+| `POST /staff/v1/reports/{id}/release` | **staff** | Separate, explicitly confirmed release (`RELEASE <report id>` plus the content hash); one released version per request; audited; never automatic |
 | `GET /staff/v1/findings/{id}/evidence`, `GET /staff/v1/evidence/{id}/content` | **staff** | A finding's evidence, and the bytes of a masked screenshot (hash re-checked). Every call audit-logged (P4) |
 | `POST /staff/v1/retention/run` | **staff** | Run the retention purge now (it also runs daily) |
 | `POST /v1/engine/jobs/claim`, `/{id}/heartbeat`, `/{id}/complete`, `/{id}/fail` | public (engine token) | Engine queue operations (P3). The heartbeat also hands out navigation slots |
