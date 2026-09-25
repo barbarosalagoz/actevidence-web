@@ -2,9 +2,17 @@
 # Sandboxed Chromium, served over the Playwright protocol (launch-server.mjs). Multi-arch (amd64, arm64).
 # Build context: engine/browser. The image carries no secrets and no engine code.
 FROM mcr.microsoft.com/playwright:v1.63.0-noble@sha256:eff16c30e6f3f4af0a03fa4b706120d5e9b0891c344a27d64559aff5900a4a27
+# Only Chromium is used. GStreamer's "bad" plugins serve WebKit's media stack, and carry an unfixed
+# H.265 parser vulnerability (CVE-2025-3887): remove them rather than ship them.
+RUN apt-get remove -y --purge gstreamer1.0-plugins-bad libgstreamer-plugins-bad1.0-0 >/dev/null \
+ && apt-get autoremove -y --purge >/dev/null && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund && npm cache clean --force
+# Install, then remove the package managers: nothing at runtime needs npm, npx, corepack or yarn (and
+# their bundled dependencies are where the base image's known vulnerabilities are).
+RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund && npm cache clean --force \
+ && rm -rf /usr/lib/node_modules/npm /usr/lib/node_modules/corepack /usr/lib/node_modules/yarn \
+      /usr/bin/npm /usr/bin/npx /usr/bin/corepack /usr/bin/yarn /usr/bin/yarnpkg /tmp/* /root/.npm
 COPY launch-server.mjs ./
 ENV HOME=/tmp \
     NODE_ENV=production \
