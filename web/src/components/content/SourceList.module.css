@@ -1,0 +1,19 @@
+.sources__title {
+  font-size: var(--step-1);
+}
+.sources__item {
+  padding-block: 0.85rem;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 0.25rem;
+}
+.sources__meta {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+:global(.on-dark) .sources__meta {
+  color: var(--paper);
+}
+:global(.on-dark) .sources__item {
+  border-color: var(--muted);
+}
