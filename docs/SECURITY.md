@@ -1,6 +1,6 @@
 # Security
 
-**Target:** OWASP ASVS 5.0.0, Level 2.
+**Target:** OWASP ASVS 5.0.0, Level 2. Current phase: **P2** (API, database and the form end to end).
 
 This document records what is implemented, what is tested and what remains. It is not a claim that the system is "secure". It is updated with every phase: P1 is the web site; P2 adds the API and database; P3 the engine and queue; P4 hardening, CI security jobs and deployment.
 
@@ -52,10 +52,10 @@ This document records what is implemented, what is tested and what remains. It i
 | **Browser exploit from a hostile page** | Chromium in its own container: non-root, read-only filesystem, no capabilities, seccomp, resource and time limits, fresh context per job. No database network, no secrets inside. Egress only through the proxy | P3 |
 | **Scanner abuse against third parties** | Staff approval gate; per-domain and per-IP rate limits; robots.txt respected; 1 navigation per second per domain; no form submission, logins or typing | P2–P3 |
 | **Unreviewed or incorrect findings reaching a client** | Human review gate: findings start `pending_review`, only approved findings go into a report, release is manual, nothing is sent automatically. Banned-words validator (no legal conclusions); "unknown" instead of guessing | P2–P3 |
-| **Spam and lead-form abuse** | Turnstile checked on the server (action + hostname), honeypot, signed dwell token (≥ 3 s), CSRF token, per-IP rate limit, 16 KB body limit | P1 client validation; server side in P2 |
+| **Spam and lead-form abuse** | Turnstile checked on the server (action + hostname), honeypot, signed dwell token (≥ 3 s, single use), CSRF token, per-IP rate limit, 16 KB body limit | **Implemented and tested (P2)** |
 | **XSS or script injection on the site** | React escaping; build fails on any inline script, style or handler; CSP `script-src 'self'` with no `unsafe-inline`/`unsafe-eval`; raw-HTML use limited to build-time trusted content and flagged by lint | **Implemented and tested (P1)** |
 | **Engine key theft** | Key only on the engine machine (file `0600` or OS keyring). Tokens expire in 60 s and are scope-limited (the engine cannot read leads or reports). Revocation and rotation. Optional Cloudflare Access service token in front | P3 |
-| **Database exposure** | Never published; TLS; least-privilege roles; no engine database access; encrypted backups | P2 / P4 |
+| **Database exposure** | Never published (internal network); TLS 1.3 only; least-privilege roles, tested per role; no engine database access; encrypted backups | **P2 implemented** (backups P4) |
 | **Leaked secrets in the repository** | Secrets only from environment or secret files; gitleaks on the full history in CI | **gitleaks implemented (P1)**; more in P4 |
 | **Supply chain** | Exact version pins and lockfiles, Dependabot, npm audit (P1). cargo audit/deny, pip-audit, SBOM, CodeQL, Semgrep, Trivy (P4) | Partial (P1) |
 | **Old brand name leaking** | `scripts/name-guard.sh` scans the tree, file names, refs, full history and build artifacts in CI | **Implemented and tested (P1)** |
@@ -67,34 +67,39 @@ This document records what is implemented, what is tested and what remains. It i
 
 | Chapter | Requirement area | How | Status |
 |---|---|---|---|
-| V1 Encoding and sanitisation | Output encoding, safe HTML | React escaping. Raw HTML only for build-time Markdown and JSON-LD (escaped `<`). Text-only notification email (P2) | 🟡 web ✅, API 📋 P2 |
-| V2 Validation and business logic | Input validation, anti-automation | Shared field rules with length caps and control-character stripping (`web/src/lib/form/schema.ts`). Server re-validation, rate limits and human review gate in P2–P3 | 🟡 client ✅, server 📋 P2 |
+| V1 Encoding and sanitisation | Output encoding, safe HTML | React escaping. Raw HTML only for build-time Markdown and JSON-LD (escaped `<`). NFC normalisation and removal of control, zero-width and bidi characters on every text field. sqlx compile-time checked, parameterised queries only (dynamic SQL is rejected by sqlx 0.9 unless explicitly audited; none is used). Plain-text notification email | ✅ P2 |
+| V2 Validation and business logic | Input validation, anti-automation | Identical rules in the browser (`web/src/lib/form/schema.ts`) and the server (`api/src/validation.rs`), enforced by shared cases (`shared/validation-cases.json`). DB CHECK constraints as a second layer. Per-IP and per-domain rate limits in PostgreSQL; honeypot; signed dwell token (≥ 3 s, single use); human approval gate before any scan | ✅ P2 |
 | V3 Web frontend security | CSP, HSTS, framing, content types, cross-origin | CSP without `unsafe-inline`; HSTS `max-age=63072000; includeSubDomains; preload`; `frame-ancestors 'none'` + XFO; nosniff; Referrer-Policy; Permissions-Policy; COOP/CORP; security.txt. Verified by e2e tests | ✅ P1 |
-| V4 API and web service | CORS, content types, body limits, OpenAPI | Strict CORS (our origin only); JSON only; 16 KB limit; OpenAPI generated from code; generic errors | 📋 P2 |
+| V4 API and web service | CORS, content types, body limits, OpenAPI | CORS for our origin only (no credentials); server-side Origin check; JSON only (415); 16 KB limit (413); 15 s timeout; CSRF token in a custom header; OpenAPI generated from code (`api/openapi/*.json`, drift-checked in CI); generic error bodies | ✅ P2 |
 | V5 File handling | Uploads, stored files | No user uploads. Screenshots are produced by us, size-capped, stored with hashes | 📋 P3 |
-| V6 Authentication | Staff and engine authentication | Engine: Ed25519/PASETO short-lived scoped tokens. Staff: tailnet plus token now, passkeys later (§4) | 📋 P2–P3 |
+| V6 Authentication | Staff and engine authentication | Staff: tailnet-only listener plus bearer token; only its SHA-256 is configured, compared in constant time (P2 ✅); passkeys later (§4). Engine: Ed25519/PASETO short-lived scoped tokens (P3) | 🟡 P2 |
 | V7 Session management | Staff sessions | No public sessions in v1. Staff sessions designed with passkeys (§4) | 📋 later |
-| V8 Authorisation | Least privilege | Database roles; engine scopes; staff-only listener | 📋 P2–P3 |
-| V9 Self-contained tokens | Dwell/CSRF tokens, engine tokens | HMAC-SHA-256 with expiry; PASETO v4.public with aud/exp/jti and replay cache | 📋 P2–P3 |
+| V8 Authorisation | Least privilege | Four database roles. `ae_api_public` can insert submissions but cannot read them; `ae_api_staff` has narrow column updates; `ae_maintenance` runs retention only. Staff routes exist only on the tailnet listener. All tested as the real roles in `api/tests/database.rs`. Engine scopes in P3 | ✅ P2 (engine 📋 P3) |
+| V9 Self-contained tokens | Dwell/CSRF tokens, engine tokens | Form session: HMAC-SHA-256, versioned, 3 s–2 h validity, CSRF bound to the same nonce, single use (`app.consume_nonce`). Engine: PASETO v4.public (P3) | ✅ P2 (engine 📋 P3) |
 | V10 OAuth and OIDC | — | Not used | n/a |
-| V11 Cryptography | Algorithms, randomness | Vetted libraries only (rustls, ring/`hmac`, ed25519-dalek); no custom crypto; AES-256 backups | 📋 P2–P4 |
-| V12 Secure communication | TLS everywhere | Cloudflare TLS, HSTS; tunnel; PostgreSQL `verify-full` | 🟡 web ✅ |
-| V13 Configuration | Secrets, hardening, dependencies | No secrets in repo or bundle (gitleaks); pinned versions; hardened containers | 🟡 P1 |
-| V14 Data protection | Minimisation, retention, privacy | No analytics or cookies; nothing in browser storage (tested); IP stored only as keyed hash; retention below | 🟡 web ✅, retention jobs 📋 P2 |
+| V11 Cryptography | Algorithms, randomness | Vetted libraries only: RustCrypto `hmac`/`sha2`, `subtle` for constant-time comparison, OS randomness via `rand`, rustls (ring) for TLS. No custom crypto. AES-256 backups (P4); Ed25519 engine keys (P3) | 🟡 P2 |
+| V12 Secure communication | TLS everywhere | Cloudflare TLS, HSTS. PostgreSQL: TLS 1.3 minimum, `hostssl` only (plain connections rejected by `pg_hba`, tested in CI), clients use `sslmode=verify-full` against a private CA | ✅ P2 (tunnel 📋 P4) |
+| V13 Configuration | Secrets, hardening, dependencies | Secrets only from env or `*_FILE` (Docker secrets); the API refuses unsafe production config (Turnstile disabled, verify URL override, http origins, keys under 32 characters). gitleaks. Exact pins for crates, npm and images (tag + digest). Containers: distroless non-root, read-only, `cap_drop: ALL`, `no-new-privileges`, limits; internal-only database network | ✅ P2 (image scanning 📋 P4) |
+| V14 Data protection | Minimisation, retention, privacy | No analytics or cookies; nothing in browser storage (tested); IP stored only as an HMAC keyed hash; notification emails carry identifiers only (tested); retention per §3, automated and audited | ✅ P2 |
 | V15 Secure coding and architecture | Dependencies, SBOM, static analysis | Lint and typecheck (P1). clippy `-D warnings`, cargo audit/deny, pip-audit, Semgrep, CodeQL, SBOM (P4) | 🟡 P1 |
-| V16 Logging and error handling | Structured logs, no personal data | JSON logs with request IDs, no personal data; append-only audit log; generic error responses | 📋 P2 |
+| V16 Logging and error handling | Structured logs, no personal data | JSON logs with request ID and route template (never the raw URI); sensitive headers redacted; database error messages truncated; CI checks API logs contain no submitted personal data; append-only audit log (trigger blocks UPDATE, DELETE and TRUNCATE, even for the owner) | ✅ P2 |
 | V17 WebRTC | — | Not used | n/a |
 
-## 3. Data retention (proposed; to confirm with legal review)
+## 3. Data retention (decided 25 Sep 2026; wording subject to legal review)
 
 | Data | Retention | Mechanism |
 |---|---|---|
-| Leads (form submissions) | 12 months after last contact, unless a contract follows | Nightly purge job on `retention_until` (P2) |
-| Scan requests, jobs, findings, evidence (including screenshots) | 6 months after the report is released or the request is closed | Nightly purge (P3) |
-| Released reports | For the duration of the engagement plus the statutory period for business records | Manual review |
-| Audit log | 24 months, no personal data | Partition drop |
-| IP-derived data | Keyed hashes only, for rate limiting; windows of 24 hours or less | Automatic expiry |
-| Backups | About 4 weeks (4 full backup cycles) | pgBackRest retention |
+| Leads that do not become clients | 12 months after last activity | `app.purge_expired()`, daily (P2 ✅) |
+| Scan data without an engagement (requests, jobs, findings, evidence, reports) | 6 months after the request was closed (or created, if never closed) | `app.purge_expired()` (P2 ✅) |
+| Paying clients (engagement, its lead, reports, findings, evidence) | Contract term plus 12 months after `contract_end` | `engagements` record; `app.purge_expired()` (P2 ✅) |
+| Audit log | 24 months; identifiers and rules only, no personal data | `app.purge_expired()` (P2 ✅) |
+| Rate-limit counters, used nonces | 1 day / on expiry | `app.purge_expired()` (P2 ✅) |
+| Sent notifications (no personal data) | 30 days | `app.purge_expired()` (P2 ✅) |
+| Backups | About 4 weeks (4 full cycles) | pgBackRest retention (P4) |
+
+Every purged lead, scan request and engagement gets its own `audit_log` row (`retention.purge`, entity id, rule), plus one `retention.run` summary per run. This is tested in `api/tests/database.rs`.
+
+**Staff-name masking (approved):** the engine replaces staff names in chat greetings with `[name]` and blacks them out in screenshots. When a greeting looks personal but no name can be detected, the finding is stored with `name_detection = needs_review`, and it is shown to staff before anything else (P3).
 
 ## 4. Staff access plan
 
@@ -119,8 +124,23 @@ In this phase there is **no public admin UI**.
 - **Privacy:** nothing is written to cookies, localStorage or sessionStorage by the form (e2e).
 - **Repository hygiene:** gitleaks over the full history, and the name guard over the tree, history and build output (both in CI). All dependencies are pinned exactly. GitHub Actions are pinned by commit SHA with `contents: read`.
 
-## 6. Known gaps (P1)
+## 6. Implemented and tested in P2
 
-- **No server side yet.** Spam protection, rate limiting and data storage start in P2. Until then the form never sends anything, and says so.
-- **Cloudflare configuration** (WAF rules, Tunnel, Access) is documented but not provisioned.
-- **npm install scripts** are allowed only for `esbuild` and `workerd` (build tools, `allowScripts` in `web/package.json`).
+- **Tests:** 30 Rust tests (`cargo test`). The integration tests run on a fresh database per test, connecting as the real roles (`SET ROLE`). They cover:
+  - every rejection branch: origin, content type, size, JSON, honeypot, CSRF, dwell time, replay, validation codes, rate limits per IP and per domain;
+  - Turnstile success and fail-closed behaviour, against a mock siteverify;
+  - SSRF pre-checks: metadata IP, loopback, private DNS answers, ports, schemes, credentials;
+  - CORS;
+  - staff authentication and the approval gate;
+  - the privilege boundaries for each role;
+  - the append-only audit log;
+  - every retention rule and its audit rows.
+- **Real stack:** Playwright runs against the full stack (site, API, PostgreSQL with TLS, Mailpit). It checks storage, notifications without personal data, server-side dwell enforcement, the contact CSP and the staff-listener separation. CI runs it on docker compose.
+
+## 7. Known gaps (after P2)
+
+- **Engine:** the engine, its SSRF egress proxy and its sandbox arrive in P3. The API's SSRF check is a first line only.
+- **Turnstile widget:** the browser side of the widget is exercised against Cloudflare only after deployment (P4). Server-side verification is tested with a mock.
+- **Security CI jobs:** cargo audit/deny, pip-audit, Semgrep, CodeQL, Trivy and the SBOM arrive in P4.
+- **Deployment:** Cloudflare Tunnel, Tailscale, host hardening and backups are documented but not provisioned (P4).
+- **npm install scripts:** allowed only for `esbuild` and `workerd` (build tools, `allowScripts` in `web/package.json`).

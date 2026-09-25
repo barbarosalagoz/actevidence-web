@@ -1,0 +1,338 @@
+{
+  "_comment": "Shared by web (Vitest) and api (cargo test) to keep validation identical.",
+  "cases": [
+    {
+      "name": "complete review request; website normalised",
+      "input": {
+        "topic": "review",
+        "name": "Ada Lovelace",
+        "email": "ada@example.com",
+        "company": "Example Ltd",
+        "website": "example.com",
+        "system": "Help-centre chat assistant",
+        "touchpoint": "Website chat and mobile app",
+        "markets": "EU",
+        "message": "Please review the first-message disclosure.",
+        "consent": true
+      },
+      "ok": {
+        "website": "https://example.com/"
+      }
+    },
+    {
+      "name": "workshop without review-only fields",
+      "input": {
+        "topic": "workshop",
+        "name": "Ada Lovelace",
+        "email": "ada@example.com",
+        "company": "Example Ltd",
+        "website": "",
+        "system": "",
+        "touchpoint": "",
+        "markets": "",
+        "message": "Please review the first-message disclosure.",
+        "consent": true
+      },
+      "ok": {
+        "topic": "workshop"
+      }
+    },
+    {
+      "name": "review requires review-only fields",
+      "input": {
+        "topic": "review",
+        "name": "Ada Lovelace",
+        "email": "ada@example.com",
+        "company": "Example Ltd",
+        "website": "",
+        "system": "",
+        "touchpoint": "",
+        "markets": "",
+        "message": "Please review the first-message disclosure.",
+        "consent": true
+      },
+      "errors": {
+        "markets": "required",
+        "system": "required",
+        "touchpoint": "required",
+        "website": "required"
+      }
+    },
+    {
+      "name": "unknown topic, bad email, javascript URL, no consent",
+      "input": {
+        "topic": "audit",
+        "name": "Ada Lovelace",
+        "email": "not-an-email",
+        "company": "Example Ltd",
+        "website": "javascript:alert(1)",
+        "system": "Help-centre chat assistant",
+        "touchpoint": "Website chat and mobile app",
+        "markets": "EU",
+        "message": "Please review the first-message disclosure.",
+        "consent": false
+      },
+      "errors": {
+        "topic": "invalid_choice",
+        "email": "invalid_email",
+        "website": "invalid_url",
+        "consent": "consent_required"
+      }
+    },
+    {
+      "name": "missing topic",
+      "input": {
+        "name": "Ada Lovelace",
+        "email": "ada@example.com",
+        "company": "Example Ltd",
+        "website": "example.com",
+        "system": "Help-centre chat assistant",
+        "touchpoint": "Website chat and mobile app",
+        "markets": "EU",
+        "message": "Please review the first-message disclosure.",
+        "consent": true
+      },
+      "errors": {
+        "topic": "required"
+      }
+    },
+    {
+      "name": "length limits",
+      "input": {
+        "topic": "review",
+        "name": "A",
+        "email": "ada@example.com",
+        "company": "Example Ltd",
+        "website": "example.com",
+        "system": "Help-centre chat assistant",
+        "touchpoint": "Website chat and mobile app",
+        "markets": "EU",
+        "message": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "consent": true
+      },
+      "errors": {
+        "name": "too_short",
+        "message": "too_long"
+      }
+    },
+    {
+      "name": "non-string values are treated as empty",
+      "input": {
+        "topic": "review",
+        "name": {
+          "$gt": ""
+        },
+        "email": "ada@example.com",
+        "company": [
+          "x"
+        ],
+        "website": "example.com",
+        "system": "Help-centre chat assistant",
+        "touchpoint": "Website chat and mobile app",
+        "markets": "EU",
+        "message": "Please review the first-message disclosure.",
+        "consent": true
+      },
+      "errors": {
+        "name": "required",
+        "company": "required"
+      }
+    },
+    {
+      "name": "consent as form value 'on'",
+      "input": {
+        "topic": "review",
+        "name": "Ada Lovelace",
+        "email": "ada@example.com",
+        "company": "Example Ltd",
+        "website": "example.com",
+        "system": "Help-centre chat assistant",
+        "touchpoint": "Website chat and mobile app",
+        "markets": "EU",
+        "message": "Please review the first-message disclosure.",
+        "consent": "on"
+      },
+      "ok": {}
+    },
+    {
+      "name": "email with any dot followed by two characters",
+      "input": {
+        "topic": "review",
+        "name": "Ada Lovelace",
+        "email": "a@b.cd.e",
+        "company": "Example Ltd",
+        "website": "example.com",
+        "system": "Help-centre chat assistant",
+        "touchpoint": "Website chat and mobile app",
+        "markets": "EU",
+        "message": "Please review the first-message disclosure.",
+        "consent": true
+      },
+      "ok": {
+        "email": "a@b.cd.e"
+      }
+    },
+    {
+      "name": "email without a usable dot",
+      "input": {
+        "topic": "review",
+        "name": "Ada Lovelace",
+        "email": "a@b.c",
+        "company": "Example Ltd",
+        "website": "example.com",
+        "system": "Help-centre chat assistant",
+        "touchpoint": "Website chat and mobile app",
+        "markets": "EU",
+        "message": "Please review the first-message disclosure.",
+        "consent": true
+      },
+      "errors": {
+        "email": "invalid_email"
+      }
+    },
+    {
+      "name": "email with forbidden characters",
+      "input": {
+        "topic": "review",
+        "name": "Ada Lovelace",
+        "email": "a<b>@example.com",
+        "company": "Example Ltd",
+        "website": "example.com",
+        "system": "Help-centre chat assistant",
+        "touchpoint": "Website chat and mobile app",
+        "markets": "EU",
+        "message": "Please review the first-message disclosure.",
+        "consent": true
+      },
+      "errors": {
+        "email": "invalid_email"
+      }
+    },
+    {
+      "name": "URL without a dot in the host",
+      "input": {
+        "topic": "review",
+        "name": "Ada Lovelace",
+        "email": "ada@example.com",
+        "company": "Example Ltd",
+        "website": "localhost",
+        "system": "Help-centre chat assistant",
+        "touchpoint": "Website chat and mobile app",
+        "markets": "EU",
+        "message": "Please review the first-message disclosure.",
+        "consent": true
+      },
+      "errors": {
+        "website": "invalid_url"
+      }
+    },
+    {
+      "name": "URL with credentials",
+      "input": {
+        "topic": "review",
+        "name": "Ada Lovelace",
+        "email": "ada@example.com",
+        "company": "Example Ltd",
+        "website": "https://user:pw@example.com",
+        "system": "Help-centre chat assistant",
+        "touchpoint": "Website chat and mobile app",
+        "markets": "EU",
+        "message": "Please review the first-message disclosure.",
+        "consent": true
+      },
+      "errors": {
+        "website": "invalid_url"
+      }
+    },
+    {
+      "name": "ftp URL",
+      "input": {
+        "topic": "review",
+        "name": "Ada Lovelace",
+        "email": "ada@example.com",
+        "company": "Example Ltd",
+        "website": "ftp://example.com",
+        "system": "Help-centre chat assistant",
+        "touchpoint": "Website chat and mobile app",
+        "markets": "EU",
+        "message": "Please review the first-message disclosure.",
+        "consent": true
+      },
+      "errors": {
+        "website": "invalid_url"
+      }
+    },
+    {
+      "name": "control, zero-width and bidi characters are stripped",
+      "input": {
+        "topic": "review",
+        "name": "Ada\u0000 ​Love‮lace",
+        "email": "ada@example.com",
+        "company": "Example Ltd",
+        "website": "example.com",
+        "system": "Help-centre chat assistant",
+        "touchpoint": "Website chat and mobile app",
+        "markets": "EU",
+        "message": "Please review the first-message disclosure.",
+        "consent": true
+      },
+      "ok": {
+        "name": "Ada Lovelace"
+      }
+    },
+    {
+      "name": "whitespace collapsed on single-line fields",
+      "input": {
+        "topic": "review",
+        "name": "Ada Lovelace",
+        "email": "ada@example.com",
+        "company": "  Example \n\t Ltd  ",
+        "website": "example.com",
+        "system": "Help-centre chat assistant",
+        "touchpoint": "Website chat and mobile app",
+        "markets": "EU",
+        "message": "Please review the first-message disclosure.",
+        "consent": true
+      },
+      "ok": {
+        "company": "Example Ltd"
+      }
+    },
+    {
+      "name": "paragraphs kept on multi-line fields",
+      "input": {
+        "topic": "review",
+        "name": "Ada Lovelace",
+        "email": "ada@example.com",
+        "company": "Example Ltd",
+        "website": "example.com",
+        "system": "Help-centre chat assistant",
+        "touchpoint": "Website chat and mobile app",
+        "markets": "EU",
+        "message": "line one is here\r\n\r\n\r\n\r\nline two",
+        "consent": true
+      },
+      "ok": {
+        "message": "line one is here\n\nline two"
+      }
+    },
+    {
+      "name": "unicode is normalised to NFC",
+      "input": {
+        "topic": "review",
+        "name": "Ada Lovelace",
+        "email": "ada@example.com",
+        "company": "Café Ltd",
+        "website": "example.com",
+        "system": "Help-centre chat assistant",
+        "touchpoint": "Website chat and mobile app",
+        "markets": "EU",
+        "message": "Please review the first-message disclosure.",
+        "consent": true
+      },
+      "ok": {
+        "company": "Café Ltd"
+      }
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT status, target_host FROM app.scan_requests",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "app.scan_requests",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "target_host",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "app.scan_requests",
+            "name": "target_host"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "d57c2c4e6769ff8b4b8a863ef52236ca633137424c887291e11e5499271b1e05"
+}

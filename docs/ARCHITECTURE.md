@@ -1,6 +1,6 @@
 # Architecture
 
-Status: P1 implements `web/`. The API, database and engine sections describe the approved design for P2–P4.
+Status: P1 implements `web/`. P2 implements `api/`, `db/` and the local stack in `infra/`. The engine sections describe the approved design for P3–P4.
 
 ## Components
 
@@ -12,7 +12,7 @@ Status: P1 implements `web/`. The API, database and engine sections describe the
                                     ┌─────────── Hetzner CX23 (EU) ─────▼──────────────┐
                                     │ cloudflared ──▶ api (Rust, :8080 public listener) │
                                     │                  api (:8081 staff listener) ◀── tailnet only
-                                    │                  │ TLS, api_role                   │
+                                    │                  │ TLS, per-listener DB roles      │
                                     │                  ▼                                  │
                                     │             PostgreSQL (private network only)       │
                                     │             pgBackRest ──encrypted──▶ Cloudflare R2 │
@@ -31,7 +31,7 @@ Status: P1 implements `web/`. The API, database and engine sections describe the
 |---|---|---|---|
 | `web/` | Vike + React 19 + TypeScript, prerendered | Cloudflare static assets | API (from `/contact/` only, P2) |
 | `api/` | Rust, axum, tokio, sqlx, utoipa | VPS, behind Cloudflare Tunnel | PostgreSQL; Turnstile siteverify |
-| `db/` | PostgreSQL 17, sqlx migrations | VPS, private network | API only |
+| `db/` | PostgreSQL 18, sqlx migrations | VPS, private network | API only |
 | `engine/` | Python 3.12, Playwright | Your machine at launch | API only (never the database) |
 | `infra/` | docker compose, Dockerfiles (multi-arch amd64 + arm64) | Both | — |
 
@@ -44,15 +44,24 @@ Status: P1 implements `web/`. The API, database and engine sections describe the
 
 ## API routes (P2)
 
+The generated OpenAPI documents are in `api/openapi/public.json` and `api/openapi/staff.json`.
+
 | Route | Listener | Purpose |
 |---|---|---|
-| `GET /v1/form-session` | public | Signed dwell token and CSRF token |
-| `POST /v1/review-requests` | public | Contact form |
-| `POST /v1/scan-requests` | public | Request a scan of one public URL; enters `pending_approval` |
-| `GET /v1/scan-requests/{token}/status` | public | Coarse status only |
-| `POST /v1/engine/jobs/claim`, `/{id}/heartbeat`, `/{id}/complete`, `/{id}/fail` | public (engine auth) | Engine queue operations, see below |
-| `GET /v1/staff/review-queue`, `POST /v1/staff/scan-requests/{id}/approve`, `POST /v1/staff/findings/{id}/review`, `GET /v1/staff/reports/{id}` | **staff, tailnet only** | Human review gate |
-| `GET /healthz`, `/readyz`, `/openapi.json` | public | Health and generated OpenAPI |
+| `GET /v1/form-session` | public | Signed dwell token and CSRF token (and the Turnstile site key) |
+| `POST /v1/review-requests` | public | Contact form. Stores a lead, an audit row and an outbox notification in one transaction |
+| `POST /v1/scan-requests` | public | Request a scan of one public URL. Enters `pending_approval` and returns a status token |
+| `GET /v1/scan-requests/{token}/status` | public | Coarse status only (received, in_review, completed, closed) |
+| `GET /healthz`, `/readyz` | public | Liveness, and readiness (database reachable) |
+| `GET /staff/v1/leads`, `POST /staff/v1/leads/{id}/status` | **staff** | Read leads (only here), set status |
+| `POST /staff/v1/engagements`, `POST /staff/v1/engagements/{id}/end` | **staff** | Mark paying clients; the contract end starts the 12-month clock |
+| `GET /staff/v1/scan-requests`, `POST /staff/v1/scan-requests/{id}/decision` | **staff** | The approval gate. Approving creates the queue job |
+| `GET /staff/v1/review-queue`, `POST /staff/v1/findings/{id}/review` | **staff** | Human review of every finding |
+| `GET /staff/v1/reports/{id}` | **staff** | Report retrieval (audit-logged) |
+| `POST /staff/v1/retention/run` | **staff** | Run the retention purge now (it also runs daily) |
+| `POST /v1/engine/jobs/claim`, `/{id}/heartbeat`, `/{id}/complete`, `/{id}/fail` | public (engine auth) | Engine queue operations (P3) |
+
+The public listener sits behind Cloudflare Tunnel. The staff listener binds to the tailnet address only and has no CORS. Staff routes do not exist on the public listener (tested).
 
 ## Data model (P2)
 
@@ -64,11 +73,26 @@ Tables: `leads`, `scan_requests`, `scan_jobs`, `findings`, `evidence`, `reports`
 - Reports are built only from approved findings, and are released only by an explicit staff action.
 - Nothing is sent to a requester automatically.
 
-**Database roles:**
-- `migrator` owns the schema.
-- `api_role` has the minimum table rights, plus EXECUTE on the queue functions.
-- `backup_role` is used by pgBackRest.
-- There is no engine database role at all: the engine never connects to the database.
+**Database roles** (`db/bootstrap/roles.sql`, grants in `db/migrations/*_grants.sql`):
+- `ae_migrator` owns the schema and runs migrations only.
+- `ae_api_public` is used by the public listener. It can **insert** leads and scan requests, but it cannot read them, and it can only execute the rate-limit, nonce and status functions.
+- `ae_api_staff` is used by the staff listener. It can read everything for review, and has column-level updates (lead status, review decisions, engagement end, report release).
+- `ae_maintenance` runs the retention purge and the notification outbox, and cannot read leads.
+- There is no engine database role: the engine never connects to the database.
+- The audit log is append-only, enforced by a trigger that also stops the owner.
+
+## Local development (P2)
+
+- **With Docker:** `./infra/dev-secrets.sh`, then `docker compose -f infra/compose.yml up -d --build --wait`. The compose file runs:
+  - PostgreSQL 18 (TLS 1.3, `hostssl` only, private CA);
+  - the migration job;
+  - the API (public listener on `127.0.0.1:8080`, staff listener on `:8081`);
+  - Mailpit (`http://127.0.0.1:8025`).
+  Then `cd web && PUBLIC_ENV__API_BASE=http://127.0.0.1:8080 npm run build && npm run preview`.
+- **Without Docker:** run a PostgreSQL 18, apply `db/bootstrap/*.sql` as a superuser, run `actevidence-api migrate`, then `actevidence-api serve`. `api/README.md` lists the environment variables.
+- **Tests:**
+  - `cd api && DATABASE_URL=postgres://<superuser>@…/actevidence cargo test`. The integration tests create a database per test and run as the real roles.
+  - `cd web && E2E_API=1 STAFF_TOKEN=… npm run test:e2e` runs Playwright against the running stack.
 
 ## Queue (P2–P3)
 

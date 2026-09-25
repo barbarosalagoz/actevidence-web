@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO app.findings (id, scan_job_id, scan_request_id, control_id, engine_version, ai_likely, disclosure, confidence, name_detection)\n         VALUES ($1, $2, $3, 'trn_01', 'test', 'yes', 'absent', 7, 'needs_review')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6424b896233e268717a812349d427ab030ddc923d4acf1a03e8dc7f476519d7f"
+}

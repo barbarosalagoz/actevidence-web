@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE app.findings SET review_status = $2, reviewed_by = $3, reviewed_at = now(), reviewer_note = $4 WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f64771d03f0fd2cdd317b5d5401d710d43d0cd1f9527f957e6741e3f1028c1fc"
+}

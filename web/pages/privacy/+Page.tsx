@@ -35,7 +35,10 @@ export default function Page() {
         <Placeholder label="Legal basis for processing request data (e.g. steps prior to a contract / legitimate interest)" />
       </p>
       <p>
-        <Placeholder label="Retention period for request data (proposed: 12 months)" />
+        We keep request details for 12 months if no engagement follows. If you become a client, we keep the data related
+        to your engagement (including review reports, findings and evidence) for the contract term plus 12 months. Scan
+        data that is not part of an engagement is deleted after 6 months. Deletion runs automatically, and every
+        deletion is recorded in our audit log without personal data.
       </p>
 
       <h3>Spam protection</h3>

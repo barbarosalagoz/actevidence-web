@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO app.audit_log (actor_type, actor_id, action, entity_type, entity_id)\n         VALUES ('api', 'public', 'scan_request.received', 'scan_request', $1)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d5a457ee73e6eb5afcd34ffd6e381afeb3ed13d73698e3f4d0bd9b8f3b765c52"
+}

@@ -1,0 +1,122 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, scan_request_id, created_at, ai_likely, disclosure, confidence, finding_sentence, greeting_redacted, name_detection\n         FROM app.findings WHERE review_status IN ('pending_review', 'needs_changes') ORDER BY created_at LIMIT 200",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "app.findings",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "scan_request_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "app.findings",
+            "name": "scan_request_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "app.findings",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "ai_likely",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "app.findings",
+            "name": "ai_likely"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "disclosure",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "app.findings",
+            "name": "disclosure"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "confidence",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "app.findings",
+            "name": "confidence"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "finding_sentence",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "app.findings",
+            "name": "finding_sentence"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "greeting_redacted",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "app.findings",
+            "name": "greeting_redacted"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "name_detection",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "app.findings",
+            "name": "name_detection"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "d0232ce307ed370cc78cb53910289f23047d601771fe3e3334ef718f46a17124"
+}

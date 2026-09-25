@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO app.leads (id, created_at, last_activity_at, topic, name, email, company, message, consent_version, consent_at)\n         VALUES ($1, now() - make_interval(days => $2), now() - make_interval(days => $2), 'review', 'Test Person', 't@example.com',\n                 'Co', 'long enough message', 'v', now())",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "aa3192a924573bc085299f0e281cf09e07512ad4890c7b4e97571c1342c6d4bb"
+}

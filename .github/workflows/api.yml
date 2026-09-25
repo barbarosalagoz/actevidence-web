@@ -1,0 +1,137 @@
+name: api
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: api-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: api
+    env:
+      CARGO_TERM_COLOR: always
+      PGPASSWORD: ci-superuser
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: PostgreSQL 18 (same image as compose)
+        working-directory: .
+        run: |
+          docker run -d --name pg -p 127.0.0.1:5432:5432 -e POSTGRES_PASSWORD="$PGPASSWORD" \
+            docker.io/library/postgres:18.6-alpine3.24@sha256:77f585114c32fbca283dc835b0596f4e52b51b4c6662d7810b2f4084f60a1873 \
+            -c max_connections=200
+          for i in $(seq 1 30); do docker exec pg pg_isready -U postgres && break; sleep 1; done
+          # Cluster roles and the app database, exactly as in production bootstrap.
+          docker exec -i pg psql -v ON_ERROR_STOP=1 -U postgres -d postgres < db/bootstrap/roles.sql
+          docker exec -i pg psql -v ON_ERROR_STOP=1 -U postgres -d postgres < db/bootstrap/database.sql
+
+      - name: Toolchain (from rust-toolchain.toml)
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          workspaces: api
+
+      - name: Format
+        run: cargo fmt --check
+
+      # Offline: fails if the committed .sqlx query data is stale.
+      - name: Clippy (deny warnings, offline query data)
+        env:
+          SQLX_OFFLINE: "true"
+        run: cargo clippy --all-targets --locked -- -D warnings
+
+      - name: Migrations apply cleanly as the migration role
+        env:
+          # Compile from the offline query data: the database is not migrated yet.
+          SQLX_OFFLINE: "true"
+        run: |
+          docker exec pg psql -U postgres -c "ALTER ROLE ae_migrator PASSWORD 'ci-migrator'"
+          DATABASE_URL_MIGRATOR=postgres://ae_migrator:ci-migrator@127.0.0.1:5432/actevidence cargo run --locked -q -- migrate
+
+      - name: Unit and integration tests (sqlx::test, real roles)
+        env:
+          DATABASE_URL: postgres://postgres:ci-superuser@127.0.0.1:5432/actevidence
+        run: cargo test --locked
+
+      - name: OpenAPI documents are up to date
+        env:
+          SQLX_OFFLINE: "true"
+        run: |
+          cargo run --locked -q -- openapi --out "$RUNNER_TEMP/openapi"
+          diff -u openapi/public.json "$RUNNER_TEMP/openapi/public.json"
+          diff -u openapi/staff.json "$RUNNER_TEMP/openapi/staff.json"
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build multi-arch image (amd64 + arm64, cross-compiled, not pushed)
+        run: docker buildx build --platform linux/amd64,linux/arm64 -f api/Dockerfile .
+
+  compose-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Start the local stack (PostgreSQL with TLS, migrations, API, Mailpit)
+        run: |
+          ./infra/dev-secrets.sh
+          docker compose -f infra/compose.yml up -d --build --wait --wait-timeout 600
+
+      - name: PostgreSQL refuses connections without TLS
+        run: |
+          set +e
+          docker compose -f infra/compose.yml exec -T postgres \
+            psql "host=127.0.0.1 dbname=actevidence user=ae_api_public sslmode=disable password=$(cat infra/secrets/pw_ae_api_public)" -c 'select 1'
+          test $? -ne 0
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Build the site against the local API
+        working-directory: web
+        env:
+          PUBLIC_ENV__API_BASE: http://127.0.0.1:8080
+        run: |
+          npm ci
+          npm run build
+          npx playwright install --with-deps chromium
+
+      - name: Playwright against the real API, PostgreSQL and Mailpit
+        working-directory: web
+        env:
+          E2E_API: "1"
+        run: STAFF_TOKEN="$(cat ../infra/secrets/staff_token)" npm run test:e2e
+
+      - name: API logs contain no submitted personal data
+        run: |
+          docker compose -f infra/compose.yml logs api > api.log
+          ! grep -E "Grace|Hopper|@example\.com|Compiler Co" api.log
+
+      - name: Stack logs on failure
+        if: failure()
+        run: docker compose -f infra/compose.yml logs --no-color | tail -300

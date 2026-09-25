@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO app.scan_jobs (id, scan_request_id, status) VALUES ($1, $2, 'succeeded')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1bc672d57c0e351e6772983dec5c9234d3cdcdd5bdd57922a71c81c96d92d8aa"
+}
