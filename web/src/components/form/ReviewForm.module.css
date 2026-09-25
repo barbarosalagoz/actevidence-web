@@ -1,0 +1,161 @@
+.form-card {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: clamp(1.25rem, 4vw, 2.5rem);
+}
+
+.form {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.field-grid {
+  display: grid;
+  gap: 1.5rem;
+}
+
+@media (min-width: 40rem) {
+  .field-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.topic {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.topic legend {
+  font-weight: 600;
+  padding: 0;
+}
+
+.req {
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.topic__options {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.topic__option {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-sm);
+  padding: 0.75rem 1rem;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.topic__option:has(input:checked) {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  background: var(--done-bg);
+}
+
+.topic__option:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.topic__option input,
+.consent__label input {
+  accent-color: var(--accent);
+  width: 1.15rem;
+  height: 1.15rem;
+  flex-shrink: 0;
+}
+
+.consent__label {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+}
+
+.consent__label input {
+  margin-top: 0.25rem;
+}
+
+.sensitive {
+  margin: 0;
+  padding: 0.9rem 1rem;
+  background: var(--paper);
+  border-radius: var(--radius-sm);
+  font-size: 0.925rem;
+}
+
+.hp {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.turnstile-slot:empty {
+  display: none;
+}
+
+.submit {
+  justify-self: start;
+  min-width: 12rem;
+}
+
+.submit[aria-busy='true'] {
+  opacity: 0.75;
+  cursor: progress;
+}
+
+.error-summary,
+.form-status {
+  border-radius: var(--radius-sm);
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+.error-summary {
+  background: var(--missing-bg);
+  color: var(--missing-fg);
+  border: 1px solid var(--missing-fg);
+}
+
+.error-summary__title,
+.form-status__title {
+  font-weight: 600;
+  margin: 0 0 0.35rem;
+}
+
+.error-summary ul {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+
+.error-summary a {
+  color: var(--missing-fg);
+}
+
+.form-status {
+  background: var(--review-bg);
+  color: var(--review-fg);
+  border: 1px solid var(--review-fg);
+}
+
+.form-status a {
+  color: var(--review-fg);
+}
+
+.form-status__text {
+  margin: 0;
+}
+
+.form-status--shown {
+  margin: 0 0 1.5rem;
+}
