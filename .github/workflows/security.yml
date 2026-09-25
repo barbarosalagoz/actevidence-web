@@ -1,0 +1,216 @@
+name: security
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 5 * * 1" # weekly: new advisories, and exceptions that expired, fail without a code change
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TRIVY_VERSION: 0.74.0
+  TRIVY_SHA256: 2ae6fe3ee734b7fdf11335663e18c75ea12dccc76062f09f164a3b0f8be4371a
+  SEMGREP_IMAGE: docker.io/semgrep/semgrep:1.177.0@sha256:acaac22ffc7b7cc5926de0751b223bce0b2491c33d18422fa72f632c78d81198
+
+jobs:
+  # Test-only settings (compose.e2e.yml, the .test allowlist, dev flags) must never reach production
+  # configuration; the self-test proves each check can fail.
+  prod-guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: scripts/prod-guard.sh
+      - run: scripts/prod-guard.sh --self-test
+
+  exceptions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: "python3 -m pip install --user --require-hashes --only-binary=:all: --no-deps -r security/requirements-tools.lock"
+      - name: Every accepted exception has a reason, an owner and a current expiry
+        run: python3 scripts/check-exceptions.py validate
+
+  rust:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: taiki-e/install-action@9983c65e42da123ff25d1f78505eb6de315aa172 # v2.87.20
+        with:
+          tool: cargo-audit@0.22.2,cargo-deny@0.20.2
+      - name: cargo audit (RustSec advisories)
+        run: cargo audit --deny warnings
+      - name: cargo deny (advisories, licenses, bans, sources)
+        run: cargo deny check
+
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version-file: engine/.python-version
+      - run: "python -m pip install --require-hashes --only-binary=:all: --no-deps -r security/requirements-tools.lock"
+      - name: pip-audit (engine runtime and development locks)
+        run: |
+          pip-audit --progress-spinner off --require-hashes --disable-pip -r engine/requirements.lock
+          pip-audit --progress-spinner off --require-hashes --disable-pip -r engine/requirements-dev.lock
+          pip-audit --progress-spinner off --require-hashes --disable-pip -r security/requirements-tools.lock
+
+  npm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: web/.nvmrc
+      - name: npm audit, all dependencies (web)
+        working-directory: web
+        run: npm audit --audit-level=high
+      - name: npm audit (browser container)
+        working-directory: engine/browser
+        run: npm audit --audit-level=high
+
+  semgrep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: "python3 -m pip install --user --require-hashes --only-binary=:all: --no-deps -r security/requirements-tools.lock"
+      - name: Semgrep (default ruleset; ERROR severity blocks)
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src "$SEMGREP_IMAGE" semgrep scan --config p/default --metrics off \
+            --severity ERROR --severity WARNING --json --output semgrep.json --quiet
+          python3 scripts/check-exceptions.py semgrep semgrep.json
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: semgrep
+          path: semgrep.json
+          retention-days: 30
+
+  # The repository is private without GitHub Code Security, so results are not uploaded to code scanning:
+  # the SARIF is kept as an artifact and high/critical results fail the job here.
+  codeql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [actions, javascript-typescript, python, rust]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@2892aa5e19bbd11bc0cff5427e3b750a04d9e3c2 # v4.38.2
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          queries: security-extended
+      - uses: github/codeql-action/analyze@2892aa5e19bbd11bc0cff5427e3b750a04d9e3c2 # v4.38.2
+        with:
+          category: /language:${{ matrix.language }}
+          upload: never
+          output: codeql-results
+      - run: "python3 -m pip install --user --require-hashes --only-binary=:all: --no-deps -r security/requirements-tools.lock"
+      - name: High and critical results block
+        run: python3 scripts/check-exceptions.py codeql codeql-results/*.sarif
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: codeql-${{ matrix.language }}
+          path: codeql-results
+          retention-days: 30
+
+  # Every production image: vulnerabilities (HIGH/CRITICAL block, fixed or not, unless accepted), a
+  # CycloneDX SBOM, and the production guard on the built image.
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: api, context: ., dockerfile: api/Dockerfile }
+          - { name: postgres, context: infra/postgres, dockerfile: infra/postgres/Dockerfile }
+          - { name: engine, context: engine, dockerfile: engine/Dockerfile }
+          - { name: egress, context: engine, dockerfile: engine/Dockerfile.egress }
+          - { name: browser, context: engine/browser, dockerfile: engine/browser/Dockerfile }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build (production target)
+        run: docker buildx build --load -t "actevidence-${{ matrix.name }}:scan" -f "${{ matrix.dockerfile }}" "${{ matrix.context }}"
+      - name: Install trivy (checksum-verified)
+        run: |
+          curl -sSfL -o trivy.tar.gz "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          echo "${TRIVY_SHA256}  trivy.tar.gz" | sha256sum -c -
+          tar -xzf trivy.tar.gz trivy
+      - run: "python3 -m pip install --user --require-hashes --only-binary=:all: --no-deps -r security/requirements-tools.lock"
+      - name: Vulnerabilities (HIGH and CRITICAL block unless accepted in security/exceptions.yml)
+        run: |
+          ./trivy image --scanners vuln --severity HIGH,CRITICAL --format json -o trivy.json "actevidence-${{ matrix.name }}:scan"
+          python3 scripts/check-exceptions.py trivy trivy.json
+      - name: SBOM (CycloneDX)
+        run: ./trivy image --format cyclonedx -o "sbom-${{ matrix.name }}.cdx.json" "actevidence-${{ matrix.name }}:scan"
+      - name: Production guard on the image
+        run: scripts/prod-guard.sh --images "actevidence-${{ matrix.name }}:scan"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: image-${{ matrix.name }}
+          path: |
+            trivy.json
+            sbom-${{ matrix.name }}.cdx.json
+          retention-days: 90
+
+  sbom-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install trivy (checksum-verified)
+        run: |
+          curl -sSfL -o trivy.tar.gz "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          echo "${TRIVY_SHA256}  trivy.tar.gz" | sha256sum -c -
+          tar -xzf trivy.tar.gz trivy
+      - name: SBOM of every lock file (Cargo, npm, pip), CycloneDX
+        run: ./trivy fs --format cyclonedx -o sbom-source.cdx.json --skip-dirs .git .
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: sbom-source
+          path: sbom-source.cdx.json
+          retention-days: 90

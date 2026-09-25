@@ -1,0 +1,41 @@
+# Accepted security findings. Every exception has a reason, an owner and an expiry date no more than
+# 180 days out; scripts/check-exceptions.py fails CI when one has expired, when an entry is incomplete,
+# and when a scanner reports a HIGH/CRITICAL (or Semgrep ERROR) finding that is not listed here.
+# Review each one before it expires: renew it with a new reason, or fix the finding.
+#
+# Fields: id, tool (semgrep | trivy | codeql | cargo-deny | pip-audit | npm-audit), rule (the scanner's
+# rule or advisory id), paths (optional globs; default: anywhere), reason, owner, expires (YYYY-MM-DD).
+
+exceptions:
+  - id: ws-internal-browser-network
+    tool: semgrep
+    rule: javascript.lang.security.detect-insecure-websocket.detect-insecure-websocket
+    paths: [engine/src/actevidence_engine/browser.py, engine/README.md, infra/compose.engine.yml]
+    reason: >-
+      ws://browser:3000 is the Playwright connection between the worker and the browser container on the
+      engine's internal Docker network (internal: true, no route anywhere). It carries no credentials, the
+      browser serves only on a secret random path, and nothing else can reach it. TLS inside that network
+      would add a certificate to manage without protecting against anything that can reach the socket.
+    owner: engine
+    expires: 2027-03-01
+
+  - id: py37-compat-not-applicable
+    tool: semgrep
+    rule: python.lang.compatibility.python37.python37-compatibility-importlib2
+    paths: [engine/**]
+    reason: >-
+      A compatibility rule for Python 3.7. The engine requires Python 3.12 (pyproject.toml,
+      requires-python = ">=3.12,<3.13"), where importlib.resources.files exists.
+    owner: engine
+    expires: 2027-03-01
+
+  - id: token-interop-test-vector
+    tool: semgrep
+    rule: generic.secrets.security.detected-jwt-token.detected-jwt-token
+    paths: [shared/engine-token-vector.json]
+    reason: >-
+      The engine-token interop test vector: a PASETO token signed with a published test key (32 bytes of
+      0x07), expired since 2026-09-25 12:01 UTC and for a credential id that exists in no database. It is
+      public by design so both implementations can be checked against it.
+    owner: api
+    expires: 2027-03-01
