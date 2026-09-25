@@ -6,7 +6,7 @@ It has two listeners:
 - **Public**, on `PUBLIC_BIND`: reached through Cloudflare Tunnel in production.
 - **Staff**, on `STAFF_BIND`: tailnet only.
 
-Each listener uses its own database role. See `docs/ARCHITECTURE.md` and `docs/SECURITY.md`.
+Each listener uses its own database role, and the engine routes (`/v1/engine/*`, on the public listener) use a fourth that can only execute the queue functions. See `docs/ARCHITECTURE.md` and `docs/SECURITY.md`.
 
 ## Commands
 
@@ -29,10 +29,11 @@ Every secret can be given directly, or as `NAME_FILE` pointing to a file (Docker
 | `PUBLIC_BIND` / `STAFF_BIND` | no | Defaults `0.0.0.0:8080` / `127.0.0.1:8081` |
 | `ALLOWED_ORIGINS` | no | Comma-separated. Default `https://actevidence.tech`; https only in production |
 | `TRUST_CF_CONNECTING_IP` | no | `true` only behind Cloudflare Tunnel |
-| `DATABASE_URL_PUBLIC` / `_STAFF` / `_MAINTENANCE` | yes | Use `sslmode=verify-full&sslrootcert=…` |
+| `DATABASE_URL_PUBLIC` / `_STAFF` / `_MAINTENANCE` / `_ENGINE` | yes | Use `sslmode=verify-full&sslrootcert=…` |
 | `DATABASE_URL_MIGRATOR` | for `migrate` | |
 | `FORM_SIGNING_KEY`, `IP_HASH_KEY` | yes | At least 32 characters each |
 | `STAFF_TOKEN_SHA256` | yes | Hex SHA-256 of the staff bearer token |
+| `ENGINE_TOKEN_AUDIENCE` | no | `aud` every engine token must carry. Default `api.actevidence.tech` |
 | `TURNSTILE_MODE` | no | `enforce` (default). `disabled` is refused in production |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | when enforcing | |
 | `TURNSTILE_ALLOWED_HOSTNAMES` | no | Defaults to the hosts of `ALLOWED_ORIGINS` |
@@ -46,5 +47,5 @@ Every secret can be given directly, or as `NAME_FILE` pointing to a file (Docker
 # Needs a PostgreSQL 18 with db/bootstrap/*.sql applied. The URL is a superuser on the migrated database.
 DATABASE_URL=postgres://postgres:…@127.0.0.1:5432/actevidence cargo test
 SQLX_OFFLINE=true cargo clippy --all-targets -- -D warnings
-cargo sqlx prepare -- --all-targets   # after changing any query
+cargo sqlx prepare -- --all-targets   # after changing any query (cargo install sqlx-cli --version =0.9.0 --no-default-features --features postgres,rustls --locked)
 ```

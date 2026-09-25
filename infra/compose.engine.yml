@@ -1,0 +1,87 @@
+# ActEvidence Engine: worker + sandboxed browser + SSRF egress proxy (docs/HOSTING.md, "Engine").
+#
+# Local stack (with infra/compose.yml, the worker reaches the API at http://api:8080):
+#   ./infra/dev-secrets.sh && docker compose -f infra/compose.yml up -d --build --wait
+#   ./infra/engine-credential.sh      # engine key + registration with the local API
+#   docker compose -f infra/compose.yml -f infra/compose.engine.yml up -d --build --wait
+#
+# Engine machine (laptop), against production:
+#   ENGINE_API_BASE=https://api.actevidence.tech ENGINE_SECRETS=/path/outside/the/repo \
+#     docker compose -f infra/compose.engine.yml up -d --build --wait
+#
+# Networks: the browser sits on "browser" (internal: no route anywhere) with the worker and the proxy.
+# Only the proxy is also on "egress", the one network with a route to the internet. The worker's second
+# network ("edge") is for its HTTPS calls to the API. None of them reaches the database network.
+name: actevidence
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  init: true
+
+services:
+  egress-proxy:
+    <<: *hardening
+    image: actevidence-egress:local
+    build: { context: ../engine, dockerfile: Dockerfile.egress }
+    networks: [browser, egress]
+    mem_limit: 128m
+    pids_limit: 64
+    cpus: 0.5
+
+  browser:
+    <<: *hardening
+    image: actevidence-browser:local
+    build: { context: ../engine/browser }
+    security_opt:
+      - "no-new-privileges:true"
+      # Docker's default profile plus the four syscalls Chromium's own sandbox needs (see the file).
+      - "seccomp=./engine/seccomp-chromium.json"
+    environment:
+      BROWSER_EGRESS_PROXY: http://egress-proxy:3128
+      BROWSER_WS_PATH_FILE: /run/secrets/browser_ws_path
+    secrets: [browser_ws_path]
+    tmpfs: ["/tmp:size=512m,nosuid,nodev"]
+    networks: [browser]
+    depends_on:
+      egress-proxy: { condition: service_healthy }
+    mem_limit: 2g
+    pids_limit: 512
+    cpus: 2
+
+  engine-worker:
+    <<: *hardening
+    image: actevidence-engine:local
+    build: { context: ../engine }
+    command: ["worker"]
+    environment:
+      ENGINE_API_BASE: ${ENGINE_API_BASE:-http://api:8080}
+      ENGINE_CREDENTIAL_ID_FILE: /run/secrets/engine_credential_id
+      ENGINE_KEY_FILE: /run/secrets/engine_key
+      ENGINE_BROWSER_WS: ws://browser:3000
+      ENGINE_BROWSER_WS_PATH_FILE: /run/secrets/browser_ws_path
+      ENGINE_EGRESS_PROXY: http://egress-proxy:3128
+      ENGINE_POLL_SECONDS: ${ENGINE_POLL_SECONDS:-15}
+    secrets: [engine_key, engine_credential_id, browser_ws_path]
+    tmpfs: ["/tmp:size=256m,nosuid,nodev,noexec"]
+    networks: [browser, edge]
+    depends_on:
+      browser: { condition: service_healthy }
+      egress-proxy: { condition: service_healthy }
+    mem_limit: 512m
+    pids_limit: 128
+    cpus: 1
+
+networks:
+  browser: { internal: true }
+  egress: {}
+  edge: {}
+
+secrets:
+  browser_ws_path:
+    file: ${ENGINE_SECRETS:-./secrets}/browser_ws_path
+  engine_key:
+    file: ${ENGINE_SECRETS:-./secrets}/engine_key
+  engine_credential_id:
+    file: ${ENGINE_SECRETS:-./secrets}/engine_credential_id

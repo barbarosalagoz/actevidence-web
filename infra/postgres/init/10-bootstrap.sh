@@ -4,7 +4,7 @@
 set -eu
 psql -v ON_ERROR_STOP=1 -U postgres -d postgres -f /bootstrap/roles.sql
 psql -v ON_ERROR_STOP=1 -U postgres -d postgres -f /bootstrap/database.sql
-for role in ae_migrator ae_api_public ae_api_staff ae_maintenance; do
+for role in ae_migrator ae_api_public ae_api_staff ae_maintenance ae_api_engine; do
   pw=$(cat "/run/secrets/pw_${role}")
   # Variables are interpolated (and quoted) by psql only when read from a script or stdin, not -c.
   printf '%s\n' "ALTER ROLE :\"role\" PASSWORD :'pw';" |

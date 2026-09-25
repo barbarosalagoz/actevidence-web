@@ -1,0 +1,100 @@
+name: engine
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: engine-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: engine
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version-file: engine/.python-version
+          cache: pip
+          cache-dependency-path: engine/requirements-dev.lock
+
+      - name: Install (pinned, hash-checked, wheels only)
+        run: "python -m pip install --require-hashes --only-binary=:all: --no-deps -r requirements-dev.lock"
+
+      - name: Lint and format (ruff)
+        run: |
+          ruff check .
+          ruff format --check .
+
+      - name: Chromium for the browser tests
+        run: python -m playwright install --with-deps chromium
+
+      # Ubuntu 24.04 restricts unprivileged user namespaces for unconfined programs. Chromium's own
+      # sandbox needs one, and the tests keep that sandbox on (as the browser container does).
+      - name: Allow Chromium's namespace sandbox on the runner
+        working-directory: .
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - name: Tests (decision logic, masking, SSRF proxy, auth, worker, scanner in Chromium)
+        run: python -m pytest
+
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build multi-arch engine images (amd64 + arm64, not pushed)
+        run: |
+          docker buildx build --platform linux/amd64,linux/arm64 -f engine/Dockerfile engine
+          docker buildx build --platform linux/amd64,linux/arm64 -f engine/Dockerfile.egress engine
+          docker buildx build --platform linux/amd64,linux/arm64 engine/browser
+
+  engine-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      COMPOSE: docker compose -f infra/compose.yml -f infra/compose.engine.yml -f infra/compose.e2e.yml
+      ENGINE_POLL_SECONDS: "2"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Start the stack (PostgreSQL with TLS, migrations, API, Mailpit)
+        run: |
+          ./infra/dev-secrets.sh
+          docker compose -f infra/compose.yml up -d --build --wait --wait-timeout 600
+
+      - name: Build the engine images and register an engine credential
+        run: |
+          $COMPOSE build engine-worker egress-proxy browser
+          ./infra/engine-credential.sh
+
+      # No sysctl change here: the browser container must get its sandbox from the seccomp profile alone.
+      - name: Start the engine (worker, sandboxed browser, egress proxy) and the test sites
+        run: $COMPOSE up -d --wait --wait-timeout 600
+
+      - name: Engine end to end (masking, SSRF, isolation, review gate)
+        run: ./infra/engine-e2e.sh
+
+      - name: Stack logs on failure
+        if: failure()
+        run: $COMPOSE logs --no-color | tail -400

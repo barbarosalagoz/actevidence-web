@@ -1,0 +1,15 @@
+# syntax=docker/dockerfile:1
+# The SSRF egress proxy: standard library only, no packages installed. Multi-arch (amd64, arm64).
+# Build context: engine/.
+FROM docker.io/library/python:3.12.14-slim-trixie@sha256:2f17fc044b579bab302c2e8054d3a686e2cb9a83de48e70534b94cd8ebbe06a9
+COPY src/actevidence_engine/__init__.py /app/src/actevidence_engine/__init__.py
+COPY src/actevidence_engine/egress /app/src/actevidence_engine/egress
+ENV PYTHONPATH=/app/src \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+USER 65532:65532
+EXPOSE 3128
+HEALTHCHECK --interval=10s --timeout=3s --retries=6 \
+  CMD ["python", "-c", "import socket; socket.create_connection(('127.0.0.1', 3128), 2).close()"]
+ENTRYPOINT ["python", "-m", "actevidence_engine.egress"]
+CMD ["--listen", "0.0.0.0:3128"]

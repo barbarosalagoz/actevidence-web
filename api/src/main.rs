@@ -134,6 +134,7 @@ async fn serve(cfg: Config) -> Result<()> {
         public_db: pool(&cfg.database_url_public, 10).await?,
         staff_db: pool(&cfg.database_url_staff, 3).await?,
         maintenance_db: pool(&cfg.database_url_maintenance, 2).await?,
+        engine_db: pool(&cfg.database_url_engine, 4).await?,
         http: reqwest::Client::builder()
             .timeout(Duration::from_secs(10))
             .build()?,

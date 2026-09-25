@@ -1,0 +1,37 @@
+# End-to-end test stack only (infra/engine-e2e.sh, CI job engine-e2e). Never use in production.
+#
+# Adds a fixture site and a canary on the egress network, under names in the reserved .test domain,
+# and lets the egress proxy reach the fixture site (and only it) although its address is private:
+# EGRESS_TEST_ALLOW_HOSTS accepts .test names only. The canary is not on that list, so every attempt
+# to reach it must be refused; it logs every request it receives.
+name: actevidence
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  init: true
+
+services:
+  egress-proxy:
+    environment:
+      EGRESS_TEST_ALLOW_HOSTS: shop.test,hostile.test
+
+  fixture-site:
+    <<: *hardening
+    image: actevidence-engine:local
+    entrypoint: ["python", "-m", "http.server", "80", "--directory", "/site"]
+    volumes:
+      - ../engine/tests/fixtures:/site:ro
+    networks:
+      egress:
+        aliases: [shop.test, hostile.test]
+
+  canary:
+    <<: *hardening
+    image: actevidence-engine:local
+    entrypoint: ["python", "-m", "http.server", "80", "--directory", "/tmp"]
+    tmpfs: ["/tmp:size=1m"]
+    networks:
+      egress:
+        aliases: [canary.test]

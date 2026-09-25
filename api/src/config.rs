@@ -38,6 +38,10 @@ pub struct Config {
     pub database_url_public: String,
     pub database_url_staff: String,
     pub database_url_maintenance: String,
+    /// Role for the engine routes: may execute the queue functions and nothing else.
+    pub database_url_engine: String,
+    /// `aud` every engine token must carry.
+    pub engine_audience: String,
     pub form_signing_key: Vec<u8>,
     pub ip_hash_key: Vec<u8>,
     /// SHA-256 of the staff bearer token (hex). The token itself is never stored.
@@ -164,6 +168,9 @@ impl Config {
             database_url_public: required_secret("DATABASE_URL_PUBLIC")?,
             database_url_staff: required_secret("DATABASE_URL_STAFF")?,
             database_url_maintenance: required_secret("DATABASE_URL_MAINTENANCE")?,
+            database_url_engine: required_secret("DATABASE_URL_ENGINE")?,
+            engine_audience: var("ENGINE_TOKEN_AUDIENCE")
+                .unwrap_or_else(|| "api.actevidence.tech".into()),
             form_signing_key: key("FORM_SIGNING_KEY")?,
             ip_hash_key: key("IP_HASH_KEY")?,
             staff_token_sha256,

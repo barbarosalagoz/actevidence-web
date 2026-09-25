@@ -70,12 +70,14 @@
 
 ## Engine on your machine (launch)
 
-- **Containers:** `infra/compose.engine.yml` runs three:
-  - `engine-worker`: on the `browser` network plus a default network, used only for its outbound HTTPS to the API.
-  - `browser`: Chromium, non-root, read-only, tmpfs for `/tmp`, `cap_drop: ALL`, seccomp, `no-new-privileges`, CPU/memory/pids limits. It sits on an `internal: true` network whose only reachable service is the egress proxy.
-  - `egress-proxy`: SSRF protection. It resolves and pins DNS, blocks private, loopback, link-local, CGNAT, multicast and cloud-metadata ranges (IPv4 and IPv6), allows only ports 80 and 443, re-checks every connection (so every redirect and subresource), and caps connection time.
+- **Containers:** `infra/compose.engine.yml` runs three (built in P3; docs/ARCHITECTURE.md, "Engine"):
+  - `engine-worker`: on the `browser` network plus `edge`, used only for its outbound HTTPS to the API.
+  - `browser`: Chromium with its own sandbox, non-root, read-only, tmpfs for `/tmp`, `cap_drop: ALL`, `no-new-privileges`, `infra/engine/seccomp-chromium.json`, CPU/memory/PID limits. It sits on the `browser` network, which is `internal: true`: its only reachable service is the egress proxy. It refuses to start if its renderers are not sandboxed.
+  - `egress-proxy`: SSRF protection. It resolves and pins DNS per connection, blocks private, loopback, link-local, CGNAT, multicast, reserved and cloud-metadata ranges (IPv4 and IPv6) and internal names, allows only ports 80 and 443, checks every connection (so every redirect and subresource), and caps connection time, idle time and response size. It is the only container on the `egress` network, which has a route out.
+- **Start it:** `ENGINE_API_BASE=https://api.actevidence.tech ENGINE_SECRETS=/path/outside/the/repo docker compose -f infra/compose.engine.yml up -d --build --wait`. `ENGINE_SECRETS` holds three files: `engine_key`, `engine_credential_id` and `browser_ws_path` (a random string of at least 24 URL-safe characters: the browser serves only on that path).
+- **Credentials:** create the key on the engine machine with `docker run --rm --user "$(id -u):$(id -g)" -v "$ENGINE_SECRETS:/out" actevidence-engine:local keygen --out /out/engine_key`, register the printed public key with `POST /staff/v1/engine-credentials` (tailnet), and save the returned id as `engine_credential_id`. The key file is `0600`; the worker runs as uid 65532, so `chown 65532` the file (or run the worker as your own uid with `user:`). Only the public key leaves the machine. Tokens are minted per request; see `docs/ARCHITECTURE.md`.
+- **Host requirements:** Docker with BuildKit (the `docker-buildx` package on Ubuntu and Mint, for multi-arch builds), and unprivileged user namespaces for the browser container's sandbox. Inside containers this works under Docker's default AppArmor profile; check the browser container's log for `"event":"browser.ready"` with `"ok":true`.
 - **Inbound:** nothing listens for inbound connections on your machine.
-- **Credentials:** the engine's Ed25519 private key is mounted read-only from a file with `0600` permissions outside the repository (or the OS keyring). See `docs/ARCHITECTURE.md` for how tokens are minted.
 - **When it runs:** only while your machine is on. Approved jobs wait in the queue until a worker claims them, and nothing times out for the requester because releases are manual anyway.
 
 ## Moving the engine to the server later
