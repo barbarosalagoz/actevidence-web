@@ -10,7 +10,8 @@ exceptions:
   - id: ws-internal-browser-network
     tool: semgrep
     rule: javascript.lang.security.detect-insecure-websocket.detect-insecure-websocket
-    paths: [engine/src/actevidence_engine/browser.py, engine/README.md, infra/compose.engine.yml]
+    paths: [engine/src/actevidence_engine/browser.py, engine/README.md, infra/compose.engine.yml, docs/SECURITY.md,
+            security/exceptions.yml]
     reason: >-
       ws://browser:3000 is the Playwright connection between the worker and the browser container on the
       engine's internal Docker network (internal: true, no route anywhere). It carries no credentials, the

@@ -27,7 +27,8 @@ use tower::ServiceExt;
 
 pub const ORIGIN: &str = "https://actevidence.tech";
 pub const STAFF_TOKEN: &str = "test-staff-token-with-at-least-32-characters";
-pub const SIGNING_KEY: &[u8] = b"test-form-signing-key-0123456789abcdef";
+/// Random per test binary: no key material in the source.
+pub static SIGNING_KEY: std::sync::LazyLock<[u8; 32]> = std::sync::LazyLock::new(rand::random);
 pub const ENGINE_AUDIENCE: &str = "api.actevidence.tech";
 
 /// Role pools use their own options rather than sqlx::test's, whose shared parent pool caps all
@@ -74,7 +75,7 @@ pub fn config(turnstile: TurnstileMode) -> Config {
         database_url_engine: String::new(),
         engine_audience: ENGINE_AUDIENCE.into(),
         form_signing_key: SIGNING_KEY.to_vec(),
-        ip_hash_key: b"test-ip-hash-key-0123456789abcdef0123".to_vec(),
+        ip_hash_key: rand::random::<[u8; 32]>().to_vec(),
         staff_token_sha256: crypto::sha256(STAFF_TOKEN.as_bytes()),
         turnstile,
         smtp_url: None,
@@ -153,7 +154,7 @@ pub async fn send(router: &Router, req: Request<Body>) -> Response {
 /// A form session issued 10 seconds ago (past the minimum dwell time).
 pub fn aged_session() -> crypto::FormSession {
     let now = u64::try_from(time::OffsetDateTime::now_utc().unix_timestamp() * 1000).unwrap();
-    crypto::issue_form_session(SIGNING_KEY, now - 10_000)
+    crypto::issue_form_session(&*SIGNING_KEY, now - 10_000)
 }
 
 pub fn review_body(session: &crypto::FormSession) -> Value {

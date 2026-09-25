@@ -55,9 +55,7 @@ pub struct FormSession {
 }
 
 pub fn issue_form_session(key: &[u8], now_ms: u64) -> FormSession {
-    let mut nonce = [0u8; 16];
-    rand::rng().fill(&mut nonce);
-    issue_with_nonce(key, now_ms, nonce)
+    issue_with_nonce(key, now_ms, rand::random())
 }
 
 fn issue_with_nonce(key: &[u8], now_ms: u64, nonce: [u8; 16]) -> FormSession {
@@ -131,14 +129,20 @@ pub fn check_form_session(
 mod tests {
     use super::*;
 
-    const KEY: &[u8] = b"0123456789abcdef0123456789abcdef";
+    // Random per run: no key material in the source.
+    static KEY_BYTES: std::sync::LazyLock<[u8; 32]> = std::sync::LazyLock::new(rand::random);
     const T0: u64 = 1_790_000_000_000;
 
     #[test]
     fn valid_session_after_minimum_dwell() {
-        let s = issue_with_nonce(KEY, T0, [7; 16]);
+        let s = issue_with_nonce(&*KEY_BYTES, T0, [7; 16]);
         assert_eq!(
-            check_form_session(KEY, &s.dwell_token, &s.csrf_token, T0 + MIN_DWELL_MS),
+            check_form_session(
+                &*KEY_BYTES,
+                &s.dwell_token,
+                &s.csrf_token,
+                T0 + MIN_DWELL_MS
+            ),
             SessionCheck::Ok {
                 nonce: [7; 16],
                 expires_at_ms: T0 + MAX_SESSION_AGE_MS
@@ -148,14 +152,14 @@ mod tests {
 
     #[test]
     fn too_fast_expired_and_clock_skew() {
-        let s = issue_form_session(KEY, T0);
+        let s = issue_form_session(&*KEY_BYTES, T0);
         assert_eq!(
-            check_form_session(KEY, &s.dwell_token, &s.csrf_token, T0 + 500),
+            check_form_session(&*KEY_BYTES, &s.dwell_token, &s.csrf_token, T0 + 500),
             SessionCheck::TooFast
         );
         assert_eq!(
             check_form_session(
-                KEY,
+                &*KEY_BYTES,
                 &s.dwell_token,
                 &s.csrf_token,
                 T0 + MAX_SESSION_AGE_MS + 1
@@ -163,19 +167,19 @@ mod tests {
             SessionCheck::Expired
         );
         assert_eq!(
-            check_form_session(KEY, &s.dwell_token, &s.csrf_token, T0 - 1),
+            check_form_session(&*KEY_BYTES, &s.dwell_token, &s.csrf_token, T0 - 1),
             SessionCheck::Invalid
         );
     }
 
     #[test]
     fn rejects_forgery_wrong_key_and_mismatched_csrf() {
-        let s = issue_form_session(KEY, T0);
-        let other = issue_form_session(KEY, T0);
+        let s = issue_form_session(&*KEY_BYTES, T0);
+        let other = issue_form_session(&*KEY_BYTES, T0);
         let later = T0 + 10_000;
         assert_eq!(
             check_form_session(
-                b"another-key-another-key-another-key",
+                &rand::random::<[u8; 32]>(),
                 &s.dwell_token,
                 &s.csrf_token,
                 later
@@ -183,17 +187,17 @@ mod tests {
             SessionCheck::Invalid
         );
         assert_eq!(
-            check_form_session(KEY, &s.dwell_token, &other.csrf_token, later),
+            check_form_session(&*KEY_BYTES, &s.dwell_token, &other.csrf_token, later),
             SessionCheck::Invalid
         );
         assert_eq!(
-            check_form_session(KEY, "garbage", &s.csrf_token, later),
+            check_form_session(&*KEY_BYTES, "garbage", &s.csrf_token, later),
             SessionCheck::Invalid
         );
         let (payload, _) = s.dwell_token.split_once('.').unwrap_or_default();
         let forged = format!("{payload}.{}", B64.encode([0u8; 32]));
         assert_eq!(
-            check_form_session(KEY, &forged, &s.csrf_token, later),
+            check_form_session(&*KEY_BYTES, &forged, &s.csrf_token, later),
             SessionCheck::Invalid
         );
     }

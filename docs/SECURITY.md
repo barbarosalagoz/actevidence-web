@@ -86,7 +86,7 @@ system is "secure". §8 lists every known gap; §7 the accepted exceptions proce
 | V10 OAuth and OIDC | — | Not used | n/a |
 | V11 Cryptography | Algorithms, keys, randomness | Vetted libraries only (RustCrypto, `subtle`, rustls, pasetors, pyseto, cryptography, pgBackRest's AES-256-CBC); OS randomness; no custom crypto. Keys and passphrases generated with 288 bits of randomness (`actevidence-secrets`) | ✅ |
 | V12 Secure communication | TLS | Cloudflare edge TLS (Full strict) and HSTS; tunnel to Cloudflare is TLS; PostgreSQL TLS 1.3 `hostssl` only with `verify-full` (plain refused, tested); pgBackRest to R2 over verified TLS; SMTP over TLS (smtps). Inside the Docker networks: HTTP between the tunnel and the API, and between engine containers (internal networks, accepted in security/exceptions.yml for the latter) | ✅ |
-| V13 Configuration | Secrets, hardening, build and deploy | Secrets as files (0400, per-container owner), never in images or the environment; the API refuses unsafe production settings; the production guard keeps test settings out of production configs and images; containers read-only, non-root, no capabilities, `no-new-privileges`, limits; images pinned by digest and multi-arch; host baseline generated from reviewed files and checked in CI | ✅ |
+| V13 Configuration | Secrets, hardening, build and deploy | Secrets as files (0400, per-container owner), never in images or the environment; the API refuses unsafe production settings; the production guard keeps test settings out of production configs and images; containers read-only, non-root (PostgreSQL included), no capabilities, `no-new-privileges`, limits; distroless runtimes for the API, the worker and the egress proxy (no shell, no package manager); images pinned by digest and multi-arch; host baseline generated from reviewed files and checked in CI | ✅ |
 | V14 Data protection | Minimisation, retention, sensitive data | No analytics or cookies; nothing in browser storage; IPs only as keyed hashes; notification emails carry identifiers only; staff names masked in evidence; retention automated and audited (§3); backups encrypted before leaving the server | ✅ |
 | V15 Secure coding and architecture | Dependencies, SBOM, static analysis | clippy `-D warnings`, ruff, TypeScript strict; cargo audit and deny (licenses included), pip-audit, npm audit, Semgrep, CodeQL (security-extended), Trivy; CycloneDX SBOMs per image and for the source; Dependabot; accepted exceptions with expiry (§7) | ✅ |
 | V16 Logging and error handling | Security logging, no personal data | JSON logs with request IDs and route templates; sensitive headers redacted; no personal data in API logs (CI) or engine logs (end-to-end test); append-only audit log for every staff action and every evidence or report read, retained 24 months; token refusals logged with a reason. Container logs rotate locally; no central log store (§8) | 🟡 central logs |
@@ -162,8 +162,12 @@ reports a blocking finding that is not listed. An exception in a tool's own conf
 - a Python 3.7 compatibility rule (the engine requires Python 3.12);
 - the public, expired engine-token test vector.
 
-No dependency or image vulnerability is accepted: the two base-image findings in the browser image were
-removed (npm and GStreamer's WebKit plugins are not in the image), not excepted.
+No dependency or image vulnerability is accepted. Base-image findings were removed rather than excepted:
+the engine worker and the egress proxy run on distroless (`gcr.io/distroless/cc-debian13`) with a trimmed
+Python 3.12 (no shell, no package manager, no curses/readline/dbm modules); the PostgreSQL image drops
+gosu (an old Go build) and runs as the `postgres` user from the start; the browser image has no npm, yarn
+or GStreamer WebKit plugins. All five production images scan with no HIGH or CRITICAL finding, fixed or
+not.
 
 ## 8. Known gaps
 
