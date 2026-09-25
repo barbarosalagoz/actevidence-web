@@ -32,6 +32,15 @@ if [ -z "$last" ] || [ $(( $(date +%s) - last )) -gt $(( 30 * 3600 )) ]; then
   problems+=("no backup in the last 30 hours")
 fi
 
+# Log retention (30 days): the daily cleanup must be running, and the journal must hold nothing older than 31
+# days (files rotate daily, so at most a day past the cap before the next run).
+systemctl is-active --quiet actevidence-log-retention.timer || problems+=("log retention timer not active")
+# The journal is read from its start, so the first line is the oldest entry.
+oldest=$(journalctl -q -o short-unix --no-pager 2>/dev/null | head -n 1 | cut -d' ' -f1 | cut -d. -f1)
+if [ -n "$oldest" ] && [ $(( $(date +%s) - oldest )) -gt $(( 31 * 86400 )) ]; then
+  problems+=("journal holds entries older than 31 days")
+fi
+
 [ -f /var/run/reboot-required ] && [ "$(date +%H)" -gt 6 ] && problems+=("reboot pending since the 04:30 window")
 
 if [ ${#problems[@]} -eq 0 ]; then

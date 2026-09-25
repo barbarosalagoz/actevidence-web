@@ -34,6 +34,9 @@ apt-get update -q
 apt-get install -y -q docker-ce docker-ce-cli containerd.io docker-compose-plugin docker-buildx-plugin tailscale \
   nftables fail2ban unattended-upgrades rsync python3
 apt-get purge -y -q ufw >/dev/null 2>&1 || true # one firewall: nftables (/etc/nftables.conf)
+# One log store with a 30-day cap: journald. rsyslog would keep text copies under its own rotation.
+apt-get purge -y -q rsyslog >/dev/null 2>&1 || true
+systemctl restart systemd-journald
 
 sysctl --system >/dev/null
 systemctl enable --now nftables fail2ban tailscaled unattended-upgrades
@@ -42,7 +45,8 @@ install -d -m 0750 -o root -g actevidence /etc/actevidence
 install -d -m 0750 -o root -g root /etc/actevidence/secrets
 install -d -m 0755 -o deploy -g actevidence /opt/actevidence
 systemctl daemon-reload
-systemctl enable actevidence.service actevidence-host-checks.timer actevidence-backup-full.timer actevidence-backup-diff.timer
+systemctl enable actevidence.service actevidence-host-checks.timer actevidence-backup-full.timer actevidence-backup-diff.timer \
+  actevidence-log-retention.timer
 
 # Join the tailnet with the one-off key from the user data (single use, pre-authorised, tagged
 # tag:server, expiring within the hour), then destroy it. Until this succeeds nothing can reach the

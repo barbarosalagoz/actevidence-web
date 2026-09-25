@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Daily: enforce the 30-day log retention stated in the privacy notice. journald (container, SSH, fail2ban
+# and system logs) is capped by /etc/systemd/journald.conf.d/10-actevidence.conf; this vacuums it too, and
+# deletes text logs under /var/log (apt, dpkg, cloud-init, anything left from before the bootstrap) that
+# nothing has written for 30 days. Run by actevidence-log-retention.timer.
+set -euo pipefail
+DAYS=30
+
+journalctl --rotate
+journalctl --vacuum-time="${DAYS}d"
+find /var/log -xdev -type f -mtime "+$((DAYS - 1))" ! -path '/var/log/journal/*' -print -delete
+echo "log retention: journal vacuumed to ${DAYS} days; text logs older than ${DAYS} days deleted"

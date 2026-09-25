@@ -1,0 +1,6 @@
+[Unit]
+Description=Delete logs older than 30 days (journal and any text logs under /var/log)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/actevidence-log-retention

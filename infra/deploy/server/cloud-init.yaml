@@ -47,9 +47,16 @@ write_files:
         "no-new-privileges": true,
         "userland-proxy": false,
         "icc": false,
-        "log-driver": "local",
-        "log-opts": { "max-size": "20m", "max-file": "5" }
+        "log-driver": "journald",
+        "log-opts": { "tag": "{{.Name}}" }
       }
+  - path: /etc/fail2ban/fail2ban.d/actevidence.local
+    permissions: '0644'
+    owner: root:root
+    content: |
+      # fail2ban's own log (bans, with IP addresses) goes to the journal, which keeps 30 days at most.
+      [DEFAULT]
+      logtarget = SYSTEMD-JOURNAL
   - path: /etc/fail2ban/jail.d/sshd.local
     permissions: '0644'
     owner: root:root
@@ -135,6 +142,21 @@ write_files:
       net.ipv6.conf.all.accept_redirects = 0
       net.ipv6.conf.default.accept_redirects = 0
       net.ipv4.conf.all.log_martians = 1
+  - path: /etc/systemd/journald.conf.d/10-actevidence.conf
+    permissions: '0644'
+    owner: root:root
+    content: |
+      # Logs are kept for 30 days at most (privacy notice, "Security and operation of the website"; docs/SECURITY.md
+      # §3). journald is the only log store on this host: Docker writes container logs here (daemon.json and
+      # compose.yml use the journald driver), fail2ban logs here, and rsyslog is removed by the bootstrap.
+      # Journal files rotate daily, so a file past 30 days is deleted whole; actevidence-log-retention.timer
+      # also vacuums daily. Checked by infra/deploy/check-host-config.sh.
+      [Journal]
+      Storage=persistent
+      MaxRetentionSec=30day
+      MaxFileSec=1day
+      SystemMaxUse=2G
+      SystemKeepFree=4G
   - path: /etc/systemd/system/actevidence-backup-diff.timer
     permissions: '0644'
     owner: root:root
@@ -197,6 +219,29 @@ write_files:
       [Timer]
       OnBootSec=5m
       OnUnitActiveSec=10m
+
+      [Install]
+      WantedBy=timers.target
+  - path: /etc/systemd/system/actevidence-log-retention.service
+    permissions: '0644'
+    owner: root:root
+    content: |
+      [Unit]
+      Description=Delete logs older than 30 days (journal and any text logs under /var/log)
+
+      [Service]
+      Type=oneshot
+      ExecStart=/usr/local/sbin/actevidence-log-retention
+  - path: /etc/systemd/system/actevidence-log-retention.timer
+    permissions: '0644'
+    owner: root:root
+    content: |
+      [Unit]
+      Description=Enforce the 30-day log retention daily
+
+      [Timer]
+      OnCalendar=*-*-* 03:15:00 UTC
+      Persistent=true
 
       [Install]
       WantedBy=timers.target
@@ -281,6 +326,9 @@ write_files:
       apt-get install -y -q docker-ce docker-ce-cli containerd.io docker-compose-plugin docker-buildx-plugin tailscale \
         nftables fail2ban unattended-upgrades rsync python3
       apt-get purge -y -q ufw >/dev/null 2>&1 || true # one firewall: nftables (/etc/nftables.conf)
+      # One log store with a 30-day cap: journald. rsyslog would keep text copies under its own rotation.
+      apt-get purge -y -q rsyslog >/dev/null 2>&1 || true
+      systemctl restart systemd-journald
 
       sysctl --system >/dev/null
       systemctl enable --now nftables fail2ban tailscaled unattended-upgrades
@@ -289,7 +337,8 @@ write_files:
       install -d -m 0750 -o root -g root /etc/actevidence/secrets
       install -d -m 0755 -o deploy -g actevidence /opt/actevidence
       systemctl daemon-reload
-      systemctl enable actevidence.service actevidence-host-checks.timer actevidence-backup-full.timer actevidence-backup-diff.timer
+      systemctl enable actevidence.service actevidence-host-checks.timer actevidence-backup-full.timer actevidence-backup-diff.timer \
+        actevidence-log-retention.timer
 
       # Join the tailnet with the one-off key from the user data (single use, pre-authorised, tagged
       # tag:server, expiring within the hour), then destroy it. Until this succeeds nothing can reach the
@@ -339,6 +388,15 @@ write_files:
         problems+=("no backup in the last 30 hours")
       fi
 
+      # Log retention (30 days): the daily cleanup must be running, and the journal must hold nothing older than 31
+      # days (files rotate daily, so at most a day past the cap before the next run).
+      systemctl is-active --quiet actevidence-log-retention.timer || problems+=("log retention timer not active")
+      # The journal is read from its start, so the first line is the oldest entry.
+      oldest=$(journalctl -q -o short-unix --no-pager 2>/dev/null | head -n 1 | cut -d' ' -f1 | cut -d. -f1)
+      if [ -n "$oldest" ] && [ $(( $(date +%s) - oldest )) -gt $(( 31 * 86400 )) ]; then
+        problems+=("journal holds entries older than 31 days")
+      fi
+
       [ -f /var/run/reboot-required ] && [ "$(date +%H)" -gt 6 ] && problems+=("reboot pending since the 04:30 window")
 
       if [ ${#problems[@]} -eq 0 ]; then
@@ -348,6 +406,22 @@ write_files:
         printf '%s\n' "${problems[@]}" >&2
         exit 1
       fi
+  - path: /usr/local/sbin/actevidence-log-retention
+    permissions: '0755'
+    owner: root:root
+    content: |
+      #!/usr/bin/env bash
+      # Daily: enforce the 30-day log retention stated in the privacy notice. journald (container, SSH, fail2ban
+      # and system logs) is capped by /etc/systemd/journald.conf.d/10-actevidence.conf; this vacuums it too, and
+      # deletes text logs under /var/log (apt, dpkg, cloud-init, anything left from before the bootstrap) that
+      # nothing has written for 30 days. Run by actevidence-log-retention.timer.
+      set -euo pipefail
+      DAYS=30
+
+      journalctl --rotate
+      journalctl --vacuum-time="${DAYS}d"
+      find /var/log -xdev -type f -mtime "+$((DAYS - 1))" ! -path '/var/log/journal/*' -print -delete
+      echo "log retention: journal vacuumed to ${DAYS} days; text logs older than ${DAYS} days deleted"
   - path: /usr/local/sbin/actevidence-secrets
     permissions: '0755'
     owner: root:root
@@ -356,7 +430,8 @@ write_files:
       # Creates the server's generated secrets in /etc/actevidence/secrets (never overwrites one), with the
       # owner and mode each container needs: 70 = postgres in the PostgreSQL image, 65532 = the API and
       # cloudflared. Files you provide yourself (docs/DEPLOY.md, step 8) are checked, not created:
-      # pgbackrest.conf, tunnel_credentials.json, turnstile_secret_key, smtp_url.
+      # pgbackrest.conf, tunnel_credentials.json, turnstile_secret_key, smtp_password (the mailbox.org
+      # app-specific password). anthropic_api_key is optional: while it is empty the AI assistant stays off.
       # The staff token is printed once, for your password manager; only its SHA-256 is stored.
       set -euo pipefail
       [ "$(id -u)" -eq 0 ] || { echo "run with sudo" >&2; exit 1; }
@@ -384,8 +459,14 @@ write_files:
         put staff_token_sha256 65532 "$(printf '%s' "$token" | sha256sum | cut -d' ' -f1)"
         echo "STAFF TOKEN (shown once; store it in your password manager): $token"
       fi
+      if [ ! -s anthropic_api_key ]; then
+        : > anthropic_api_key
+        chown 65532:65532 anthropic_api_key
+        chmod 0400 anthropic_api_key
+        echo "note: anthropic_api_key is empty: the AI assistant stays off (CHAT_ENABLED=false) until you add it"
+      fi
       missing=0
-      for f in pgbackrest.conf:70 tunnel_credentials.json:65532 turnstile_secret_key:65532 smtp_url:65532; do
+      for f in pgbackrest.conf:70 tunnel_credentials.json:65532 turnstile_secret_key:65532 smtp_password:65532; do
         name=${f%%:*} owner=${f#*:}
         if [ -s "$name" ]; then chown "$owner:$owner" "$name"; chmod 0400 "$name"
         else echo "still missing: /etc/actevidence/secrets/$name (docs/DEPLOY.md, step 8)"; missing=1; fi

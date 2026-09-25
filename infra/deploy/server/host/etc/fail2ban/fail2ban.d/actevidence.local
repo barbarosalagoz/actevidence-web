@@ -1,0 +1,3 @@
+# fail2ban's own log (bans, with IP addresses) goes to the journal, which keeps 30 days at most.
+[DEFAULT]
+logtarget = SYSTEMD-JOURNAL

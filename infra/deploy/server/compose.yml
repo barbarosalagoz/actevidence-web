@@ -15,9 +15,10 @@ x-hardening: &hardening
   security_opt: ["no-new-privileges:true"]
   init: true
   restart: unless-stopped
+  # Container logs go to journald, which keeps 30 days at most (host/etc/systemd/journald.conf.d/).
   logging:
-    driver: local
-    options: { max-size: "20m", max-file: "5" }
+    driver: journald
+    options: { tag: "{{.Name}}" }
 
 services:
   certs:
@@ -82,8 +83,8 @@ services:
     mem_limit: 1g
     pids_limit: 300
     logging:
-      driver: local
-      options: { max-size: "20m", max-file: "5" }
+      driver: journald
+      options: { tag: "{{.Name}}" }
 
   migrate:
     <<: *hardening
@@ -120,14 +121,24 @@ services:
       FORM_SIGNING_KEY_FILE: /run/secrets/form_signing_key
       IP_HASH_KEY_FILE: /run/secrets/ip_hash_key
       STAFF_TOKEN_SHA256_FILE: /run/secrets/staff_token_sha256
-      SMTP_URL_FILE: /run/secrets/smtp_url
-      NOTIFY_TO: ${NOTIFY_TO:?set NOTIFY_TO}
-      NOTIFY_FROM: ${NOTIFY_FROM:-ActEvidence <forms@actevidence.tech>}
+      # Lead notifications through mailbox.org: implicit TLS on 465 (or STARTTLS on 587), certificate
+      # verified. The password is an app-specific password, in a secret file.
+      SMTP_HOST: ${SMTP_HOST:-smtp.mailbox.org}
+      SMTP_PORT: ${SMTP_PORT:-465}
+      SMTP_USER: ${SMTP_USER:?set SMTP_USER}
+      SMTP_PASSWORD_FILE: /run/secrets/smtp_password
+      LEAD_FROM_EMAIL: ${LEAD_FROM_EMAIL:-notifications@actevidence.tech}
+      LEAD_TO_EMAIL: ${LEAD_TO_EMAIL:?set LEAD_TO_EMAIL}
+      # AI assistant. CHAT_ENABLED is the kill switch: anything but "true" shows the contact form instead.
+      CHAT_ENABLED: ${CHAT_ENABLED:-false}
+      CHAT_MODEL: ${CHAT_MODEL:-claude-haiku-4-5}
+      CHAT_DAILY_SPEND_CAP_USD: ${CHAT_DAILY_SPEND_CAP_USD:-3}
+      ANTHROPIC_API_KEY_FILE: /run/secrets/anthropic_api_key
       STAFF_QUEUE_URL: ${STAFF_QUEUE_URL:?set STAFF_QUEUE_URL}
       ENGINE_TOKEN_AUDIENCE: api.actevidence.tech
       RUST_LOG: info
     secrets: [db_url_public, db_url_staff, db_url_maintenance, db_url_engine, form_signing_key, ip_hash_key,
-              staff_token_sha256, turnstile_secret_key, smtp_url]
+              staff_token_sha256, turnstile_secret_key, smtp_password, anthropic_api_key]
     volumes: [pg-ca:/tls:ro]
     tmpfs: ["/tmp:size=16m,noexec,nosuid,nodev"]
     # Staff listener: loopback only; `tailscale serve --tcp 8081` publishes it on the tailnet.
@@ -160,7 +171,8 @@ networks:
   db: { internal: true }
   # PostgreSQL's only route out, for pgBackRest to reach R2.
   backup: {}
-  # cloudflared (outbound to Cloudflare) and the API's outbound calls (Turnstile, SMTP).
+  # cloudflared (outbound to Cloudflare) and the API's outbound calls (Turnstile, mailbox.org SMTP, the
+  # Anthropic API for the assistant).
   tunnel: {}
 
 volumes:
@@ -185,5 +197,6 @@ secrets:
   ip_hash_key: { file: "${SECRETS_DIR:-/etc/actevidence/secrets}/ip_hash_key" }
   staff_token_sha256: { file: "${SECRETS_DIR:-/etc/actevidence/secrets}/staff_token_sha256" }
   turnstile_secret_key: { file: "${SECRETS_DIR:-/etc/actevidence/secrets}/turnstile_secret_key" }
-  smtp_url: { file: "${SECRETS_DIR:-/etc/actevidence/secrets}/smtp_url" }
+  smtp_password: { file: "${SECRETS_DIR:-/etc/actevidence/secrets}/smtp_password" }
+  anthropic_api_key: { file: "${SECRETS_DIR:-/etc/actevidence/secrets}/anthropic_api_key" }
   tunnel_credentials: { file: "${SECRETS_DIR:-/etc/actevidence/secrets}/tunnel_credentials.json" }
