@@ -12,9 +12,11 @@ Conventions: *laptop* is your machine (also the engine machine), *server* is the
 
 - A password manager entry per secret below, and one for the pgBackRest passphrase **offline** as well.
 - Accounts: Cloudflare (free), Hetzner Cloud, Tailscale (Personal), Healthchecks.io (free), UptimeRobot
-  (free), an SMTP relay for notification emails (step 2), GitHub (already).
+  (free), mailbox.org (email for the domain and notification sending, step 2), Anthropic (the AI
+  assistant's model, step 13a; optional until the assistant is switched on), GitHub (already).
 - Data processing agreements accepted in each dashboard where offered: Hetzner, Cloudflare, Tailscale,
-  GitHub, the SMTP relay, Healthchecks.io.
+  GitHub, mailbox.org, Anthropic, Healthchecks.io. Note each processor's legal name and address from its
+  agreement: the privacy notice needs them.
 - On the laptop: Docker with buildx, `cloudflared`, `tailscale`, `gh`.
 
 ## 1. DNS: move actevidence.tech from Hostinger to Cloudflare
@@ -32,21 +34,45 @@ Conventions: *laptop* is your machine (also the engine machine), *server* is the
 6. Cloudflare → SSL/TLS: mode **Full (strict)**; *Always Use HTTPS* on; minimum TLS 1.2; HSTS stays in
    the site's own headers (web/), not here.
 
-## 2. Email: hello@actevidence.tech (Cloudflare Email Routing) and notifications
+## 2. Email: mailbox.org (hello@actevidence.tech and lead notifications)
 
-1. Cloudflare → Email → Email Routing → *Enable*. Let it add its MX records and the SPF TXT record
-   (`v=spf1 include:_spf.mx.cloudflare.net ~all`); remove any old MX records from Hostinger.
-2. *Destination addresses* → add your personal mailbox and confirm the verification email.
-3. *Routing rules* → custom address `hello@actevidence.tech` → your mailbox. (security.txt and the site
-   name this address.) Leave the catch-all **off**.
-4. Notifications from the API (`forms@actevidence.tech`, identifiers only) need an **SMTP relay**: Email
-   Routing only receives. Pick an EU-based relay with a DPA (for example Brevo), verify the domain there,
-   and add its DKIM record and its include to the SPF record (one SPF record in total). Create SMTP
-   credentials limited to sending; the server's `smtp_url` secret is
-   `smtps://<user>:<password>@<host>:465` (step 8).
-5. DMARC: add `_dmarc.actevidence.tech TXT "v=DMARC1; p=quarantine; rua=mailto:hello@actevidence.tech"`,
-   and move to `p=reject` once reports show only the relay sending.
-6. Test: mail hello@actevidence.tech from another account; it arrives in your mailbox.
+mailbox.org (Germany) hosts all mail for the domain: it receives `hello@actevidence.tech` (the site's
+contact address) and sends the API's lead notifications from `notifications@actevidence.tech` to
+`barbaros@actevidence.tech`. There is no Cloudflare Email Routing and no separate SMTP relay.
+
+1. mailbox.org → add the custom domain `actevidence.tech`. The panel shows the exact DNS records to
+   create. **Copy every value from the mailbox.org panel**, never from this runbook or memory:
+   - the **verification TXT** record (proves you own the domain),
+   - the **MX** records,
+   - the **SPF** TXT record on `actevidence.tech` (exactly one SPF record for the domain; merge if another
+     service ever needs one),
+   - the **DKIM CNAME** records,
+   - **DMARC**: `_dmarc.actevidence.tech TXT "v=DMARC1; p=none; rua=mailto:<reporting address>"`, with
+     a reporting address you read (for example an alias `dmarc-reports@actevidence.tech`).
+2. Create them in Cloudflare DNS (step 1) with the proxy **off (DNS only, grey cloud)** on every one:
+   mail records must never be proxied. Remove any old MX, SPF or DKIM records left from Hostinger.
+3. In mailbox.org: create the addresses `hello@`, `notifications@` and `barbaros@actevidence.tech`
+   (mailboxes or aliases), make sure the SMTP login may send as `notifications@actevidence.tech`, and
+   create an **app-specific password** for SMTP (never the account password). It goes into the server
+   secret `smtp_password` (step 8); the login goes into `SMTP_USER` in `actevidence.env`.
+4. SMTP settings (in `actevidence.env`, defaults in `env.example`): `SMTP_HOST=smtp.mailbox.org`,
+   `SMTP_PORT=465` (implicit TLS) or `587` (STARTTLS). The API verifies the server certificate and refuses
+   any other mode in production.
+5. **Verify every mail record after the nameserver move from Hostinger** (step 1 can drop records that
+   were not imported): once the Cloudflare zone is active, check each one against Cloudflare's nameservers
+   and a public resolver, and in the mailbox.org domain check:
+
+   ```sh
+   for t in MX TXT; do dig +short "$t" actevidence.tech @1.1.1.1; done
+   dig +short TXT _dmarc.actevidence.tech @1.1.1.1
+   dig +short CNAME <each DKIM selector name from the panel>.actevidence.tech @1.1.1.1
+   ```
+
+6. Test: mail `hello@actevidence.tech` from another account and receive it; send a mail from
+   `notifications@` to an outside mailbox and check its headers show `spf=pass`, `dkim=pass` and
+   `dmarc=pass`.
+7. DMARC: keep `p=none` and read the aggregate reports. After **two clean weeks** (only mailbox.org
+   sending, everything aligned), change the record to `p=quarantine` (keep the `rua` address).
 
 ## 3. Cloudflare R2 (backups) and Turnstile
 
@@ -85,9 +111,16 @@ ssh deploy@actevidence-api
 sudo nft list table inet actevidence              # default drop, tailscale0 and loopback only
 sudo sshd -T | grep -E 'permitrootlogin|passwordauthentication|allowusers|authenticationmethods'
 sudo fail2ban-client status sshd
-systemctl list-timers 'actevidence*'
+systemctl list-timers 'actevidence*'               # includes actevidence-log-retention (daily)
+systemd-analyze cat-config systemd/journald.conf | grep -E 'MaxRetentionSec|MaxFileSec'   # 30day, 1day
+docker info --format '{{.LoggingDriver}}'         # journald
+dpkg -l rsyslog 2>/dev/null | grep -c '^ii'       # 0: journald is the only log store
 cat /etc/actevidence/tailscale-authkey            # must not exist (destroyed after use)
 ```
+
+Logs (containers, SSH, fail2ban, system) are kept for **30 days at most**, as the privacy notice says:
+journald keeps 30 days in daily files, `actevidence-log-retention.timer` vacuums it daily, and the host
+checks alert if the journal holds anything older than 31 days.
 
 From outside the tailnet, `nc -vz <public-ip> 22` must time out. In the Tailscale console, disable key
 expiry for `actevidence-api` (tagged nodes may already have it off).
@@ -121,7 +154,9 @@ On the server:
      (step 3) and a new 64-character passphrase (password manager **and** offline copy).
    - `tunnel_credentials.json`: step 9.
    - `turnstile_secret_key`: step 3.
-   - `smtp_url`: step 2.
+   - `smtp_password`: the mailbox.org app-specific password (step 2).
+   - `anthropic_api_key` (optional): created empty by `actevidence-secrets`; the AI assistant stays off
+     until you put a key in it (step 13a).
 4. `/etc/actevidence/alerts.env` (step 11): `HC_HOST_URL=…` and `HC_BACKUP_URL=…`.
 
 ## 9. Cloudflare Tunnel (locally managed; ingress in the repository)
@@ -188,13 +223,42 @@ Rotate the key every 90 days (register the new one, switch, revoke the old one).
 
 ## 13. The website
 
-1. In `web/`: resolve the remaining placeholders (`npm run build:production` fails while any remain
-   outside the legal pages; the legal pages need their final, reviewed text).
+1. In `web/`: resolve every `[TO COMPLETE]` marker. `npm run build:production` fails while **any** remains,
+   on any page, the legal drafts included, and lists them grouped by who must resolve them (owner,
+   counsel). Nothing launches until counsel has resolved theirs.
 2. `PUBLIC_ENV__API_BASE=https://api.actevidence.tech npm run build:production`, then `npx wrangler deploy`
    (Workers static assets, `web/wrangler.jsonc`), and attach the custom domains `actevidence.tech` and
    `www.actevidence.tech` in the Workers dashboard.
 3. Submit the contact form and a scan request on the live site; the notification arrives; the lead is in
    the staff API.
+4. GitHub → Actions → **storage-inventory-live** → *Run workflow* (read-only: opens every page, the form and
+   the assistant, sends nothing). It fails if the live site stores anything the cookies page does not list,
+   for example a Cloudflare edge cookie (`__cf_bm`, `cf_clearance`) from Bot Fight Mode or a challenge. List
+   what it measured in `web/src/content/storage-inventory.ts` (the cookies page is built from it) or turn
+   the Cloudflare feature off.
+
+## 13a. The AI assistant
+
+The assistant answers from the site's own content through the Anthropic API (docs/ARCHITECTURE.md, "AI
+assistant"). It is off until you switch it on, and it can be switched off at any time.
+
+1. Anthropic Console: accept the commercial terms and the data processing addendum; note the contracting
+   entity and the API data-retention period for the privacy notice. Create a workspace for the website
+   with a **monthly spend limit**, and an API key in it.
+2. On the server: put the key in `/etc/actevidence/secrets/anthropic_api_key` (`sudo actevidence-secrets`
+   fixes owner and mode), set `CHAT_ENABLED=true` in `actevidence.env` (keep `CHAT_MODEL` and
+   `CHAT_DAILY_SPEND_CAP_USD=3` unless you mean to change them), and restart:
+   `sudo systemctl restart actevidence`.
+3. Check: `curl -s https://api.actevidence.tech/v1/chat/status` shows `"available":true`; ask the assistant
+   one question on the live site.
+4. **Kill switch:** set `CHAT_ENABLED=false` and restart. The widget then shows the contact form instead.
+   The daily spend cap does the same on its own when it is reached (it resets at midnight UTC).
+5. Real-model checks: GitHub → Actions → **chat-live** → *Run workflow* (never automatic; costs a few
+   cents). It needs the secret `ANTHROPIC_API_KEY_CHAT_EVAL` in the protected environment `chat-live`
+   (use a separate key with a small spend limit). Run it after any change to the prompt, the model or the
+   site content.
+6. Usage and errors (daily counts only; no conversation is stored anywhere):
+   `sudo docker exec -it actevidence-postgres-1 psql -U postgres -d actevidence -c 'SELECT * FROM app.chat_usage ORDER BY day DESC LIMIT 14'`.
 
 ## Releases and rollbacks
 
@@ -219,12 +283,14 @@ Rotate the key every 90 days (register the new one, switch, revoke the old one).
 ## Launch checklist (in order)
 
 1. [ ] Merge the PRs in order (#2 → #3 → #4 → P4; see the P4 PR) and tag `v1.0.0`; images published.
-2. [ ] Password manager ready; DPAs accepted (Hetzner, Cloudflare, Tailscale, GitHub, SMTP relay,
-       Healthchecks.io).
+2. [ ] Password manager ready; DPAs accepted (Hetzner, Cloudflare, Tailscale, GitHub, mailbox.org,
+       Anthropic, Healthchecks.io); each processor's legal name and address noted for the privacy notice.
 3. [ ] Cloudflare zone added and records checked; Hostinger DNSSEC off; nameservers switched; zone
        active; Cloudflare DNSSEC on and DS at Hostinger; SSL Full (strict).
-4. [ ] Email Routing: hello@actevidence.tech → your mailbox, tested. SMTP relay domain verified; SPF,
-       DKIM and DMARC records in place.
+4. [ ] mailbox.org: domain verified; MX, SPF, DKIM (CNAME) and DMARC (`p=none`) records DNS-only in
+       Cloudflare and checked after the nameserver move; hello@ receives; notifications@ sends with SPF,
+       DKIM and DMARC passing; app-specific SMTP password stored. DMARC to `p=quarantine` after two clean
+       weeks.
 5. [ ] R2 bucket (EU) and bucket-scoped token; Turnstile widget.
 6. [ ] Tailscale policy with tests; one-off tagged auth key.
 7. [ ] Hetzner firewall with no inbound rules; CX23 created with the cloud config (or CAX11).
@@ -237,8 +303,11 @@ Rotate the key every 90 days (register the new one, switch, revoke the old one).
 13. [ ] First restore drill against R2 (quarterly afterwards).
 14. [ ] Engine on the laptop: key, credential, `browser.ready` with the sandbox verified; one approved
         scan of a site you own end to end (finding in the review queue, evidence visible to staff).
-15. [ ] Legal pages final (privacy with the retention periods, cookies, terms), placeholders gone,
-        `build:production` passes; site deployed; custom domains attached.
+15. [ ] Every `[TO COMPLETE]` marker resolved (owner's and counsel's; privacy, cookies, terms, legal
+        notice), `build:production` passes; site deployed; custom domains attached.
+15a. [ ] `storage-inventory-live` passes against the live site; the cookies page lists what it measured.
+15b. [ ] AI assistant: Anthropic workspace spend limit set; key in place; `CHAT_ENABLED=true`; `chat-live`
+        run and its replies read; kill switch tried once.
 16. [ ] Live test: contact form and scan request, notification received, lead and request visible on the
         staff listener; `https://actevidence.tech/.well-known/security.txt` correct.
 17. [ ] Enable Dependabot security updates and secret scanning in the repository settings (and GitHub

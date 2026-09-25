@@ -23,10 +23,13 @@ npm run build:production   # same, but fails on placeholders outside /privacy/, 
 npm run preview            # serves dist/client with Cloudflare's static-asset rules (wrangler)
 npm run lint && npm run check && npm test
 npm run test:e2e           # Playwright + axe, against the preview server (build first)
+E2E_SITE=1 npm run test:e2e   # storage inventory + assistant, against infra/compose.site-e2e.yml and the Anthropic mock
 npm run brand              # regenerate lockups, favicons and OG image from ../brand/
 ```
 
-Pages ship **no JavaScript** except `/contact/`. The build fails if any page needs inline scripts or styles, which keeps the CSP at `'self'`.
+Pages are **HTML-only**: every page carries exactly one script, the AI assistant's loader (`/chat/loader.js`), which must stay under its 1 KB size budget and must set no cookies or browser storage of any kind (both enforced in the build, and the storage inventory test checks it in a real browser). The chat code loads only when the visitor clicks the assistant button; without JavaScript the button is a plain link to `/assistant/`. Apart from the loader, only `/contact/` ships JavaScript (the form). The build fails if any page needs inline scripts or styles, which keeps the CSP at `'self'` plus the API origin and Turnstile.
+
+The site is **English-only**: the build (and a named CI step, `node scripts/check-english.mjs`) fails on Turkish-language text anywhere except the controller's legal-entity line. `npm run build:production` fails while any `[TO COMPLETE]` marker remains, on any page.
 
 ## Local stack (API + PostgreSQL + Mailpit)
 

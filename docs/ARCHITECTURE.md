@@ -1,6 +1,6 @@
 # Architecture
 
-Status: P1 implements `web/`. P2 implements `api/`, `db/` and the local stack in `infra/`. P3 implements `engine/` (the art50 scanner, the queue worker, the sandboxed browser and the SSRF egress proxy), the engine routes and their authentication. P4 adds the deployment configuration (`infra/deploy/`, runbook in docs/DEPLOY.md), the backup restore drill, staff access to evidence and the CI security jobs.
+Status: P1 implements `web/`. P2 implements `api/`, `db/` and the local stack in `infra/`. P3 implements `engine/` (the art50 scanner, the queue worker, the sandboxed browser and the SSRF egress proxy), the engine routes and their authentication. P4 adds the deployment configuration (`infra/deploy/`, runbook in docs/DEPLOY.md), the backup restore drill, staff access to evidence and the CI security jobs. The site-trust work adds the AI assistant, the measured cookie inventory, the draft privacy notice and the English-only rule.
 
 ## Components
 
@@ -29,8 +29,8 @@ Status: P1 implements `web/`. P2 implements `api/`, `db/` and the local stack in
 
 | Part | Tech | Runs on | Talks to |
 |---|---|---|---|
-| `web/` | Vike + React 19 + TypeScript, prerendered | Cloudflare static assets | API (from `/contact/` only, P2) |
-| `api/` | Rust, axum, tokio, sqlx, utoipa | VPS, behind Cloudflare Tunnel | PostgreSQL; Turnstile siteverify |
+| `web/` | Vike + React 19 + TypeScript, prerendered | Cloudflare static assets | API (the contact form, and the AI assistant from any page) |
+| `api/` | Rust, axum, tokio, sqlx, utoipa | VPS, behind Cloudflare Tunnel | PostgreSQL; Turnstile siteverify; mailbox.org SMTP; Anthropic Messages API (assistant) |
 | `db/` | PostgreSQL 18, sqlx migrations | VPS, private network | API only |
 | `engine/` | Python 3.12, Playwright (client only) | Your machine at launch | API only (never the database); scan targets only through the egress proxy |
 | `engine/browser/` | Chromium with its own sandbox, served over the Playwright protocol | Next to the worker | The egress proxy only |
@@ -38,10 +38,46 @@ Status: P1 implements `web/`. P2 implements `api/`, `db/` and the local stack in
 
 ## Web (P1)
 
-- **Rendering:** every marketing page is prerendered at build time. Pages are **HTML-only** by default: Vike's `Page` env is `{ server: true, client: false }`, so they ship no JavaScript. Only `/contact/` hydrates, for the form. The mobile menu is a `<details>` element and needs no JavaScript.
-- **Build step:** `scripts/postbuild.mjs` fails the build if any page contains inline executable script, a `<style>` element, a `style=""` attribute or an inline event handler. That keeps the CSP at `script-src 'self'; style-src 'self'` with no hashes or nonces.
+- **Rendering:** every marketing page is prerendered at build time. Pages are **HTML-only** by default: Vike's `Page` env is `{ server: true, client: false }`, so they render no client-side React. Only `/contact/` hydrates, for the form. The mobile menu is a `<details>` element and needs no JavaScript.
+- **The one script on every page** is the AI assistant's loader, `/chat/loader.js` (well under its 1 KB budget; it may not touch cookies or any browser storage; both enforced by `scripts/assistant-budget.mjs` in the build). It turns the "Ask our AI assistant" link into a button; the chat code loads only on click. Without JavaScript the link opens `/assistant/`.
+- **Build step:** `scripts/postbuild.mjs` fails the build if any page contains inline executable script, a `<style>` element, a `style=""` attribute or an inline event handler. That keeps the CSP at `script-src 'self'; style-src 'self'` with no hashes or nonces; when built against the API it adds only the API origin (`connect-src`) and Turnstile (`script-src`, `frame-src`), site-wide, because the assistant can open on any page.
+- **English only:** the site is English-only and EU-facing. `scripts/english-only.mjs` (in every build, and as a named CI step) fails on Turkish-language text anywhere except the controller's legal-entity line (`<LegalEntityLine>`, footer, privacy notice and legal notice only), on Türkiye references outside the privacy and legal notices, and on any Turkish locale; the assistant's content index is checked with no exceptions.
+- **Unfinished content:** `<Placeholder owner="owner|counsel">` renders "[TO COMPLETE]". Production builds fail while any marker remains, on every page (the legal drafts included), and list them by who must resolve them.
+- **Storage inventory:** `e2e/storage-inventory.e2e.ts` records every cookie and storage entry across every page, the form and the assistant (Turnstile's frame included) and fails on anything not in `src/content/storage-inventory.ts` or not strictly necessary; the cookies page is generated from that list.
 - **Brand:** the official marks in `/brand/` are the source of truth. `npm run brand` copies them byte-for-byte, embeds them unchanged in the lockups (the wordmark is outlined), and renders them for the favicon set and the OG image. Tests enforce all of this.
-- **Content:** copy lives in `src/i18n/en/*.ts`, articles in `src/content/resources/<lang>/*.md` (schema-checked). Turkish can be added as a parallel locale.
+- **Content:** copy lives in `src/i18n/en/*.ts`, articles in `src/content/resources/*.md` (schema-checked).
+
+## AI assistant
+
+An AI chat assistant that is itself a worked example of Article 50 transparency. Public description:
+`/assistant/how-it-works/`.
+
+- **Disclosure first:** the button says "Ask our AI assistant"; the window's title, its accessible
+  description and the first message say it is an AI, not a person, before any interaction. "Talk to a
+  person" (the contact form) is always visible. The widget is a native `<dialog>`: keyboard operable,
+  focus returns to the button, `role="log"` for the conversation, axe-checked (WCAG 2.2 AA).
+- **Scope:** answers only from the site's published content. `web/scripts/chat-index.mjs` turns the built
+  pages (not the legal drafts) into `shared/chat-index.json`; the API compiles it in and sends it whole as
+  the first system block, wrapped as data, served from Anthropic's prompt cache (about 10k tokens; no
+  vector database). The instructions: English only; no legal advice or compliance verdicts; say so and
+  offer the contact form when the site does not cover a question; never claim to be human.
+- **Flow:** `GET /v1/chat/status` (kill switch, spend cap, Turnstile site key) → Turnstile →
+  `POST /v1/chat/session` (signed 30-minute chat token) → `POST /v1/chat/messages` with the history, which
+  streams server-sent events (`delta`, then `done` with a signature over the reply, or `blocked` or
+  `error`). The model call and the cost settlement run in their own task, so they finish even if the
+  visitor leaves.
+- **Model:** `CHAT_MODEL`, default Claude Haiku 4.5 (`claude-haiku-4-5`), through the Messages API over
+  plain HTTPS (`api/src/chat/anthropic.rs`). The key is a server secret and never reaches the browser.
+- **Controls:** kill switch (`CHAT_ENABLED`); Turnstile per conversation; per-IP, global and
+  per-conversation limits (`rate_limits`); message and reply length caps; a daily spend cap
+  (`CHAT_DAILY_SPEND_CAP_USD`, default 3): the worst-case cost of each call is reserved in `chat_usage`
+  before the call and settled with the real usage after it.
+- **Prompt injection:** visitor text only in `user` messages; the index escaped and wrapped; assistant
+  turns in the history must carry the server's HMAC (no forged turns); a canary and instruction
+  fingerprints stop a reply before any part of it is forwarded. Plumbing tests in `api/tests/chat_api.rs`;
+  real-model checks in `api/tests/chat_live.rs`, run only by the manual `chat-live` workflow.
+- **Privacy:** no transcripts. `chat_usage` holds daily counts, tokens, money and error codes only (13
+  months). The conversation lives in the browser tab's memory; nothing is written to browser storage.
 
 ## API routes (P2)
 
@@ -53,6 +89,7 @@ The generated OpenAPI documents are in `api/openapi/public.json` and `api/openap
 | `POST /v1/review-requests` | public | Contact form. Stores a lead, an audit row and an outbox notification in one transaction |
 | `POST /v1/scan-requests` | public | Request a scan of one public URL. Enters `pending_approval` and returns a status token |
 | `GET /v1/scan-requests/{token}/status` | public | Coarse status only (received, in_review, completed, closed) |
+| `GET /v1/chat/status`, `POST /v1/chat/session`, `POST /v1/chat/messages` | public | The AI assistant (above) |
 | `GET /healthz`, `/readyz` | public | Liveness, and readiness (database reachable) |
 | `GET /staff/v1/leads`, `POST /staff/v1/leads/{id}/status` | **staff** | Read leads (only here), set status |
 | `POST /staff/v1/engagements`, `POST /staff/v1/engagements/{id}/end` | **staff** | Mark paying clients; the contract end starts the 12-month clock |
@@ -68,7 +105,7 @@ The public listener sits behind Cloudflare Tunnel. The staff listener is publish
 
 ## Data model (P2)
 
-Tables: `leads`, `scan_requests`, `scan_jobs`, `findings`, `evidence`, `reports`, `audit_log` (append-only), `rate_limits`, and (P3) `engine_credentials`, `engine_token_jtis` (token replay cache) and `host_navigations` (the shared politeness clock).
+Tables: `leads`, `scan_requests`, `scan_jobs`, `findings`, `evidence`, `reports`, `audit_log` (append-only), `rate_limits`, (P3) `engine_credentials`, `engine_token_jtis` (token replay cache) and `host_navigations` (the shared politeness clock), and `chat_usage` (the assistant's daily counters and spend; no conversation content).
 
 **Human review gate:**
 - A scan request is only queued after a staff approval.

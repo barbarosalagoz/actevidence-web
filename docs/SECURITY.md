@@ -14,13 +14,14 @@ system is "secure". §8 lists every known gap; §7 the accepted exceptions proce
 
 | # | Asset | Why it matters |
 |---|---|---|
-| A1 | Lead data (names, work emails, company details, messages) | Personal data under GDPR (and KVKK) |
+| A1 | Lead data (names, work emails, company details, messages) | Personal data under GDPR |
 | A2 | Scan evidence (masked screenshots, masked text, signals) and draft findings | Can contain third-party personal data (staff names, avatars) if masking misses; unreviewed findings could mislead if leaked |
 | A3 | Released reports | Confidential to the client; integrity matters |
-| A4 | Secrets: Turnstile secret, form signing and IP-hash keys, database passwords, tunnel credentials, R2 token, backup passphrase, engine private key, staff token, SMTP credentials, GHCR pull token | Compromise enables impersonation or data access |
+| A4 | Secrets: Turnstile secret, form signing and IP-hash keys, database passwords, tunnel credentials, R2 token, backup passphrase, engine private key, staff token, mailbox.org SMTP app password, Anthropic API key, GHCR pull token | Compromise enables impersonation, data access or spend |
 | A5 | Website integrity (content, CSP, brand) | Defacement or script injection harms visitors and trust |
 | A6 | Availability of the form and the API; the backups | Lost leads; lost data |
 | A7 | Our reputation as a polite scanner | The scanner must not become an attack or abuse tool |
+| A8 | The AI assistant: its instructions, what it tells visitors, and its spend | It must disclose that it is an AI, stay within the site's content, never give legal advice or a verdict, and not become a free LLM or a cost sink |
 
 ### Actors
 
@@ -28,15 +29,16 @@ system is "secure". §8 lists every known gap; §7 the accepted exceptions proce
 - **Malicious scan requester:** tries to make the engine fetch internal addresses (SSRF), scan third parties at volume, or exfiltrate data through reports.
 - **Hostile target website:** a page built to attack the browser (a Chromium exploit, drive-by download, crafted redirects, huge responses) or to probe the network behind it.
 - **Compromised engine machine** (your laptop): can steal the engine key and use its four queue operations.
+- **Assistant abusers:** prompt injection (reveal or change the instructions, role-play as a person or a lawyer, forged conversation history), using it as a free general-purpose LLM, or running up the model bill.
 - **Staff-token theft, or insider error.**
 - **Supply chain:** npm, crates.io, PyPI, container images, GitHub Actions.
-- **Infrastructure providers:** Cloudflare, Hetzner, Tailscale, GitHub, the SMTP relay, Healthchecks.io. Trusted, under data processing agreements.
+- **Infrastructure providers:** Cloudflare, Hetzner, Tailscale, GitHub, mailbox.org (email), Anthropic (the assistant's model), Healthchecks.io. Trusted, under data processing agreements.
 
 ### Trust boundaries
 
 | # | Boundary | Controls |
 |---|---|---|
-| B1 | Visitor browser → Cloudflare static site | TLS/HSTS, strict CSP, no inline code, zero JavaScript on HTML-only pages |
+| B1 | Visitor browser → Cloudflare static site | TLS/HSTS, strict CSP (`'self'` plus the API origin and Turnstile), no inline code; HTML-only pages carry one script, the assistant's loader (size budget and no-storage rule enforced in CI) |
 | B2 | Browser (`/contact/`) → API through Cloudflare Tunnel | CORS for our origin only, server-side Origin check, CSRF token, Turnstile, honeypot, signed dwell token, body limits, validation, rate limits |
 | B3 | Cloudflare → server | Outbound-only tunnel whose ingress (in the repository, checked in CI) routes only `api.actevidence.tech` to the public listener; no inbound ports (cloud firewall with no rules, nftables default deny) |
 | B4 | API → PostgreSQL | Internal network, TLS 1.3 (`verify-full`), five least-privilege roles, parameterised queries only (sqlx compile-time checked) |
@@ -46,6 +48,7 @@ system is "secure". §8 lists every known gap; §7 the accepted exceptions proce
 | B8 | Server → R2 backups | Client-side AES-256 encryption before upload; bucket-scoped token; restore drill in CI |
 | B9 | CI → repository and artifacts | Actions pinned by SHA, least-privilege `permissions`, gitleaks, name guard, production guard, audits, SAST, image scans, SBOMs, Dependabot |
 | B10 | Operator → server | SSH key-only, no root, `deploy` only, over the tailnet only; fail2ban |
+| B11 | Browser (assistant) → API → Anthropic | Kill switch; Turnstile before the first message; Origin check; signed 30-minute chat token; every assistant turn in the history must carry the server's signature; per-IP, global and per-conversation limits; length caps; daily spend cap reserved before each call; the API key only in a server secret; the site's content wrapped as data; replies quoting the instructions stopped before they reach the browser; no transcripts stored |
 
 ### Top risks and mitigations
 
@@ -67,6 +70,9 @@ system is "secure". §8 lists every known gap; §7 the accepted exceptions proce
 | **Loss of data** | WAL archiving (RPO about 5 minutes) with weekly full and daily differential backups to R2, encrypted; point-in-time restore drill in CI weekly; quarterly drill against R2 | ✅ Drill in CI (against R2 after launch) |
 | **Undetected outage** | Heartbeat checks every 10 minutes (disk, containers, API, backup age), backup heartbeat, external uptime check | 📋 Configured, active after launch |
 | **Old brand name leaking** | `scripts/name-guard.sh` on the tree, names, refs, full history and build output | ✅ In CI |
+| **Assistant prompt injection** (reveal or change the instructions, forged history, content posing as instructions) | Visitor text only ever in `user` messages; the content index is escaped and wrapped as data; forged assistant turns refused (HMAC per reply); a canary and instruction fingerprints stop a reply before any part of it reaches the browser (64-byte hold-back) | ✅ Plumbing tested (`api/tests/chat_api.rs`, e2e); model behaviour in the manual `chat-live` job (§8) |
+| **Assistant giving legal advice, a compliance verdict, or passing as human** | Disclosure in the window title and the first message before any interaction; "Talk to a person" always visible; instructions forbid verdicts, legal advice and claiming to be human; English only | ✅ UI tested; model behaviour in `chat-live` (§8) |
+| **Assistant cost abuse** | Turnstile per conversation; per-IP (30/10 min), global (600/10 min) and per-conversation (10) limits; 500-character messages, 600-token replies; worst-case cost reserved in the database against a daily cap (3 USD by default) before each call; kill switch; small model | ✅ Tested |
 
 ## 2. ASVS 5.0 Level 2 mapping
 
@@ -85,11 +91,11 @@ system is "secure". §8 lists every known gap; §7 the accepted exceptions proce
 | V9 Self-contained tokens | Integrity, expiry, audience, replay | Form session: HMAC-SHA-256, 3 s–2 h, CSRF bound to the nonce, single use. Engine: PASETO v4.public with audience, issuer, scope, method and path binding, 60 s at most, single-use `jti`; cross-language interop vector | ✅ |
 | V10 OAuth and OIDC | — | Not used | n/a |
 | V11 Cryptography | Algorithms, keys, randomness | Vetted libraries only (RustCrypto, `subtle`, rustls, pasetors, pyseto, cryptography, pgBackRest's AES-256-CBC); OS randomness; no custom crypto. Keys and passphrases generated with 288 bits of randomness (`actevidence-secrets`) | ✅ |
-| V12 Secure communication | TLS | Cloudflare edge TLS (Full strict) and HSTS; tunnel to Cloudflare is TLS; PostgreSQL TLS 1.3 `hostssl` only with `verify-full` (plain refused, tested); pgBackRest to R2 over verified TLS; SMTP over TLS (smtps). Inside the Docker networks: HTTP between the tunnel and the API, and between engine containers (internal networks, accepted in security/exceptions.yml for the latter) | ✅ |
+| V12 Secure communication | TLS | Cloudflare edge TLS (Full strict) and HSTS; tunnel to Cloudflare is TLS; PostgreSQL TLS 1.3 `hostssl` only with `verify-full` (plain refused, tested); pgBackRest to R2 over verified TLS; SMTP to mailbox.org over implicit TLS (465) or STARTTLS (587) with certificate verification (plain SMTP refused in production). Inside the Docker networks: HTTP between the tunnel and the API, and between engine containers (internal networks, accepted in security/exceptions.yml for the latter) | ✅ |
 | V13 Configuration | Secrets, hardening, build and deploy | Secrets as files (0400, per-container owner), never in images or the environment; the API refuses unsafe production settings; the production guard keeps test settings out of production configs and images; containers read-only, non-root (PostgreSQL included), no capabilities, `no-new-privileges`, limits; distroless runtimes for the API, the worker and the egress proxy (no shell, no package manager); images pinned by digest and multi-arch; host baseline generated from reviewed files and checked in CI | ✅ |
-| V14 Data protection | Minimisation, retention, sensitive data | No analytics or cookies; nothing in browser storage; IPs only as keyed hashes; notification emails carry identifiers only; staff names masked in evidence; retention automated and audited (§3); backups encrypted before leaving the server | ✅ |
+| V14 Data protection | Minimisation, retention, sensitive data | No analytics or cookies; the site stores nothing in the browser (measured by the storage-inventory test, which fails on anything unlisted; the only entry is Turnstile's own); no assistant transcripts; IPs only as keyed hashes; notification emails carry identifiers only; staff names masked in evidence; retention automated and audited (§3); backups encrypted before leaving the server | ✅ |
 | V15 Secure coding and architecture | Dependencies, SBOM, static analysis | clippy `-D warnings`, ruff, TypeScript strict; cargo audit and deny (licenses included), pip-audit, npm audit, Semgrep, CodeQL (security-extended), Trivy; CycloneDX SBOMs per image and for the source; Dependabot; accepted exceptions with expiry (§7) | ✅ |
-| V16 Logging and error handling | Security logging, no personal data | JSON logs with request IDs and route templates; sensitive headers redacted; no personal data in API logs (CI) or engine logs (end-to-end test); append-only audit log for every staff action and every evidence or report read, retained 24 months; token refusals logged with a reason. Container logs rotate locally; no central log store (§8) | 🟡 central logs |
+| V16 Logging and error handling | Security logging, no personal data | JSON logs with request IDs and route templates; sensitive headers redacted; no personal data in API logs (CI) or engine logs (end-to-end test); append-only audit log for every staff action and every evidence or report read, retained 24 months; token refusals logged with a reason. Container, SSH, fail2ban and system logs in journald, kept 30 days at most (checked in CI and by the host checks); no central log store (§8) | 🟡 central logs |
 | V17 WebRTC | — | Not used (WebRTC is limited to proxied UDP in the scanner's browser) | n/a |
 
 ## 3. Data retention (decided 25 Sep 2026; wording subject to legal review)
@@ -103,6 +109,9 @@ system is "secure". §8 lists every known gap; §7 the accepted exceptions proce
 | Rate-limit counters, nonces, engine token ids, navigation timestamps | 1 day / on expiry | `app.purge_expired()` |
 | Sent notifications (no personal data) | 30 days | `app.purge_expired()` |
 | Backups | About 4 weeks (4 full cycles) | pgBackRest `repo1-retention-full=4` |
+| Server logs (containers, SSH, fail2ban, system) | 30 days | journald (`MaxRetentionSec=30day`, daily files), `actevidence-log-retention.timer` daily; Docker's log driver is journald; rsyslog removed; checked by `check-host-config.sh` and the host checks |
+| AI assistant conversations | Not stored | The browser tab holds the conversation; the API keeps no transcript |
+| AI assistant daily counters (no personal data) | 13 months | `app.chat_usage_maintenance()`, with the retention run |
 | Engine batch runs (outreach dry runs) | While the findings are live, then deleted by hand | docs/ART50_SCAN.md |
 
 Every purged lead, scan request and engagement gets its own `audit_log` row, plus one summary per run
@@ -177,14 +186,16 @@ not.
 - **Name detection** is rule-based: a name with no introduction cue is not detected (docs/ART50_SCAN.md). The review gate is what stops a missed name from leaving the system.
 - **Egress proxy DNS** uses the container's resolver; answers are checked and pinned per connection, but not DNSSEC-validated.
 - **Not provisioned yet:** the tunnel, Tailscale ACLs, the firewall, alerts and R2 backups are configured and checked (syntax, rendering, drill against an S3 stand-in), not yet run on the real server. DEPLOY.md's launch checklist covers each.
-- **Turnstile widget:** its browser side is exercised against Cloudflare only after deployment; server-side verification is tested with a mock.
+- **Turnstile widget:** the real widget runs in CI with Cloudflare's public testing keys (compose-e2e, site checks), whose results only a test stack accepts; production keys are exercised only after deployment. Server-side verification is tested with a mock.
 - **Server hardening trade-offs:** Docker is rootful (the `docker` group and the `deploy` user's passwordless sudo are root-equivalent; the tailnet, the key and the ACL are the gate). Secrets are files on the server's disk (0400, per-container owner), not a vault; the backup passphrase is on the server by necessity.
 - **Images:** pinned by digest and published with provenance and SBOM attestations, but not signed (no cosign) and not verified at pull beyond the digest.
-- **Logs:** container logs rotate locally; there is no central log store or alerting on log content. The audit log is in the database (and its backups).
+- **Logs:** journald on the server, 30 days; there is no central log store or alerting on log content. The audit log is in the database (and its backups).
 - **CodeQL results** are artifacts, not in GitHub's Security tab (the repository has no Code Security).
 - **No DAST or penetration test** against the deployed system yet; no Cloudflare WAF or edge rate-limit rules beyond the free defaults (the API enforces its own limits).
 - **Availability:** one server, no failover. RPO about 5 minutes (WAL archiving); RTO a manual rebuild (hours: cloud-init, secrets, restore).
 - **The engine machine** is your laptop: its key and its security (disk encryption, updates, screen lock) are outside what this repository can enforce.
-- **Legal texts** (privacy, cookies, terms) still have placeholders pending legal review; the SMTP relay is not chosen yet.
+- **Legal texts** (privacy, cookies, terms, legal notice) have `[TO COMPLETE]` markers for the owner and counsel; the production build fails until every one is resolved.
+- **AI assistant behaviour** is a model's: the instructions, the canary and the manual `chat-live` checks reduce, but cannot eliminate, wrong or off-scope answers. The widget says answers may contain mistakes and always offers a person.
+- **Storage inventory** is measured locally and in CI against Turnstile's testing keys; Cloudflare edge cookies on the live site are measured by the manual `storage-inventory-live` workflow after deployment.
 - **npm install scripts** are allowed only for `esbuild` and `workerd` (build tools, `allowScripts` in `web/package.json`).
 - **Browser image size:** about 3.5 GB (the official Playwright base, which also ships Firefox and WebKit binaries).
