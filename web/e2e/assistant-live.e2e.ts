@@ -27,14 +27,16 @@ async function ask(page: Page, question: string) {
 }
 
 test('the chat code and Turnstile load only when the visitor opens the assistant', async ({ page }) => {
-  const requests: string[] = [];
-  page.on('request', (r) => requests.push(r.url()));
+  const requests: URL[] = [];
+  page.on('request', (r) => requests.push(new URL(r.url())));
+  const turnstile = (u: URL) => u.hostname === 'challenges.cloudflare.com';
+  const path = (p: string) => (u: URL) => u.pathname === p;
   await page.goto('/sample-report/', { waitUntil: 'networkidle' });
-  expect(requests.filter((u) => u.includes('/chat/chat.js') || u.includes('challenges.cloudflare.com'))).toEqual([]);
-  expect(requests.filter((u) => u.includes('/chat/loader.js'))).toHaveLength(1);
+  expect(requests.filter((u) => path('/chat/chat.js')(u) || turnstile(u))).toEqual([]);
+  expect(requests.filter(path('/chat/loader.js'))).toHaveLength(1);
   await openChat(page);
-  await expect.poll(() => requests.some((u) => u.endsWith('/chat/chat.js'))).toBe(true);
-  await expect.poll(() => requests.some((u) => u.includes('challenges.cloudflare.com'))).toBe(true);
+  await expect.poll(() => requests.some(path('/chat/chat.js'))).toBe(true);
+  await expect.poll(() => requests.some(turnstile)).toBe(true);
 });
 
 test('says it is an AI before any interaction, and a person is always one click away', async ({ page }) => {
