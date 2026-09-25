@@ -75,13 +75,16 @@ test('submitting before the minimum dwell time is refused by the server', async 
   await expect(page.locator('#form-status')).toContainText('That was quick');
 });
 
-test('the contact page CSP allows exactly the API origin', async ({ request }) => {
+test('the CSP allows exactly the API origin and Turnstile, the same on every page', async ({ request }) => {
   const csp = (await request.get('/contact/')).headers()['content-security-policy'] ?? '';
-  expect(csp).toContain(`connect-src 'self' ${API}`);
-  expect(csp).toContain("script-src 'self' https://challenges.cloudflare.com");
-  expect(csp).not.toContain('unsafe-inline');
-  const home = (await request.get('/')).headers()['content-security-policy'] ?? '';
-  expect(home).not.toContain(API);
+  expect(csp).toContain(`connect-src 'self' ${API};`);
+  expect(csp).toContain("script-src 'self' https://challenges.cloudflare.com;");
+  expect(csp).toContain('frame-src https://challenges.cloudflare.com;');
+  expect(csp).not.toContain('unsafe');
+  // The AI assistant opens on any page, so every page carries the same policy, and nothing more.
+  for (const route of ['/', '/sample-report/', '/privacy/']) {
+    expect((await request.get(route)).headers()['content-security-policy'], route).toBe(csp);
+  }
 });
 
 test('the API enforces CORS, origin and generic errors', async ({ request }) => {

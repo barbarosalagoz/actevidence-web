@@ -388,3 +388,35 @@ hr {
 .field__error:empty {
   display: none;
 }
+
+/* "Ask our AI assistant": a plain link to /assistant/ without JavaScript; the chat loader turns it into a
+   button that opens the chat window. The label itself says it is an AI. */
+.chat-launcher {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  min-height: 3rem;
+  padding: 0.7rem 1.1rem;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 0 8px 24px rgb(14 23 38 / 0.25);
+}
+.chat-launcher:hover {
+  background: var(--accent);
+  color: var(--white);
+}
+.chat-launcher:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+@media print {
+  .chat-launcher {
+    display: none;
+  }
+}

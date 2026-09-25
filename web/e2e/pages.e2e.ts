@@ -37,8 +37,9 @@ for (const route of ROUTES) {
         'https://actevidence.tech/og/actevidence-og.png',
       );
       expect(problems).toEqual([]);
-      // HTML-only pages ship no JavaScript at all.
-      if (!HYDRATED.has(route)) expect(scripts).toEqual([]);
+      // HTML-only pages ship one script only: the assistant's loader (size-budgeted, storage-free).
+      if (!HYDRATED.has(route)) expect(scripts).toEqual(['/chat/loader.js']);
+      else expect(scripts).toContain('/chat/loader.js');
     });
 
     test('has no WCAG 2.2 A/AA violations', async ({ page }) => {

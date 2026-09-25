@@ -1,5 +1,6 @@
-// Derives the /contact/ CSP from the site-wide policy in public/_headers, adding only what the form
-// needs: the API origin (connect-src) and Cloudflare Turnstile (script-src, frame-src).
+// Derives the connected CSP from the site-wide policy in public/_headers, adding only what the contact
+// form and the AI assistant need: the API origin (connect-src) and Cloudflare Turnstile (script-src,
+// frame-src). The assistant can be opened on any page, so this becomes the site-wide policy.
 
 export const TURNSTILE_ORIGIN = 'https://challenges.cloudflare.com';
 
@@ -20,7 +21,7 @@ export function serializeCsp(map) {
   return [...map].map(([name, values]) => [name, ...values].join(' ')).join('; ');
 }
 
-export function contactCsp(basePolicy, apiOrigin) {
+export function connectedCsp(basePolicy, apiOrigin) {
   const csp = parseCsp(basePolicy);
   const add = (directive, source) => {
     const values = (csp.get(directive) ?? []).filter((v) => v !== "'none'");

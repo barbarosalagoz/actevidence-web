@@ -15,6 +15,10 @@ export default function Layout({ children }: { children: ReactNode }) {
         {children}
       </main>
       <SiteFooter />
+      {/* Without JavaScript a plain link to /assistant/; /chat/loader.js turns it into the chat button. */}
+      <a className="chat-launcher" href="/assistant/" data-chat-launcher="">
+        Ask our AI assistant
+      </a>
     </>
   );
 }

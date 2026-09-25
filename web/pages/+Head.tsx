@@ -24,6 +24,8 @@ export default function Head() {
       <meta property="og:image:height" content="630" />
       <meta property="og:image:alt" content="ActEvidence: Make AI transparency visible." />
       <meta property="og:locale" content="en_GB" />
+      {/* The only script on HTML-only pages: size-budgeted and storage-free (scripts/assistant-budget.mjs). */}
+      <script type="module" src="/chat/loader.js" />
     </>
   );
 }

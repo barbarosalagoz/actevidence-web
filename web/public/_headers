@@ -1,6 +1,8 @@
 # Cloudflare static assets. scripts/postbuild.mjs fails the build if any page needs inline
 # scripts or styles, so the CSP below needs no hashes, nonces or 'unsafe-inline'.
-# P2 adds the API origin and Cloudflare Turnstile to /contact/ only.
+# When the site is built against the API, postbuild adds the API origin (connect-src) and Cloudflare
+# Turnstile (script-src, frame-src) to this policy: the contact form and the AI assistant, which can be
+# opened on any page, need them. Nothing else is ever added.
 /*
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; manifest-src 'self'; form-action 'self'; frame-ancestors 'none'; frame-src 'none'; base-uri 'self'; object-src 'none'; upgrade-insecure-requests
   Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
@@ -13,6 +15,10 @@
 
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+
+# The assistant's loader and chat code have fixed names (pages reference /chat/loader.js): short cache.
+/chat/*
+  Cache-Control: public, max-age=300
 
 /brand/*
   Cache-Control: public, max-age=86400
