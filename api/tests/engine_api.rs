@@ -914,3 +914,190 @@ async fn review_queue_shows_needs_review_first(opts: PgPoolOptions, conn: PgConn
         .collect();
     assert_eq!(order, ["needs_review", "masked", "none"]);
 }
+
+// ---- staff: evidence access -------------------------------------------------------------------
+
+async fn raw_get(
+    router: &axum::Router,
+    path: &str,
+) -> (StatusCode, axum::http::HeaderMap, Vec<u8>) {
+    use http_body_util::BodyExt;
+    use tower::ServiceExt;
+    let res = router
+        .clone()
+        .oneshot(staff_req("GET", path, None))
+        .await
+        .unwrap();
+    let (status, headers) = (res.status(), res.headers().clone());
+    (
+        status,
+        headers,
+        res.into_body().collect().await.unwrap().to_bytes().to_vec(),
+    )
+}
+
+#[sqlx::test(migrations = "../db/migrations")]
+async fn staff_see_masked_evidence_and_every_access_is_audited(
+    opts: PgPoolOptions,
+    conn: PgConnectOptions,
+) {
+    let t = app(opts, conn, TurnstileMode::Disabled).await;
+    let eng = register(&t).await;
+    approved(&t, "example.com").await;
+    let job = job_id(&claim(&t, &eng, "w1").await);
+    assert_eq!(
+        call(
+            &t,
+            &eng,
+            &format!("/v1/engine/jobs/{job}/complete"),
+            complete_body("w1")
+        )
+        .await
+        .status,
+        StatusCode::OK
+    );
+    let finding: Uuid = sqlx::query_scalar("SELECT id FROM app.findings")
+        .fetch_one(&t.admin)
+        .await
+        .unwrap();
+
+    let list = send(
+        &t.staff,
+        staff_req(
+            "GET",
+            &format!("/staff/v1/findings/{finding}/evidence"),
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(list.status, StatusCode::OK);
+    let items = list.body.as_array().unwrap();
+    assert_eq!(items.len(), 3);
+    let shot = items.iter().find(|e| e["kind"] == "screenshot").unwrap();
+    assert_eq!(
+        (shot["masked"].as_bool(), shot["size"].as_i64()),
+        (Some(true), Some(PNG.len() as i64))
+    );
+    assert_eq!(shot["sha256"], hex::encode(Sha256::digest(PNG)));
+    let signals = items.iter().find(|e| e["kind"] == "signals").unwrap();
+    assert!(signals["metadata"]["vendor_signals"].is_object());
+
+    let shot_id = shot["id"].as_str().unwrap();
+    let (status, headers, bytes) =
+        raw_get(&t.staff, &format!("/staff/v1/evidence/{shot_id}/content")).await;
+    assert_eq!((status, bytes.as_slice()), (StatusCode::OK, PNG));
+    assert_eq!(headers["content-type"], "image/png");
+    assert_eq!(headers["x-content-type-options"], "nosniff");
+    assert_eq!(headers["cache-control"], "no-store");
+    // Only screenshots have content; metadata evidence is read through the list.
+    let signals_id = signals["id"].as_str().unwrap();
+    assert_eq!(
+        raw_get(
+            &t.staff,
+            &format!("/staff/v1/evidence/{signals_id}/content")
+        )
+        .await
+        .0,
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(
+        raw_get(
+            &t.staff,
+            &format!("/staff/v1/evidence/{}/content", Uuid::now_v7())
+        )
+        .await
+        .0,
+        StatusCode::NOT_FOUND
+    );
+
+    let audits: Vec<(String, String)> = sqlx::query_as(
+        "SELECT action, entity_type FROM app.audit_log WHERE action LIKE 'evidence.%' ORDER BY id",
+    )
+    .fetch_all(&t.admin)
+    .await
+    .unwrap();
+    assert_eq!(
+        audits,
+        [
+            ("evidence.listed".into(), "finding".into()),
+            ("evidence.viewed".into(), "evidence".into())
+        ]
+    );
+
+    // Staff token required; not on the public listener; no engine token works either.
+    let anon = send(
+        &t.staff,
+        Request::get(format!("/staff/v1/evidence/{shot_id}/content"))
+            .body(Body::empty())
+            .unwrap(),
+    )
+    .await;
+    assert_eq!(anon.status, StatusCode::UNAUTHORIZED);
+    assert_eq!(
+        send(
+            &t.public,
+            staff_req(
+                "GET",
+                &format!("/staff/v1/evidence/{shot_id}/content"),
+                None
+            )
+        )
+        .await
+        .status,
+        StatusCode::NOT_FOUND
+    );
+}
+
+#[sqlx::test(migrations = "../db/migrations")]
+async fn unmasked_or_tampered_screenshots_are_never_served(
+    opts: PgPoolOptions,
+    conn: PgConnectOptions,
+) {
+    let t = app(opts, conn, TurnstileMode::Disabled).await;
+    let eng = register(&t).await;
+    approved(&t, "example.com").await;
+    let job = job_id(&claim(&t, &eng, "w1").await);
+    call(
+        &t,
+        &eng,
+        &format!("/v1/engine/jobs/{job}/complete"),
+        complete_body("w1"),
+    )
+    .await;
+    let shot: Uuid = sqlx::query_scalar("SELECT id FROM app.evidence WHERE kind = 'screenshot'")
+        .fetch_one(&t.admin)
+        .await
+        .unwrap();
+
+    // The database refuses an unmasked screenshot, even from a superuser.
+    let unmask = sqlx::query("UPDATE app.evidence SET masked = false WHERE id = $1")
+        .bind(shot)
+        .execute(&t.admin)
+        .await;
+    assert!(matches!(unmask, Err(sqlx::Error::Database(e)) if e.is_check_violation()));
+    let insert = sqlx::query(
+        "INSERT INTO app.evidence (id, scan_job_id, kind, sha256, content_type, content, masked)
+         SELECT gen_random_uuid(), scan_job_id, 'screenshot', sha256, 'image/png', content, false FROM app.evidence WHERE id = $1",
+    )
+    .bind(shot).execute(&t.admin).await;
+    assert!(matches!(insert, Err(sqlx::Error::Database(e)) if e.is_check_violation()));
+
+    // Bytes that no longer match their hash are refused, and the view is not audited as served.
+    sqlx::query("UPDATE app.evidence SET content = content || '\\x00'::bytea WHERE id = $1")
+        .bind(shot)
+        .execute(&t.admin)
+        .await
+        .unwrap();
+    assert_eq!(
+        raw_get(&t.staff, &format!("/staff/v1/evidence/{shot}/content"))
+            .await
+            .0,
+        StatusCode::INTERNAL_SERVER_ERROR
+    );
+    let viewed: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM app.audit_log WHERE action = 'evidence.viewed'")
+            .fetch_one(&t.admin)
+            .await
+            .unwrap();
+    assert_eq!(viewed, 0);
+}
