@@ -8,9 +8,9 @@ Monorepo for **ActEvidence** (actevidence.tech): EU AI Act Article 50 education 
 | `web/` | Marketing site: Vike + React 19 + TypeScript, prerendered, HTML-only pages | ✅ P1 |
 | `api/` | Rust API (axum, sqlx, OpenAPI), see [api/README.md](api/README.md) | ✅ P2 |
 | `db/` | PostgreSQL 18 bootstrap roles and sqlx migrations | ✅ P2 |
-| `engine/` | ActEvidence Engine (Python), queue worker | P3 |
-| `infra/` | Local docker compose (PostgreSQL with TLS, API, Mailpit); deploy runbooks in P4 | 🟡 P2 |
-| `docs/` | [Architecture](docs/ARCHITECTURE.md), [Hosting](docs/HOSTING.md), [Security](docs/SECURITY.md) | |
+| `engine/` | ActEvidence Engine (Python): art50 scanner, queue worker, sandboxed browser, SSRF egress proxy, see [engine/README.md](engine/README.md) | ✅ P3 |
+| `infra/` | Local docker compose (PostgreSQL with TLS, API, Mailpit; engine in `compose.engine.yml`); deploy runbooks in P4 | 🟡 P3 |
+| `docs/` | [Architecture](docs/ARCHITECTURE.md), [Hosting](docs/HOSTING.md), [Security](docs/SECURITY.md), [art50-scan](docs/ART50_SCAN.md) | |
 
 ## Web
 
@@ -35,6 +35,16 @@ Pages ship **no JavaScript** except `/contact/`. The build fails if any page nee
 docker compose -f infra/compose.yml up -d --build --wait
 cd web && PUBLIC_ENV__API_BASE=http://127.0.0.1:8080 npm run build && npm run preview
 # Form: http://127.0.0.1:4321/contact/   Mail: http://127.0.0.1:8025   Staff: http://127.0.0.1:8081 (Bearer infra/secrets/staff_token)
+```
+
+## Engine (worker + sandboxed browser + egress proxy)
+
+```sh
+docker compose -f infra/compose.yml -f infra/compose.engine.yml build
+./infra/engine-credential.sh                  # local engine key, registered with the local API
+docker compose -f infra/compose.yml -f infra/compose.engine.yml up -d --wait
+# End-to-end test (fixture site, canary, SSRF and masking checks):
+docker compose -f infra/compose.yml -f infra/compose.engine.yml -f infra/compose.e2e.yml up -d --wait && ./infra/engine-e2e.sh
 ```
 
 ## Guards
