@@ -33,7 +33,7 @@ jobs:
           docker run -d --name pg -p 127.0.0.1:5432:5432 -e POSTGRES_PASSWORD="$PGPASSWORD" \
             docker.io/library/postgres:18.6-alpine3.24@sha256:77f585114c32fbca283dc835b0596f4e52b51b4c6662d7810b2f4084f60a1873 \
             -c max_connections=200
-          for i in $(seq 1 30); do docker exec pg pg_isready -U postgres && break; sleep 1; done
+          for _ in $(seq 1 30); do docker exec pg pg_isready -U postgres && break; sleep 1; done
           # Cluster roles and the app database, exactly as in production bootstrap.
           docker exec -i pg psql -v ON_ERROR_STOP=1 -U postgres -d postgres < db/bootstrap/roles.sql
           docker exec -i pg psql -v ON_ERROR_STOP=1 -U postgres -d postgres < db/bootstrap/database.sql
@@ -74,17 +74,6 @@ jobs:
           cargo run --locked -q -- openapi --out "$RUNNER_TEMP/openapi"
           diff -u openapi/public.json "$RUNNER_TEMP/openapi/public.json"
           diff -u openapi/staff.json "$RUNNER_TEMP/openapi/staff.json"
-
-  image:
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      - name: Build multi-arch image (amd64 + arm64, cross-compiled, not pushed)
-        run: docker buildx build --platform linux/amd64,linux/arm64 -f api/Dockerfile .
 
   compose-e2e:
     runs-on: ubuntu-latest

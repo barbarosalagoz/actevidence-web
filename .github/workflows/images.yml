@@ -1,0 +1,71 @@
+name: images
+
+# Every production image, multi-arch (linux/amd64 + linux/arm64: the CX23 and the CAX11 fallback), built
+# with buildx. Pull requests and main: build only. A v* tag: push to GHCR with SBOM and provenance
+# attestations; the job summary lists the digests to pin in /etc/actevidence/actevidence.env.
+# Only production targets are built here (scripts/prod-guard.sh checks this file).
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: images-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: api, context: ., dockerfile: api/Dockerfile }
+          - { name: postgres, context: infra/postgres, dockerfile: infra/postgres/Dockerfile }
+          - { name: engine, context: engine, dockerfile: engine/Dockerfile }
+          - { name: egress, context: engine, dockerfile: engine/Dockerfile.egress }
+          - { name: browser, context: engine/browser, dockerfile: engine/browser/Dockerfile }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build (and push on a release tag)
+        env:
+          NAME: ${{ matrix.name }}
+          CONTEXT: ${{ matrix.context }}
+          DOCKERFILE: ${{ matrix.dockerfile }}
+          REF: ${{ github.ref }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/actevidence-${NAME}"
+          platforms="linux/amd64,linux/arm64"
+          args=(--platform "$platforms" -f "$DOCKERFILE" "$CONTEXT"
+                --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}"
+                --label "org.opencontainers.image.revision=${GITHUB_SHA}")
+          if [[ $REF == refs/tags/v* ]]; then
+            docker buildx build "${args[@]}" -t "$image:$REF_NAME" --provenance=mode=max --sbom=true \
+              --metadata-file metadata.json --push
+            digest=$(python3 -c 'import json; print(json.load(open("metadata.json"))["containerimage.digest"])')
+            echo "\`${NAME}\`: \`${image}@${digest}\`" >> "$GITHUB_STEP_SUMMARY"
+          else
+            docker buildx build "${args[@]}"
+          fi
