@@ -16,13 +16,15 @@
   font-size: 0.8rem;
   color: var(--muted);
 }
-.finding__q {
+.finding .finding__q {
   font-family: var(--font-body);
   font-weight: 600;
   font-size: 1.05rem;
   letter-spacing: 0;
   line-height: 1.4;
   margin-bottom: 0.5rem;
+  text-transform: none;
+  color: var(--ink);
 }
 .finding__obs {
   color: var(--muted);

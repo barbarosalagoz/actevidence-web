@@ -55,7 +55,7 @@
   color: var(--accent);
   margin-bottom: 0.75rem;
 }
-.two-col h2 {
+.two-col > div > h2 {
   font-size: var(--step-2);
 }
 .final-cta {
