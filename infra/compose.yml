@@ -1,0 +1,156 @@
+# Local stack: PostgreSQL (TLS, least-privilege roles) + migrations + Rust API + Mailpit.
+#
+#   ./infra/dev-secrets.sh                       # once: random local secrets in infra/secrets/
+#   docker compose -f infra/compose.yml up -d --build --wait
+#   cd web && PUBLIC_ENV__API_BASE=http://127.0.0.1:8080 npm run build && npm run preview
+#
+# Host ports are bound to 127.0.0.1 only. Production differs (docs/HOSTING.md): no published ports,
+# cloudflared in front of the public listener, the staff listener on the tailnet only.
+name: actevidence
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  init: true
+
+services:
+  certs:
+    image: docker.io/library/alpine:3.24@sha256:294b683cb724975bec92580e1e685676bd4b50bda910ddb8c51d4cabeaec77e6
+    command: ["/bin/sh", "/gen-certs.sh"]
+    volumes:
+      - ./postgres/gen-certs.sh:/gen-certs.sh:ro
+      - pg-ca:/ca
+      - pg-server-tls:/server
+    network_mode: bridge # needs the internet once, to install openssl
+
+  postgres:
+    image: docker.io/library/postgres:18.6-alpine3.24@sha256:77f585114c32fbca283dc835b0596f4e52b51b4c6662d7810b2f4084f60a1873
+    depends_on:
+      certs: { condition: service_completed_successfully }
+    command:
+      - postgres
+      - -c
+      - ssl=on
+      - -c
+      - ssl_cert_file=/server-tls/server.crt
+      - -c
+      - ssl_key_file=/server-tls/server.key
+      - -c
+      - ssl_min_protocol_version=TLSv1.3
+      - -c
+      - hba_file=/etc/postgresql/pg_hba.conf
+      - -c
+      - password_encryption=scram-sha-256
+      - -c
+      - max_connections=100
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/pg_superuser
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256 --data-checksums
+    secrets: [pg_superuser, pw_ae_migrator, pw_ae_api_public, pw_ae_api_staff, pw_ae_maintenance]
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - pg-server-tls:/server-tls:ro
+      - ./postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+      - ../db/bootstrap:/bootstrap:ro
+    networks: [db]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "actevidence"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    security_opt: ["no-new-privileges:true"]
+    shm_size: 128mb
+    mem_limit: 512m
+    pids_limit: 200
+
+  migrate:
+    <<: *hardening
+    image: actevidence-api:local
+    build: { context: .., dockerfile: api/Dockerfile }
+    command: ["migrate"]
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      DATABASE_URL_MIGRATOR_FILE: /run/secrets/db_url_migrator
+    secrets: [db_url_migrator]
+    volumes: [pg-ca:/tls:ro]
+    networks: [db]
+    user: "65532:65532"
+
+  api:
+    <<: *hardening
+    image: actevidence-api:local
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      mailpit: { condition: service_started }
+    environment:
+      APP_ENV: development
+      PUBLIC_BIND: 0.0.0.0:8080
+      STAFF_BIND: 0.0.0.0:8081
+      ALLOWED_ORIGINS: http://127.0.0.1:4321,http://localhost:4321
+      # Local only. Production requires TURNSTILE_MODE=enforce (the API refuses to start otherwise).
+      TURNSTILE_MODE: disabled
+      DATABASE_URL_PUBLIC_FILE: /run/secrets/db_url_public
+      DATABASE_URL_STAFF_FILE: /run/secrets/db_url_staff
+      DATABASE_URL_MAINTENANCE_FILE: /run/secrets/db_url_maintenance
+      FORM_SIGNING_KEY_FILE: /run/secrets/form_signing_key
+      IP_HASH_KEY_FILE: /run/secrets/ip_hash_key
+      STAFF_TOKEN_SHA256_FILE: /run/secrets/staff_token_sha256
+      SMTP_URL: smtp://mailpit:1025
+      NOTIFY_TO: staff@actevidence.test
+      STAFF_QUEUE_URL: http://127.0.0.1:8081/staff/v1/leads
+      OUTBOX_INTERVAL_SECS: "2"
+      RUST_LOG: info
+    secrets: [db_url_public, db_url_staff, db_url_maintenance, form_signing_key, ip_hash_key, staff_token_sha256]
+    volumes: [pg-ca:/tls:ro]
+    tmpfs: ["/tmp:size=16m,noexec,nosuid,nodev"]
+    ports:
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:8081:8081"
+    networks: [db, edge, mail]
+    user: "65532:65532"
+    mem_limit: 256m
+    pids_limit: 100
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/actevidence-api", "probe"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  mailpit:
+    <<: *hardening
+    image: docker.io/axllent/mailpit:v1.31.2@sha256:74d609a42ec279aa63c6b4622a6fa9b5408d1ad5b1d76a1c4be40a265ce0863d
+    ports: ["127.0.0.1:8025:8025"]
+    tmpfs: ["/data"]
+    environment:
+      MP_DATABASE: /data/mailpit.db
+    # edge: only so the web UI port can be published to 127.0.0.1 (internal networks cannot publish ports).
+    networks: [mail, edge]
+    mem_limit: 128m
+
+networks:
+  # No route out: only the API and the migration job can reach PostgreSQL.
+  db: { internal: true }
+  mail: { internal: true }
+  edge: {}
+
+volumes:
+  pgdata:
+  pg-ca:
+  pg-server-tls:
+
+secrets:
+  pg_superuser: { file: ./secrets/pg_superuser }
+  pw_ae_migrator: { file: ./secrets/pw_ae_migrator }
+  pw_ae_api_public: { file: ./secrets/pw_ae_api_public }
+  pw_ae_api_staff: { file: ./secrets/pw_ae_api_staff }
+  pw_ae_maintenance: { file: ./secrets/pw_ae_maintenance }
+  db_url_migrator: { file: ./secrets/db_url_migrator }
+  db_url_public: { file: ./secrets/db_url_public }
+  db_url_staff: { file: ./secrets/db_url_staff }
+  db_url_maintenance: { file: ./secrets/db_url_maintenance }
+  form_signing_key: { file: ./secrets/form_signing_key }
+  ip_hash_key: { file: ./secrets/ip_hash_key }
+  staff_token_sha256: { file: ./secrets/staff_token_sha256 }
