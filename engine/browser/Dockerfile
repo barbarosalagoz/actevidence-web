@@ -1,0 +1,17 @@
+# syntax=docker/dockerfile:1
+# Sandboxed Chromium, served over the Playwright protocol (launch-server.mjs). Multi-arch (amd64, arm64).
+# Build context: engine/browser. The image carries no secrets and no engine code.
+FROM mcr.microsoft.com/playwright:v1.63.0-noble@sha256:eff16c30e6f3f4af0a03fa4b706120d5e9b0891c344a27d64559aff5900a4a27
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund && npm cache clean --force
+COPY launch-server.mjs ./
+ENV HOME=/tmp \
+    NODE_ENV=production \
+    PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+# pwuser (1001) from the base image. Chromium's sandbox needs no setuid helper: it uses user
+# namespaces, allowed by infra/engine/seccomp-chromium.json with every capability dropped.
+USER 1001:1001
+EXPOSE 3000
+HEALTHCHECK --interval=10s --timeout=3s --retries=12 CMD ["test", "-f", "/tmp/ready"]
+CMD ["node", "launch-server.mjs"]

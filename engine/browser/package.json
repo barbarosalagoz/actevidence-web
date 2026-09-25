@@ -1,0 +1,13 @@
+{
+  "name": "actevidence-browser",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Sandboxed Chromium for the ActEvidence Engine, served over the Playwright protocol",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "playwright-core": "1.63.0"
+  }
+}
