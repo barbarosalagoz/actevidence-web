@@ -140,6 +140,8 @@ jobs:
         with:
           category: /language:${{ matrix.language }}
           upload: never
+          # On main the action would also upload the database to code scanning, which fails without it.
+          upload-database: false
           output: codeql-results
       - run: "python3 -m pip install --user --require-hashes --only-binary=:all: --no-deps -r security/requirements-tools.lock"
       - name: High and critical results block
