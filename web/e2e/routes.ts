@@ -10,5 +10,6 @@ export const ROUTES = [
   '/contact/thanks/',
   '/privacy/',
   '/cookies/',
+  '/imprint/',
   '/terms/',
 ] as const;

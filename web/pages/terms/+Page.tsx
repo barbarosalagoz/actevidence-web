@@ -4,7 +4,7 @@ import { site } from '@/config/site';
 
 export default function Page() {
   return (
-    <LegalLayout title="Terms" updated="2026-09-25">
+    <LegalLayout title="Terms" updated="2026-09-25" draft>
       <h2>About these terms</h2>
       <p>
         These terms apply to your use of actevidence.tech. {site.legalEntity.relationship} Services such as reviews and

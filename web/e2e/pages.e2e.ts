@@ -3,7 +3,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { ROUTES } from './routes';
 
-const HYDRATED = new Set(['/contact/']);
+const formEnabled = process.env.PUBLIC_ENV__CONTACT_FORM === '1';
+const HYDRATED = new Set(formEnabled ? ['/contact/'] : []);
 
 async function watch(page: Page) {
   const problems: string[] = [];
@@ -120,7 +121,8 @@ test('security headers and a strict CSP without unsafe-inline', async ({ request
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).not.toContain('unsafe-inline');
     expect(csp).not.toContain('unsafe-eval');
-    expect(h['strict-transport-security']).toBe('max-age=63072000; includeSubDomains; preload');
+    // Launch value; raised once the site has run a week without problems (docs/DEPLOY.md).
+    expect(h['strict-transport-security']).toBe('max-age=86400; includeSubDomains');
     expect(h['x-content-type-options']).toBe('nosniff');
     expect(h['referrer-policy']).toBe('strict-origin-when-cross-origin');
     expect(h['permissions-policy']).toContain('camera=()');
@@ -137,6 +139,8 @@ test('security.txt, robots.txt and sitemap.xml are published', async ({ request 
   const sitemap = await (await request.get('/sitemap.xml')).text();
   expect(sitemap).toContain('<loc>https://actevidence.tech/sample-report/</loc>');
   expect(sitemap).not.toContain('/contact/thanks/');
+  expect(sitemap).not.toContain('/terms/');
+  expect(sitemap).toContain('<loc>https://actevidence.tech/imprint/</loc>');
 });
 
 test('the illustrative sample card is labelled on the home page', async ({ page }) => {

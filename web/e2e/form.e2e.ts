@@ -17,6 +17,8 @@ async function fill(page: Page, overrides: Record<string, string> = {}) {
 }
 
 test.describe('review request form (P1: API not connected)', () => {
+  test.skip(process.env.PUBLIC_ENV__CONTACT_FORM !== '1', 'the form is built only with PUBLIC_ENV__CONTACT_FORM=1');
+
   test.beforeEach(async ({ page }) => {
     await page.goto('/contact/', { waitUntil: 'networkidle' });
   });

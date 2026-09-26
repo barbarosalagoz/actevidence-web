@@ -38,7 +38,7 @@ export function SiteFooter() {
               <a href="/cookies/">Cookies</a>
             </li>
             <li>
-              <a href="/terms/">Terms</a>
+              <a href="/imprint/">Imprint</a>
             </li>
           </ul>
         </div>

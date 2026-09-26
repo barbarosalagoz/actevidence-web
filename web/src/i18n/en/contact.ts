@@ -3,11 +3,27 @@ export const contact = {
     title: 'Request a review',
     description:
       'Request an Article 50 scope check or book a team workshop with ActEvidence. Short form, no sensitive data required.',
+    emailDescription:
+      'Request an Article 50 scope check or book a team workshop with ActEvidence by email. No sensitive data required.',
   },
   hero: {
     eyebrow: 'Contact',
     title: 'Request a review or a workshop.',
     lede: 'Tell us about the AI system or the team. We reply by email, usually with a few clarifying questions and a proposed scope.',
+  },
+  email: {
+    title: 'Email us',
+    text: 'Write to us at',
+    include: 'Useful to include:',
+    items: [
+      'whether you are interested in an Article 50 review or a team workshop',
+      'your company and its website',
+      'the AI product or system, and where users encounter it',
+      'your target markets',
+      'a few sentences on what you would like reviewed or covered',
+    ],
+    sensitive:
+      'Please do not send sensitive personal data, credentials, or confidential technical material such as source code or internal documents.',
   },
   form: {
     legend: 'Your request',

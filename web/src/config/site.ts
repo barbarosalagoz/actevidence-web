@@ -10,6 +10,7 @@ export const site = {
   legalEntity: {
     name: 'Blockforge Akademi Eğitim Ltd. Şti.',
     relationship: 'ActEvidence is a brand of Blockforge Akademi Eğitim Ltd. Şti.',
+    mersis: '0178182625900001',
     address: {
       street: 'Kızılırmak Mah. 1443 Cad. No: 25B İç Kapı No: 8',
       locality: 'Çankaya',

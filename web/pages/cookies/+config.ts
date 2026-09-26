@@ -2,5 +2,5 @@ import { pageTitle } from '@/lib/meta';
 
 export default {
   title: pageTitle('Cookies'),
-  description: 'Cookies and similar technologies on actevidence.tech. Draft pending legal review.',
+  description: 'actevidence.tech sets no cookies and stores nothing in your browser.',
 };
