@@ -216,8 +216,10 @@ The site can launch on its own, before the server (steps 3–12): as a static si
 2. Cloudflare → SSL/TLS → Edge Certificates: *Always Use HTTPS* on.
 3. www → apex: DNS → `AAAA www 100::`, **proxied**; Rules → Redirect Rules → template *Redirect from WWW to
    Root* (301, preserve path and query).
-4. HSTS starts at `max-age=86400` without preload (`web/public/_headers`). After a week without problems
-   raise it to `max-age=63072000; includeSubDomains`, and consider preload only after that.
+4. HSTS starts at `max-age=86400` without preload (`web/public/_headers`; live since 26 September 2026).
+   **Reminder: on or after 3 October 2026**, after one clean week, raise it to
+   `max-age=31536000; includeSubDomains` and redeploy. Preload comes later, and only as a deliberate
+   decision: it is hard to undo and binds every subdomain to HTTPS.
 5. **When the API is live:** update the privacy notice for the form first, then
    `PUBLIC_ENV__CONTACT_FORM=1 PUBLIC_ENV__API_BASE=https://api.actevidence.tech npm run build:production`
    and deploy. Submit the contact form and a scan request on the live site; the notification arrives; the
