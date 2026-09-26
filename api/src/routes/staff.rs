@@ -36,6 +36,12 @@ pub fn router() -> Router<AppState> {
         .route("/staff/v1/review-queue", get(review_queue))
         .route("/staff/v1/findings/{id}/review", post(review_finding))
         .route("/staff/v1/reports/{id}", get(get_report))
+        .route(
+            "/staff/v1/scan-requests/{id}/reports",
+            get(list_reports).post(build_report),
+        )
+        .route("/staff/v1/reports/{id}/approve", post(approve_report))
+        .route("/staff/v1/reports/{id}/release", post(release_report))
         .route("/staff/v1/findings/{id}/evidence", get(list_evidence))
         .route("/staff/v1/evidence/{id}/content", get(evidence_content))
         .route("/staff/v1/retention/run", post(run_retention))
@@ -483,11 +489,19 @@ pub struct Report {
     id: Uuid,
     scan_request_id: Uuid,
     version: i32,
+    /// draft, approved or released
     status: String,
     #[schema(value_type = Object)]
     content: serde_json::Value,
+    /// Hex SHA-256 of the content. Approving and releasing require it, so staff act on exactly what they reviewed.
+    content_sha256: Option<String>,
+    review_note: Option<String>,
     #[serde(with = "time::serde::rfc3339")]
     created_at: OffsetDateTime,
+    approved_by: Option<String>,
+    #[serde(with = "time::serde::rfc3339::option")]
+    approved_at: Option<OffsetDateTime>,
+    released_by: Option<String>,
     #[serde(with = "time::serde::rfc3339::option")]
     released_at: Option<OffsetDateTime>,
 }
@@ -501,7 +515,9 @@ pub async fn get_report(
 ) -> ApiResult<Json<Report>> {
     let report = sqlx::query_as!(
         Report,
-        "SELECT id, scan_request_id, version, status, content, created_at, released_at FROM app.reports WHERE id = $1",
+        r#"SELECT id, scan_request_id, version, status, content, encode(content_sha256, 'hex') AS content_sha256,
+                  review_note, created_at, approved_by, approved_at, released_by, released_at
+           FROM app.reports WHERE id = $1"#,
         id
     )
     .fetch_optional(&state.staff_db)
@@ -516,6 +532,182 @@ pub async fn get_report(
     )
     .await?;
     Ok(Json(report))
+}
+
+/// Maps the lifecycle functions' errors (SQLSTATE AE404/AE409/AE422) to API errors.
+fn lifecycle_error(e: sqlx::Error) -> ApiError {
+    match &e {
+        sqlx::Error::Database(db) => match db.code().as_deref() {
+            Some("AE404") => ApiError::NotFound,
+            Some("AE409") => ApiError::Conflict,
+            Some("AE422") => ApiError::Rejected(StatusCode::UNPROCESSABLE_ENTITY),
+            _ => ApiError::Database(e),
+        },
+        _ => ApiError::Database(e),
+    }
+}
+
+fn parse_sha256(hex_digest: &str) -> ApiResult<Vec<u8>> {
+    hex::decode(hex_digest)
+        .ok()
+        .filter(|b| b.len() == 32)
+        .ok_or(ApiError::Rejected(StatusCode::UNPROCESSABLE_ENTITY))
+}
+
+#[derive(Serialize, utoipa::ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ReportVersion {
+    id: Uuid,
+    version: i32,
+    status: String,
+    content_sha256: Option<String>,
+    #[serde(with = "time::serde::rfc3339")]
+    created_at: OffsetDateTime,
+    #[serde(with = "time::serde::rfc3339::option")]
+    approved_at: Option<OffsetDateTime>,
+    #[serde(with = "time::serde::rfc3339::option")]
+    released_at: Option<OffsetDateTime>,
+}
+
+#[utoipa::path(get, path = "/staff/v1/scan-requests/{id}/reports", tag = "staff", security(("staff" = [])),
+    responses((status = 200, body = Vec<ReportVersion>)))]
+pub async fn list_reports(
+    _: Staff,
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> ApiResult<Json<Vec<ReportVersion>>> {
+    let rows = sqlx::query_as!(
+        ReportVersion,
+        r#"SELECT id, version, status, encode(content_sha256, 'hex') AS content_sha256, created_at, approved_at, released_at
+           FROM app.reports WHERE scan_request_id = $1 ORDER BY version"#,
+        id
+    )
+    .fetch_all(&state.staff_db)
+    .await?;
+    Ok(Json(rows))
+}
+
+#[derive(Serialize, utoipa::ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct BuiltReport {
+    id: Uuid,
+    version: i32,
+    content_sha256: String,
+    findings: i32,
+}
+
+/// Builds a new draft version from the request's **approved** findings. Refused (409) while any
+/// finding still needs a review decision, and (422) when nothing is approved. Never sends anything.
+#[utoipa::path(post, path = "/staff/v1/scan-requests/{id}/reports", tag = "staff", security(("staff" = [])),
+    responses((status = 201, body = BuiltReport), (status = 404, body = ErrorBody),
+              (status = 409, body = ErrorBody, description = "findings still pending review"),
+              (status = 422, body = ErrorBody, description = "no approved findings")))]
+pub async fn build_report(
+    _: Staff,
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> ApiResult<(StatusCode, Json<BuiltReport>)> {
+    let row = sqlx::query!(
+        r#"SELECT report_id AS "id!", report_version AS "version!", report_sha256 AS "sha!", finding_count AS "findings!"
+           FROM app.build_report($1, $2)"#,
+        id,
+        ACTOR
+    )
+    .fetch_one(&state.staff_db)
+    .await
+    .map_err(lifecycle_error)?;
+    Ok((
+        StatusCode::CREATED,
+        Json(BuiltReport {
+            id: row.id,
+            version: row.version,
+            content_sha256: hex::encode(row.sha),
+            findings: row.findings,
+        }),
+    ))
+}
+
+#[derive(Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ApproveBody {
+    /// The `contentSha256` of the report you reviewed.
+    content_sha256: String,
+    note: Option<String>,
+}
+
+/// Records that a person reviewed this exact draft. Approval does not release anything.
+#[utoipa::path(post, path = "/staff/v1/reports/{id}/approve", tag = "staff", request_body = ApproveBody, security(("staff" = [])),
+    responses((status = 204), (status = 404, body = ErrorBody), (status = 409, body = ErrorBody, description = "not a draft"),
+              (status = 422, body = ErrorBody, description = "hash mismatch")))]
+pub async fn approve_report(
+    _: Staff,
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    ApiJson(body): ApiJson<ApproveBody>,
+) -> ApiResult<StatusCode> {
+    if body.note.as_ref().is_some_and(|n| n.chars().count() > 2000) {
+        return Err(ApiError::Rejected(StatusCode::UNPROCESSABLE_ENTITY));
+    }
+    let sha = parse_sha256(&body.content_sha256)?;
+    sqlx::query!(
+        "SELECT app.approve_report($1, $2, $3, $4)",
+        id,
+        ACTOR,
+        sha,
+        body.note
+    )
+    .execute(&state.staff_db)
+    .await
+    .map_err(lifecycle_error)?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ReleaseBody {
+    /// The `contentSha256` of the approved report.
+    content_sha256: String,
+    /// Must be exactly `RELEASE <report id>`.
+    confirm: String,
+}
+
+#[derive(Serialize, utoipa::ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct Released {
+    /// Always "released".
+    status: &'static str,
+    #[serde(with = "time::serde::rfc3339")]
+    released_at: OffsetDateTime,
+}
+
+/// Releases an approved report: a separate, explicitly confirmed staff action (the body must repeat
+/// the content hash and the phrase `RELEASE <report id>`). Audited. Nothing calls this automatically;
+/// delivering the report to the client remains a manual step.
+#[utoipa::path(post, path = "/staff/v1/reports/{id}/release", tag = "staff", request_body = ReleaseBody, security(("staff" = [])),
+    responses((status = 200, body = Released), (status = 404, body = ErrorBody),
+              (status = 409, body = ErrorBody, description = "not approved, or another version already released"),
+              (status = 422, body = ErrorBody, description = "confirmation missing or hash mismatch")))]
+pub async fn release_report(
+    _: Staff,
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    ApiJson(body): ApiJson<ReleaseBody>,
+) -> ApiResult<Json<Released>> {
+    let sha = parse_sha256(&body.content_sha256)?;
+    let released_at = sqlx::query_scalar!(
+        r#"SELECT app.release_report($1, $2, $3, $4) AS "released_at!""#,
+        id,
+        ACTOR,
+        sha,
+        body.confirm
+    )
+    .fetch_one(&state.staff_db)
+    .await
+    .map_err(lifecycle_error)?;
+    Ok(Json(Released {
+        status: "released",
+        released_at,
+    }))
 }
 
 /// Runs the retention purge now (it also runs daily). Returns the per-table counts.

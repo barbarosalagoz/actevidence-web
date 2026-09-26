@@ -472,6 +472,126 @@
         ]
       }
     },
+    "/staff/v1/reports/{id}/approve": {
+      "post": {
+        "tags": [
+          "staff"
+        ],
+        "summary": "Records that a person reviewed this exact draft. Approval does not release anything.",
+        "operationId": "approve_report",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "not a draft",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "hash mismatch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staff": []
+          }
+        ]
+      }
+    },
+    "/staff/v1/reports/{id}/release": {
+      "post": {
+        "tags": [
+          "staff"
+        ],
+        "summary": "Releases an approved report: a separate, explicitly confirmed staff action (the body must repeat\nthe content hash and the phrase `RELEASE <report id>`). Audited. Nothing calls this automatically;\ndelivering the report to the client remains a manual step.",
+        "operationId": "release_report",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReleaseBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Released"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "not approved, or another version already released",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "confirmation missing or hash mismatch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staff": []
+          }
+        ]
+      }
+    },
     "/staff/v1/retention/run": {
       "post": {
         "tags": [
@@ -623,10 +743,134 @@
           }
         ]
       }
+    },
+    "/staff/v1/scan-requests/{id}/reports": {
+      "get": {
+        "tags": [
+          "staff"
+        ],
+        "operationId": "list_reports",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReportVersion"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staff": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "staff"
+        ],
+        "summary": "Builds a new draft version from the request's **approved** findings. Refused (409) while any\nfinding still needs a review decision, and (422) when nothing is approved. Never sends anything.",
+        "operationId": "build_report",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuiltReport"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "findings still pending review",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "no approved findings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staff": []
+          }
+        ]
+      }
     }
   },
   "components": {
     "schemas": {
+      "ApproveBody": {
+        "type": "object",
+        "required": [
+          "contentSha256"
+        ],
+        "properties": {
+          "contentSha256": {
+            "type": "string",
+            "description": "The `contentSha256` of the report you reviewed."
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "BuiltReport": {
+        "type": "object",
+        "required": [
+          "id",
+          "version",
+          "contentSha256",
+          "findings"
+        ],
+        "properties": {
+          "contentSha256": {
+            "type": "string"
+          },
+          "findings": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "Created": {
         "type": "object",
         "required": [
@@ -982,6 +1226,41 @@
           }
         }
       },
+      "ReleaseBody": {
+        "type": "object",
+        "required": [
+          "contentSha256",
+          "confirm"
+        ],
+        "properties": {
+          "confirm": {
+            "type": "string",
+            "description": "Must be exactly `RELEASE <report id>`."
+          },
+          "contentSha256": {
+            "type": "string",
+            "description": "The `contentSha256` of the approved report."
+          }
+        },
+        "additionalProperties": false
+      },
+      "Released": {
+        "type": "object",
+        "required": [
+          "status",
+          "releasedAt"
+        ],
+        "properties": {
+          "releasedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "description": "Always \"released\"."
+          }
+        }
+      },
       "Report": {
         "type": "object",
         "required": [
@@ -993,8 +1272,28 @@
           "createdAt"
         ],
         "properties": {
+          "approvedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "approvedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "content": {
             "type": "object"
+          },
+          "contentSha256": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Hex SHA-256 of the content. Approving and releasing require it, so staff act on exactly what they reviewed."
           },
           "createdAt": {
             "type": "string",
@@ -1011,9 +1310,68 @@
             ],
             "format": "date-time"
           },
+          "releasedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reviewNote": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "scanRequestId": {
             "type": "string",
             "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "description": "draft, approved or released"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ReportVersion": {
+        "type": "object",
+        "required": [
+          "id",
+          "version",
+          "status",
+          "createdAt"
+        ],
+        "properties": {
+          "approvedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "contentSha256": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "releasedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
           },
           "status": {
             "type": "string"

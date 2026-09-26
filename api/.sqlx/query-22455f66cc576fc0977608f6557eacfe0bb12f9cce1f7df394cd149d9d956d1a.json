@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, scan_request_id, version, status, content, created_at, released_at FROM app.reports WHERE id = $1",
+  "query": "SELECT id, scan_request_id, version, status, content, encode(content_sha256, 'hex') AS content_sha256,\n                  review_note, created_at, approved_by, approved_at, released_by, released_at\n           FROM app.reports WHERE id = $1",
   "describe": {
     "columns": [
       {
@@ -60,6 +60,23 @@
       },
       {
         "ordinal": 5,
+        "name": "content_sha256",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "review_note",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "app.reports",
+            "name": "review_note"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
         "name": "created_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -70,7 +87,40 @@
         }
       },
       {
-        "ordinal": 6,
+        "ordinal": 8,
+        "name": "approved_by",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "app.reports",
+            "name": "approved_by"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "approved_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "app.reports",
+            "name": "approved_at"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "released_by",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "app.reports",
+            "name": "released_by"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
         "name": "released_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -92,9 +142,14 @@
       false,
       false,
       false,
+      null,
+      true,
       false,
+      true,
+      true,
+      true,
       true
     ]
   },
-  "hash": "efd66c4f2e87d15a0e5b939c0087dcae1721b4a280c707411e94e5f88d697d09"
+  "hash": "22455f66cc576fc0977608f6557eacfe0bb12f9cce1f7df394cd149d9d956d1a"
 }
