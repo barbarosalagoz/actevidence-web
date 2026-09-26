@@ -33,21 +33,19 @@ Conventions: *laptop* is your machine (also the engine machine), *server* is the
 6. Cloudflare → SSL/TLS: mode **Full (strict)**; *Always Use HTTPS* on; minimum TLS 1.2; HSTS stays in
    the site's own headers (web/), not here.
 
-## 2. Email: hello@actevidence.tech (Cloudflare Email Routing) and notifications
+## 2. Email: hello@actevidence.tech (mailbox.org) and notifications
 
-1. Cloudflare → Email → Email Routing → *Enable*. Let it add its MX records and the SPF TXT record
-   (`v=spf1 include:_spf.mx.cloudflare.net ~all`); remove any old MX records from Hostinger.
-2. *Destination addresses* → add your personal mailbox and confirm the verification email.
-3. *Routing rules* → custom address `hello@actevidence.tech` → your mailbox. (security.txt and the site
-   name this address.) Leave the catch-all **off**.
-4. Notifications from the API (`forms@actevidence.tech`, identifiers only) need an **SMTP relay**: Email
-   Routing only receives. Pick an EU-based relay with a DPA (for example Brevo), verify the domain there,
-   and add its DKIM record and its include to the SPF record (one SPF record in total). Create SMTP
-   credentials limited to sending; the server's `smtp_url` secret is
-   `smtps://<user>:<password>@<host>:465` (step 8).
-5. DMARC: add `_dmarc.actevidence.tech TXT "v=DMARC1; p=quarantine; rua=mailto:hello@actevidence.tech"`,
-   and move to `p=reject` once reports show only the relay sending.
-6. Test: mail hello@actevidence.tech from another account; it arrives in your mailbox.
+1. `hello@actevidence.tech` is a mailbox.org mailbox. **Do not enable Cloudflare Email Routing**: it
+   replaces the MX records. After the nameserver move, check that Cloudflare imported the mailbox.org
+   records unchanged: MX `mxext1`/`mxext2` (10) and `mxext3` (20) `.mailbox.org`, SPF
+   `v=spf1 include:mailbox.org ~all`, the DKIM CNAMEs `MBO0001`–`MBO0004._domainkey` →
+   `mbo000N._domainkey.mailbox.org` (DNS only, not proxied) and `_dmarc` `v=DMARC1; p=quarantine;`.
+2. Notifications from the API (`forms@actevidence.tech`, identifiers only) need an SMTP relay (mailbox.org
+   SMTP or an EU relay with a DPA). Add its include to the one SPF record and its DKIM record; the server's
+   `smtp_url` secret is `smtps://<user>:<password>@<host>:465` (step 8).
+3. DMARC: add `rua=mailto:hello@actevidence.tech`, and move to `p=reject` once reports show only
+   mailbox.org and the relay sending.
+4. Test: mail hello@actevidence.tech from another account; it arrives in the mailbox.
 
 ## 3. Cloudflare R2 (backups) and Turnstile
 
@@ -209,13 +207,21 @@ Rotate the key every 90 days (register the new one, switch, revoke the old one).
 
 ## 13. The website
 
-1. In `web/`: resolve the remaining placeholders (`npm run build:production` fails while any remain
-   outside the legal pages; the legal pages need their final, reviewed text).
-2. `PUBLIC_ENV__API_BASE=https://api.actevidence.tech npm run build:production`, then `npx wrangler deploy`
-   (Workers static assets, `web/wrangler.jsonc`), and attach the custom domains `actevidence.tech` and
-   `www.actevidence.tech` in the Workers dashboard.
-3. Submit the contact form and a scan request on the live site; the notification arrives; the lead is in
-   the staff API.
+The site can launch on its own, before the server (steps 3–12): as a static site, `/contact/` is an
+"Email us" block and nothing talks to the API.
+
+1. In `web/`: `npm run build:production` (fails on any placeholder outside `/terms/`, which stays an
+   unlisted draft until reviewed), then `npx wrangler deploy` (Workers static assets,
+   `web/wrangler.jsonc`, which attaches the custom domain `actevidence.tech`).
+2. Cloudflare → SSL/TLS → Edge Certificates: *Always Use HTTPS* on.
+3. www → apex: DNS → `AAAA www 100::`, **proxied**; Rules → Redirect Rules → template *Redirect from WWW to
+   Root* (301, preserve path and query).
+4. HSTS starts at `max-age=86400` without preload (`web/public/_headers`). After a week without problems
+   raise it to `max-age=63072000; includeSubDomains`, and consider preload only after that.
+5. **When the API is live:** update the privacy notice for the form first, then
+   `PUBLIC_ENV__CONTACT_FORM=1 PUBLIC_ENV__API_BASE=https://api.actevidence.tech npm run build:production`
+   and deploy. Submit the contact form and a scan request on the live site; the notification arrives; the
+   lead is in the staff API.
 
 ## Reports: build, review, release (staff, tailnet only)
 
@@ -266,8 +272,8 @@ version before releasing. Then send the released report to the client yourself.
        Healthchecks.io).
 3. [ ] Cloudflare zone added and records checked; Hostinger DNSSEC off; nameservers switched; zone
        active; Cloudflare DNSSEC on and DS at Hostinger; SSL Full (strict).
-4. [ ] Email Routing: hello@actevidence.tech → your mailbox, tested. SMTP relay domain verified; SPF,
-       DKIM and DMARC records in place.
+4. [ ] mailbox.org records intact after the move (no Email Routing); hello@actevidence.tech tested.
+       SMTP relay domain verified; SPF, DKIM and DMARC records in place.
 5. [ ] R2 bucket (EU) and bucket-scoped token; Turnstile widget.
 6. [ ] Tailscale policy with tests; one-off tagged auth key.
 7. [ ] Hetzner firewall with no inbound rules; CX23 created with the cloud config (or CAX11).

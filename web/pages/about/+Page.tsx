@@ -1,5 +1,4 @@
 import { PageHero } from '@/components/layout/PageHero';
-import { Placeholder } from '@/components/ui/Placeholder';
 import { Section } from '@/components/ui/Section';
 import { site } from '@/config/site';
 import { about as c } from '@/i18n/en/about';
@@ -35,11 +34,6 @@ export default function Page() {
 
       <Section tone="white" labelledby="founder-title">
         <div className={s.founder}>
-          <div className={s.founderPhoto}>
-            <Placeholder label={c.founder.photoPlaceholder} block>
-              Founder photo to be supplied. Use a real, recent photo with the founder's consent.
-            </Placeholder>
-          </div>
           <div>
             <p className="eyebrow">{c.founder.eyebrow}</p>
             <h2 id="founder-title">{c.founder.name}</h2>

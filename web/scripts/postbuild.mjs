@@ -3,7 +3,7 @@
 //  2. trims font preloads,
 //  3. writes sitemap.xml,
 //  4. placeholder guard: production builds (DEPLOY_ENV=production) fail on placeholders
-//     outside the legal draft pages; other builds only warn.
+//     outside the legal draft pages (only Terms, which is unlisted until reviewed); other builds only warn.
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,8 +12,8 @@ import { auditHtml, trimFontPreloads } from './html-audit.mjs';
 import { fileToRoute, scanPlaceholders } from './placeholder-scan.mjs';
 
 const SITE = 'https://actevidence.tech';
-const LEGAL = ['/privacy/', '/cookies/', '/terms/'];
-const NOT_IN_SITEMAP = ['/404', '/contact/thanks/'];
+const LEGAL_DRAFTS = ['/terms/'];
+const NOT_IN_SITEMAP = ['/404', '/contact/thanks/', ...LEGAL_DRAFTS];
 const root = fileURLToPath(new URL('../dist/client/', import.meta.url));
 
 const files = (await readdir(root, { recursive: true, withFileTypes: true }))
@@ -45,16 +45,18 @@ await writeFile(
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
 );
 
-// The contact page talks to the API and may load Turnstile; every other page keeps the base policy.
+// With the form (PUBLIC_ENV__CONTACT_FORM=1) the contact page talks to the API and may load Turnstile;
+// every other page, and /contact/ without the form, keeps the base policy.
 const production = process.env.DEPLOY_ENV === 'production';
+const formEnabled = process.env.PUBLIC_ENV__CONTACT_FORM === '1';
 const apiBase = process.env.PUBLIC_ENV__API_BASE;
-if (production && !apiBase) {
+if (production && formEnabled && !apiBase) {
   console.error(
     'Production build blocked: PUBLIC_ENV__API_BASE is not set, so the contact form would not be connected.',
   );
   process.exit(1);
 }
-if (apiBase) {
+if (formEnabled && apiBase) {
   const headersPath = join(root, '_headers');
   const headers = await readFile(headersPath, 'utf8');
   const base = siteWideCsp(headers);
@@ -70,7 +72,7 @@ if (apiBase) {
   console.log(`postbuild: /contact/ CSP allows ${new URL(apiBase).origin} and Turnstile.`);
 }
 
-const { blocking, allowed } = scanPlaceholders(pages, LEGAL);
+const { blocking, allowed } = scanPlaceholders(pages, LEGAL_DRAFTS);
 console.log(`postbuild: ${pages.length} pages CSP-clean; ${allowed.length} placeholder(s) on legal drafts (allowed).`);
 if (blocking.length) {
   const list = blocking.map((p) => `  ${p.route}  ${p.label}`).join('\n');

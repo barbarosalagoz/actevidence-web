@@ -48,6 +48,13 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: End-to-end, accessibility, CSP and brand tests
         run: npm run test:e2e
+      # The request form is behind PUBLIC_ENV__CONTACT_FORM until the API is live; keep it tested.
+      - name: Build and test with the request form
+        env:
+          PUBLIC_ENV__CONTACT_FORM: '1'
+        run: |
+          npm run build
+          npx playwright test e2e/form.e2e.ts e2e/pages.e2e.ts
       - name: npm audit (production dependencies)
         run: npm audit --omit=dev --audit-level=high
 

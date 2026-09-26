@@ -105,6 +105,7 @@ jobs:
         working-directory: web
         env:
           PUBLIC_ENV__API_BASE: http://127.0.0.1:8080
+          PUBLIC_ENV__CONTACT_FORM: '1'
         run: |
           npm ci
           npm run build
