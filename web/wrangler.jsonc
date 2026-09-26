@@ -3,6 +3,10 @@
   // Static site only: no Worker script. Deployed to Cloudflare (free tier).
   "name": "actevidence-web",
   "compatibility_date": "2026-09-20",
+  // Served only on the custom domain; www redirects to it with a zone Redirect Rule (docs/DEPLOY.md).
+  "routes": [{ "pattern": "actevidence.tech", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
   "assets": {
     "directory": "./dist/client",
     "html_handling": "auto-trailing-slash",

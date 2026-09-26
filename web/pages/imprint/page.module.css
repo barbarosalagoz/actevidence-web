@@ -1,0 +1,8 @@
+.facts dt {
+  font-weight: 600;
+  margin-top: 1.25rem;
+}
+
+.facts dd {
+  margin: 0.25rem 0 0;
+}

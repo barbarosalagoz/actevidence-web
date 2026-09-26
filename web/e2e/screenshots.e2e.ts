@@ -9,7 +9,10 @@ const PAGES = {
   'article-50-review': '/article-50-review/',
   'sample-report': '/sample-report/',
   about: '/about/',
+  contact: '/contact/',
+  imprint: '/imprint/',
 } as const;
+const formEnabled = process.env.PUBLIC_ENV__CONTACT_FORM === '1';
 const dir = '../docs/screenshots';
 
 async function fillForm(page: Page) {
@@ -43,6 +46,7 @@ for (const [vp, size] of Object.entries(VIEWPORTS)) {
     }
 
     test('form: validation errors', async ({ page }) => {
+      test.skip(!formEnabled, 'the form is built only with PUBLIC_ENV__CONTACT_FORM=1');
       await page.goto('/contact/', { waitUntil: 'networkidle' });
       await page.locator('#f-email').fill('not-an-email');
       await page.getByRole('button', { name: 'Send request' }).click();
@@ -51,6 +55,7 @@ for (const [vp, size] of Object.entries(VIEWPORTS)) {
     });
 
     test('form: not connected (P1)', async ({ page }) => {
+      test.skip(!formEnabled, 'the form is built only with PUBLIC_ENV__CONTACT_FORM=1');
       await page.goto('/contact/', { waitUntil: 'networkidle' });
       await fillForm(page);
       await page.getByRole('button', { name: 'Send request' }).click();
