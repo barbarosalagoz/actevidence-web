@@ -51,9 +51,9 @@ jobs:
             "content-security-policy: default-src 'self'" 'x-content-type-options: nosniff' \
             'x-frame-options: DENY' 'referrer-policy: strict-origin-when-cross-origin' \
             'permissions-policy: ' 'cross-origin-opener-policy: same-origin'; do
-            echo "$h" | grep -qiF "$want" && echo "ok  $want" || { echo "MISSING $want"; fail=1; }
+            if echo "$h" | grep -qiF "$want"; then echo "ok  $want"; else echo "MISSING $want"; fail=1; fi
           done
-          echo "$h" | grep -qi '^set-cookie' && { echo "UNEXPECTED set-cookie"; fail=1; } || echo "ok  no set-cookie"
+          if echo "$h" | grep -qi '^set-cookie'; then echo "UNEXPECTED set-cookie"; fail=1; else echo "ok  no set-cookie"; fi
           exit $fail
 
       # The browser pass runs even when a curl check failed, so one run reports everything.
