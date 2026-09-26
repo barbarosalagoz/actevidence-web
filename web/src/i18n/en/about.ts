@@ -29,7 +29,6 @@ export const about = {
     eyebrow: 'Founder',
     name: 'Barbaros Emre Alagöz',
     role: 'Forward Deployed AI Engineer',
-    photoPlaceholder: 'Founder photo',
     paragraphs: [
       'Barbaros brings 16 years of teaching experience to ActEvidence: as an English language teacher from 2006 to 2023, and as an academic coordinator. Barbaros holds the Cambridge Train the Trainer qualification and a Level 7 TESOL Diploma.',
       'Barbaros trained Rise In’s first Stellar developer cohort and an Internet Computer developer cohort, and built Barkeep Arc, an open-source on-chain spending cap for AI agents on Arc mainnet.',
