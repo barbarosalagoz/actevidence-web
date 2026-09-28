@@ -1,0 +1,53 @@
+# Architecture graph
+
+Summary of the code graph built with [graphify](https://github.com/safishamsi/graphify) at the end of each
+phase of ActEvidence Verified (docs/VERIFIED.md). The raw output (`graph.json`, `graph.html`,
+`GRAPH_REPORT.md`) stays in `api/graphify-out/`, which is gitignored. The graph is built locally from the
+syntax tree (`graphify update api`); no code is sent to a model.
+
+Reproduce:
+
+```sh
+graphify update api
+python3 scripts/graph_check.py   # exits 1 on a rule violation
+```
+
+## Verified Phase 2 (commit `22f8510`, 2026-09-28)
+
+| | |
+|---|---|
+| Files in graph | 107 (the `api/` workspace: both crates, tests, migrations' query data) |
+| Nodes / edges | 936 / 2,453 |
+| Communities | 35 |
+
+### Rule checks
+
+| Rule | Result |
+|---|---|
+| 1. `actevidence-stellar` (linked by the anchor signer) has no network, database, async or filesystem code | **None** on the graph; **none** in `cargo tree -p actevidence-stellar` (no reqwest, sqlx, tokio, hyper, axum, url, mio, socket2, nor the API crate) |
+| 2. `api/src/chain` touches the database | **None** (graph, and no `sqlx`/`PgPool`/`query!` in the module) |
+| 3. A request handler (`api/src/routes`) reaches `api/src/chain` | **None** (graph, and no `chain::` in routes, `lib.rs` or `main.rs`): the chain code is not reachable from HTTP until Phase 4 |
+| 4. A Stellar service URL hardcoded outside tests | **None**: every RPC, Horizon and archive URL comes from configuration |
+
+Each rule was shown to fail when broken: a planted URL literal in `chain/mod.rs` fails rule 4, and a
+`tokio` dependency added to `actevidence-stellar` fails rule 1 (both reverted).
+
+**Limit of this check.** graphify records `use` statements and calls it can resolve; a call by full path
+without a `use` may not appear. Rule 1 is therefore also checked on the crate's real dependency tree, which
+is what the signer will link.
+
+### Most connected nodes
+
+`AppState` (53), `routes/staff.rs` (50), `routes/engine.rs` (45), `tests/verified_db.rs` (41),
+`tests/engine_api.rs` (38), `routes/public.rs` (35), `AccountId` (`actevidence-stellar`, 34),
+`chain/tests.rs` (34), `engine_auth.rs` (33), `chain/signers_tests.rs` (28). The application state and the
+route modules are the expected hubs; `AccountId` is the Stellar crate's central type, used by every
+builder, check and signer-history function.
+
+### What was unexpected, and what was done
+
+- **The first run of the checker had two bugs of its own**, caught by breaking each rule on purpose: its
+  URL rule matched identifiers such as `horizon.window()`, and its comment stripping cut `https://` so a
+  real URL could never match. Both fixed before the results above.
+- Tests are among the most connected nodes (`verified_db.rs`, `chain/tests.rs`): they exercise many
+  functions each. Expected, not a design issue.
