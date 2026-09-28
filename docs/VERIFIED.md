@@ -1,6 +1,6 @@
 # ActEvidence Verified
 
-**Status:** Phase 1 of 8 (database), with the erasure path. Testnet only; mainnet needs an explicit owner approval after the
+**Status:** Phase 1 of 8 done (database, with the erasure path); Phase 2 in progress. Testnet only; mainnet needs an explicit owner approval after the
 pentest (Phase 7).
 
 ActEvidence Verified lets anyone confirm that a report PDF was issued by ActEvidence, existed at a given
@@ -27,10 +27,78 @@ The original brief assumed Supabase. This repository has its own PostgreSQL, and
 | Threat model in `security/THREAT_MODEL.md` | Extended in docs/SECURITY.md; `security/THREAT_MODEL.md` points to it. |
 | Staging for the pentest | A second small Hetzner server with the same tunnel and Tailscale setup and a preview hostname, created before Phase 7 and destroyed after it. The production server is never pentested. |
 
-Open: whether Horizon and StellarExpert still serve browsers (CORS). If not, the fallback is that our
-API returns the signed envelope XDR and ledger details, and the browser verifies the Ed25519 signature
-against the issuer key and the network passphrase hash. Checked in Phase 2, and decided by the owner
-before it is built.
+## Verification tiers (decided 28 Sep 2026)
+
+Checked on 28 Sep 2026 from a browser context with `Origin: https://actevidence.tech`:
+
+| Source | Browser on our origin | History |
+|---|---|---|
+| SDF Horizon (testnet, mainnet) | Yes (origin reflected, preflight passes) | Mainnet: a rolling year (since Aug 2024; older ledgers answer `410 Gone`). Testnet: since its last reset. |
+| StellarExpert API | **No**: unlisted origins get `403` (their docs say otherwise). The transaction-by-hash endpoint is not in their documented API. | Full |
+| Stellar history archives | **No** (no CORS headers) | Full |
+| AWS Open Data ledger metadata (`aws-public-blockchain/v1.1/stellar/ledgers/pubnet`) | Yes (`Access-Control-Allow-Origin: *`) | Full mainnet history (ledger 2 onward); testnet only as stale snapshots. **Not built on**; see "Candidate" below. |
+
+The verify page therefore works in two tiers, and never shows them the same way:
+
+1. **Tier 1, within Horizon's window:** the browser fetches the transaction from SDF Horizon itself and
+   checks that it succeeded, that its source is the issuer account, that its memo hash equals the file's
+   hash, and the ledger close time. Independent of ActEvidence.
+2. **Tier 2, outside the window** (`410 Gone`, or older than Horizon's oldest ledger): our API returns
+   the signed transaction envelope and its ledger details; the browser checks the Ed25519 signature
+   against the issuer key and the network passphrase, and the transaction's shape and memo hash. The page
+   says plainly that the timestamp and the transaction's inclusion on the network come from our index,
+   and links to StellarExpert for a manual check.
+
+In both tiers the browser hashes the file itself and checks that the issuer is listed in
+`https://actevidence.tech/.well-known/stellar.toml`.
+
+**Server side** (worker, recovery, the envelope for tier 2): Stellar RPC to submit and confirm, Horizon
+within its window, and the official history archives as the full-history reader. Nothing depends on
+StellarExpert. We have asked StellarExpert to allow our origin (`docs/drafts/`); even if they agree, it is
+a fallback only.
+
+**Candidate (not built):** the AWS Open Data copy of the ledger close metadata that Stellar publishes
+(one zstd-compressed `LedgerCloseMeta` per ledger, full mainnet history, CORS `*`) would let the browser
+confirm inclusion, success and close time outside Horizon's window without us. Open points: the browser
+needs a zstd decoder and an XDR parser for `LedgerCloseMeta` (bundle size); the data is published by
+Stellar and hosted by AWS, so it is independent of ActEvidence but not a cryptographic proof of consensus;
+testnet coverage is stale, so it can only be exercised on mainnet.
+
+## What we can and cannot claim
+
+Use these words on the verify page, in reports, and in sales and marketing copy. Anything stronger needs
+a change to this section first.
+
+**Tier 1 result (headline: "Verified on the Stellar network"):**
+
+> This PDF is identical to the file ActEvidence issued as report {public_id}. Its fingerprint (SHA-256)
+> was recorded on the Stellar public network by ActEvidence's issuer account on {date, UTC} (ledger
+> {ledger}). Your browser checked this directly against the network; the file never left your device.
+
+**Tier 2 result (headline: "Signature verified; network record from ActEvidence"):**
+
+> This PDF is identical to the file ActEvidence issued as report {public_id}. Your browser verified that
+> ActEvidence's issuer key signed this fingerprint for the Stellar public network. The date ({date, UTC})
+> and the transaction's inclusion on the network come from ActEvidence's records: this record is older
+> than the public network service your browser can query directly. You can confirm it yourself on
+> StellarExpert: {link}.
+
+**Other states:** *Revoked* ("ActEvidence revoked this report on {date}: {reason}", shown above any
+check result); *Not yet recorded* (anchoring pending); *Does not match* (the file differs from the issued
+report; no other detail); *Not issued by ActEvidence* (a transaction exists but not from our issuer
+account, or no issued report matches); *Could not check* (the network service was unreachable; never
+shown as a pass). If the PDF bytes were erased at our end, the page may add "The issuer no longer holds a
+copy of this report"; verification of a copy still works.
+
+**We can say:** tamper-evident; independently verifiable (for tier 1: against the Stellar network, without
+trusting ActEvidence); the report existed in this exact form no later than the recorded date; issued by
+ActEvidence (as far as our issuer account is uncompromised; see the key-compromise runbook).
+
+**We must not say:** tamper-proof; blockchain-certified, certified or certificate; proof of compliance, or
+anything about the report's findings being correct; legally binding or court-approved; verified, endorsed
+or certified by Stellar, the Stellar Development Foundation or StellarExpert; permanent or guaranteed
+forever; "verified on the blockchain" for a tier 2 result. Blockchain stays in the background: prefer
+"recorded on the Stellar public network" to "on the blockchain", and never "crypto" or "web3".
 
 ## Data model (`db/migrations/20260930000001_verified_anchoring.sql`)
 
