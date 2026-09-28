@@ -76,7 +76,7 @@ system is "secure". §8 lists every known gap; §7 the accepted exceptions proce
 |---|---|---|---|
 | V1 Encoding and sanitisation | Output encoding, injection | React escaping; raw HTML only for build-time Markdown and JSON-LD. NFC normalisation and removal of control, zero-width and bidi characters on every text field; control characters refused in engine payloads. sqlx compile-time checked, parameterised queries only (no dynamic SQL). Plain-text notification email. The engine never interpolates page content into commands or SQL | ✅ |
 | V2 Validation and business logic | Input validation, anti-automation, business flow | Identical rules in browser and server (shared cases). DB CHECK constraints as a second layer (including "screenshots are masked"). Rate limits per IP and per domain; honeypot; dwell token. Business flow enforced in the database: approval before a job exists, one running job per host, lease ownership for every queue operation, findings always `pending_review` | ✅ |
-| V3 Web frontend security | CSP, HSTS, framing, content types | CSP without `unsafe-inline`; HSTS preload; `frame-ancestors 'none'`; nosniff; Referrer-Policy; Permissions-Policy; COOP/CORP; security.txt; the API's responses carry `default-src 'none'` and `no-store`. Verified by e2e tests | ✅ |
+| V3 Web frontend security | CSP, HSTS, framing, content types | CSP without `unsafe-inline`; HSTS (ramping up, §3a; no preload yet); `frame-ancestors 'none'`; nosniff; Referrer-Policy; Permissions-Policy; COOP/CORP; security.txt; the API's responses carry `default-src 'none'` and `no-store`. Verified by e2e tests | ✅ |
 | V4 API and web service | CORS, content types, body limits, schema | CORS for our origin only; Origin check; JSON only (415); 16 KB limit (3 MB on the one engine completion route) (413); 15 s timeout; unknown JSON fields refused on engine bodies and credential registration (older staff bodies ignore them); OpenAPI generated from code and drift-checked; generic error bodies | ✅ |
 | V5 File handling | Stored and served files | No user uploads. Screenshots: PNG only, at most 2 MB, SHA-256 checked on arrival and again before serving, must be masked (API and database); served only on the staff listener as `image/png` with nosniff and `no-store` | ✅ |
 | V6 Authentication | Staff and service authentication | Engine: Ed25519 key per credential, PASETO v4.public per request, expiry at most 90 days, revocation (✅). Staff: tailnet device identity plus ACL, then one bearer token (SHA-256, constant-time). No per-person accounts or MFA of our own; passkeys designed (§4) | 🟡 staff |
@@ -103,7 +103,7 @@ system is "secure". §8 lists every known gap; §7 the accepted exceptions proce
 | Rate-limit counters, nonces, engine token ids, navigation timestamps | 1 day / on expiry | `app.purge_expired()` |
 | Sent notifications (no personal data) | 30 days | `app.purge_expired()` |
 | ActEvidence Verified index (public ID, PDF hash, transaction hash, anchor time, status, anchor history) | Indefinitely; never purged (a purged report only unlinks it) | Not in `app.purge_expired()`; triggers stop deletion (docs/VERIFIED.md) |
-| Issued report PDF bytes | No automatic purge until a contractual retention period is defined | `app.report_files`, immutable |
+| Issued report PDF bytes | No automatic purge until a contractual retention period is defined; erased earlier on a documented legal reason (for example a data subject's request), keeping the hash and the anchor | `app.report_files`, immutable; `app.erase_report_content()` (staff, reason required) |
 | Backups | About 4 weeks (4 full cycles) | pgBackRest `repo1-retention-full=4` |
 | Engine batch runs (outreach dry runs) | While the findings are live, then deleted by hand | docs/ART50_SCAN.md |
 
@@ -114,6 +114,23 @@ Every purged lead, scan request and engagement gets its own `audit_log` row, plu
 screenshots; if a name cannot be located, the whole greeting and header are blacked out, and if that
 fails no screenshot is kept. A greeting that looks personal without an isolable name is stored with
 `name_detection = needs_review` and shown first. Rules and limits: docs/ART50_SCAN.md.
+
+## 3a. HSTS ramp (decided 28 Sep 2026)
+
+HSTS is set by the site's own headers (`web/public/_headers`), live since 26 September 2026 at
+`max-age=86400` without `includeSubDomains` or `preload`. It goes up one step at a time, each after a
+clean period at the previous one (no HTTPS errors, no subdomain that needs plain HTTP):
+
+| Step | `max-age` | Earliest |
+|---|---|---|
+| 1 (now) | 86400 (1 day) | 26 Sep 2026 |
+| 2 | 604800 (1 week) | after one clean week |
+| 3 | 2592000 (1 month) | after one clean month at step 2 |
+| 4 | 31536000 (1 year), with `includeSubDomains` | after one clean month at step 3 |
+
+**Preload** only after step 4, and only once every subdomain is confirmed to serve HTTPS: it is hard to
+undo and binds every subdomain. Each step is a one-line change to `_headers` and a redeploy
+(docs/DEPLOY.md).
 
 ## 4. Staff access
 
