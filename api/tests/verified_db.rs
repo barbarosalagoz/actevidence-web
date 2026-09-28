@@ -884,3 +884,164 @@ async fn retention_keeps_the_verification_index(opts: PgPoolOptions, conn: PgCon
         ("active", "confirmed", Some(tx(1)))
     );
 }
+
+/// The issued report without the erasure fields and updated_at, the anchor and its attempts, as JSON:
+/// everything erasure must leave untouched.
+async fn index_snapshot(v: &V, pid: &str) -> serde_json::Value {
+    sqlx::query_scalar(
+        "SELECT jsonb_build_object(
+           'report', to_jsonb(r) - ARRAY['content_erased_at', 'content_erased_by', 'content_erased_reason', 'updated_at'],
+           'anchor', to_jsonb(a),
+           'attempts', (SELECT jsonb_agg(to_jsonb(x) ORDER BY x.id) FROM app.anchor_attempts x WHERE x.anchor_id = a.id))
+         FROM app.issued_reports r JOIN app.anchors a ON a.issued_report_id = r.id WHERE r.public_id = $1",
+    )
+    .bind(pid)
+    .fetch_one(&v.t.admin)
+    .await
+    .unwrap()
+}
+
+#[sqlx::test(migrations = "../db/migrations")]
+async fn erasure_removes_only_the_bytes(opts: PgPoolOptions, conn: PgConnectOptions) {
+    let v = setup(opts, conn).await;
+    let anchor = issued(&v, 1).await;
+    let pid = public_id(1);
+    claim(&v, W1).await.unwrap();
+    record(&v, anchor, W1, &tx(1)).await.unwrap();
+    worker_call(&v, CONFIRM, anchor, W1, &tx(1)).await.unwrap();
+    let before = index_snapshot(&v, &pid).await;
+
+    let erase = "SELECT app.erase_report_content($1, 'staff', $2)";
+    // Only staff, and only through the function.
+    for (role, db) in [
+        ("public", &v.t.state.public_db),
+        ("worker", &v.worker),
+        ("maintenance", &v.t.state.maintenance_db),
+    ] {
+        let r = sqlx::query(erase)
+            .bind(&pid)
+            .bind("Erasure request")
+            .execute(db)
+            .await;
+        assert!(denied(r), "{role} must not erase");
+    }
+    assert!(denied(
+        sqlx::query("DELETE FROM app.report_files")
+            .execute(&v.t.state.staff_db)
+            .await
+    ));
+    assert!(denied(
+        sqlx::query("UPDATE app.issued_reports SET content_erased_at = now(), content_erased_by = 's', content_erased_reason = 'xyz'")
+            .execute(&v.t.state.staff_db)
+            .await
+    ));
+    // The owner cannot delete the bytes directly either: not without the report marked as erased, and
+    // not with the setting alone.
+    assert!(
+        sqlx::query("DELETE FROM app.report_files")
+            .execute(&v.t.admin)
+            .await
+            .is_err()
+    );
+    let mut owner = v.t.admin.begin().await.unwrap();
+    sqlx::query("SELECT set_config('app.erasing_report', id::text, true) FROM app.issued_reports WHERE public_id = $1")
+        .bind(&pid)
+        .execute(&mut *owner)
+        .await
+        .unwrap();
+    assert!(
+        sqlx::query("DELETE FROM app.report_files")
+            .execute(&mut *owner)
+            .await
+            .is_err()
+    );
+    owner.rollback().await.unwrap();
+
+    // A reason is required; nothing to erase on a reservation or an unknown ID.
+    let r = sqlx::query(erase)
+        .bind(&pid)
+        .bind(" ")
+        .execute(&v.t.state.staff_db)
+        .await;
+    assert_eq!(sqlstate(&r).as_deref(), Some("AE422"));
+    let reserved = public_id(2);
+    reserve(&v, &reserved).await;
+    let r = sqlx::query(erase)
+        .bind(&reserved)
+        .bind("Erasure request")
+        .execute(&v.t.state.staff_db)
+        .await;
+    assert_eq!(sqlstate(&r).as_deref(), Some("AE409"));
+    let r = sqlx::query(erase)
+        .bind("0000000000zz")
+        .bind("Erasure request")
+        .execute(&v.t.state.staff_db)
+        .await;
+    assert_eq!(sqlstate(&r).as_deref(), Some("AE404"));
+
+    sqlx::query(erase)
+        .bind(&pid)
+        .bind("Data subject erasure request, ticket 42")
+        .execute(&v.t.state.staff_db)
+        .await
+        .unwrap();
+
+    // The bytes are gone; the index, the hash, the anchor and its history are untouched.
+    let files: i64 = sqlx::query_scalar("SELECT count(*) FROM app.report_files")
+        .fetch_one(&v.t.admin)
+        .await
+        .unwrap();
+    assert_eq!(files, 0);
+    assert_eq!(index_snapshot(&v, &pid).await, before);
+
+    // The lookup still works, says the content was erased, and never shows the reason.
+    let (status, anchor_state, tx_hash, erased): (String, String, Option<String>, Option<time::OffsetDateTime>) =
+        sqlx::query_as("SELECT status, anchor_state, tx_hash, content_erased_at FROM app.verification_lookup($1, NULL)")
+            .bind(&pid)
+            .fetch_one(&v.t.state.public_db)
+            .await
+            .unwrap();
+    assert_eq!(
+        (status.as_str(), anchor_state.as_str(), tx_hash),
+        ("active", "confirmed", Some(tx(1)))
+    );
+    assert!(erased.is_some());
+    let by_hash: i64 = sqlx::query_scalar("SELECT count(*) FROM app.verification_lookup(NULL, $1)")
+        .bind(&sha256(&pdf(&pid))[..])
+        .fetch_one(&v.t.state.public_db)
+        .await
+        .unwrap();
+    assert_eq!(by_hash, 1);
+    let audit: serde_json::Value = sqlx::query_scalar(
+        "SELECT details FROM app.audit_log WHERE action = 'issued_report.content_erased'",
+    )
+    .fetch_one(&v.t.admin)
+    .await
+    .unwrap();
+    assert!(
+        !audit.to_string().contains("ticket 42"),
+        "the reason stays out of the audit log"
+    );
+
+    // Once only; the erasure record itself is immutable; revocation still works afterwards.
+    let r = sqlx::query(erase)
+        .bind(&pid)
+        .bind("Again")
+        .execute(&v.t.state.staff_db)
+        .await;
+    assert_eq!(sqlstate(&r).as_deref(), Some("AE409"));
+    for stmt in [
+        "UPDATE app.issued_reports SET content_erased_reason = 'changed' WHERE content_erased_at IS NOT NULL",
+        "UPDATE app.issued_reports SET content_erased_at = NULL, content_erased_by = NULL, content_erased_reason = NULL WHERE content_erased_at IS NOT NULL",
+    ] {
+        assert!(
+            sqlx::query(stmt).execute(&v.t.admin).await.is_err(),
+            "must fail: {stmt}"
+        );
+    }
+    sqlx::query("SELECT app.revoke_issued_report($1, 'staff', 'Erased at the client''s request')")
+        .bind(&pid)
+        .execute(&v.t.state.staff_db)
+        .await
+        .unwrap();
+}

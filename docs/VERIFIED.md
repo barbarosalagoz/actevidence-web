@@ -1,6 +1,6 @@
 # ActEvidence Verified
 
-**Status:** Phase 1 of 8 (database). Testnet only; mainnet needs an explicit owner approval after the
+**Status:** Phase 1 of 8 (database), with the erasure path. Testnet only; mainnet needs an explicit owner approval after the
 pentest (Phase 7).
 
 ActEvidence Verified lets anyone confirm that a report PDF was issued by ActEvidence, existed at a given
@@ -48,6 +48,23 @@ before it is built.
 - **`app.anchor_attempts`**: every transaction ever built and signed (hash, sequence, fee, `max_time`,
   signed envelope XDR), append-only except for recording its outcome (`confirmed` or `expired`).
 
+### Erasure (`db/migrations/20260930000002_report_erasure.sql`)
+
+For a documented legal reason (for example a data subject's erasure request), staff can delete an issued
+report's PDF bytes with `app.erase_report_content(public_id, actor, reason)`; a reason of 3 to 500
+characters is required. It is the only way to delete them:
+
+- Only the row in `app.report_files` goes. The issued report, its `sha256`, the anchor and its history
+  stay exactly as they were. Anyone who still holds the PDF can verify it.
+- The report records `content_erased_at`, `content_erased_by` and `content_erased_reason`, set once and
+  never changed. The public lookup returns `content_erased_at` (the verify page says the issuer erased
+  the content), never the reason. The audit log records the erasure without the reason.
+- The immutability triggers allow exactly this: the three fields can be set once, from empty, on an
+  active or revoked report, and a stored file can be deleted only inside the function, for the report
+  it has just marked as erased. Erasing twice, or erasing a reservation, is refused.
+- Staff only: the public, worker and maintenance roles cannot call it, and no role can delete from the
+  table directly.
+
 ### The anchor job
 
 The worker (role `ae_anchor_worker`) can execute the queue functions and nothing else; it cannot read
@@ -74,8 +91,8 @@ Every state change writes an `audit_log` row (actor `system`, the worker id).
 
 | Role | Access |
 |---|---|
-| `ae_api_public` | `app.verification_lookup(public_id, sha256)` only: status, revocation reason, network, issuer and, once confirmed, `tx_hash`, ledger and time. No title, customer reference or reservations. |
-| `ae_api_staff` | Reads the four tables; changes them only through `reserve_issued_report`, `issue_report_pdf` (stores the bytes, activates, queues the anchor, in one transaction), `revoke_issued_report` and `requeue_anchor`. |
+| `ae_api_public` | `app.verification_lookup(public_id, sha256)` only: status, revocation reason, whether the content was erased (and when), network, issuer and, once confirmed, `tx_hash`, ledger and time. No title, customer reference or reservations. |
+| `ae_api_staff` | Reads the four tables; changes them only through `reserve_issued_report`, `issue_report_pdf` (stores the bytes, activates, queues the anchor, in one transaction), `revoke_issued_report`, `requeue_anchor` and `erase_report_content`. |
 | `ae_anchor_worker` | The seven queue functions. No table access. |
 | `ae_maintenance`, `ae_api_engine` | Nothing. |
 
@@ -84,7 +101,7 @@ Every state change writes an `audit_log` row (actor `system`, the worker id).
 The verification index (`public_id`, `sha256`, `tx_hash`, `anchored_at`, `status`, and the anchor
 history) is kept **indefinitely**. `app.purge_expired()` never touches it: when retention purges a scan
 request and its report, the issued report only loses its `report_id` link. PDF bytes are kept, with no
-automatic purge, until a contractual retention period is defined. Audit rows about anchors expire with
+automatic purge, until a contractual retention period is defined; they can be erased earlier for a legal reason (above). Audit rows about anchors expire with
 the rest of the audit log (24 months); the anchor tables keep the history.
 
 ## Tests
@@ -92,13 +109,13 @@ the rest of the audit log (24 months); the anchor tables keep the history.
 `api/tests/verified_db.rs` runs every call as the real role: role boundaries for all four tables, the
 reserve/issue/lookup flow and its refusals, immutability (as the table owner), the full state machine,
 lease takeover, rebuild only after expiry, the attempt budget, concurrent claims (exactly one in flight)
-and concurrent uploads of the same PDF (exactly one report and one anchor), and retention.
+and concurrent uploads of the same PDF (exactly one report and one anchor), retention, and erasure (function only, bytes gone, index and anchor unchanged, once only).
 
 ## Phases
 
 | Phase | Work |
 |---|---|
-| 1 ✅ | Migration, role, grants, database tests |
+| 1 ✅ | Migration, role, grants, database tests; erasure path |
 | 2 | Stellar core: XDR build, signing, transaction hash, fixture tests, RPC submit and confirm, `ChainReader` (Horizon, StellarExpert); CORS check |
 | 3 | `anchor-signer` (no network, rate cap, signing log), worker, recovery and concurrency tests |
 | 4 | Public verify endpoints; staff reserve, upload, status, revoke and requeue endpoints |
