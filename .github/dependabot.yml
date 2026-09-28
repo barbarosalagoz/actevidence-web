@@ -1,44 +1,53 @@
-# Weekly dependency updates for every ecosystem in the repository. Security updates are opened as soon as
-# an advisory appears (repository setting: Dependabot security updates). Versions stay pinned exactly;
-# each update is a reviewed PR that runs the full CI, including the security jobs.
+# Version updates: monthly, one grouped PR per ecosystem entry (fewer CI runs). Security updates are
+# separate: opened as soon as an advisory appears, one PR per advisory, never grouped (repository
+# settings: Dependabot alerts and Dependabot security updates on; the groups below apply to version
+# updates only). Versions stay pinned exactly; every update is a reviewed PR that runs the full CI.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
-    schedule: { interval: weekly, day: monday }
+    schedule: { interval: monthly }
     groups:
-      actions: { patterns: ["*"] }
+      actions: { applies-to: version-updates, patterns: ["*"] }
 
   - package-ecosystem: cargo
     directory: /api
-    schedule: { interval: weekly, day: monday }
+    schedule: { interval: monthly }
     groups:
-      rust-minor: { update-types: [minor, patch] }
+      rust: { applies-to: version-updates, patterns: ["*"] }
 
   - package-ecosystem: npm
     directory: /web
-    schedule: { interval: weekly, day: monday }
+    schedule: { interval: monthly }
     groups:
-      web-minor: { update-types: [minor, patch] }
+      web: { applies-to: version-updates, patterns: ["*"] }
 
   - package-ecosystem: npm
     directory: /engine/browser
-    schedule: { interval: weekly, day: monday }
+    schedule: { interval: monthly }
+    groups:
+      browser: { applies-to: version-updates, patterns: ["*"] }
 
   - package-ecosystem: pip
     directory: /engine
-    schedule: { interval: weekly, day: monday }
+    schedule: { interval: monthly }
     groups:
-      python-minor: { update-types: [minor, patch] }
+      python: { applies-to: version-updates, patterns: ["*"] }
 
   - package-ecosystem: pip
     directory: /security
     schedule: { interval: monthly }
+    groups:
+      security-tools: { applies-to: version-updates, patterns: ["*"] }
 
   - package-ecosystem: docker
     directories: [/api, /engine, /engine/browser, /infra/postgres]
-    schedule: { interval: weekly, day: monday }
+    schedule: { interval: monthly }
+    groups:
+      docker: { applies-to: version-updates, patterns: ["*"] }
 
   - package-ecosystem: docker-compose
     directories: [/infra, /infra/deploy/server, /infra/backup]
-    schedule: { interval: weekly, day: monday }
+    schedule: { interval: monthly }
+    groups:
+      compose: { applies-to: version-updates, patterns: ["*"] }
