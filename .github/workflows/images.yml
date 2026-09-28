@@ -9,9 +9,19 @@ name: images
 
 on:
   pull_request:
+    paths-ignore: # documentation-only changes need no build (guards still run on them)
+      - "docs/**"
+      - "*.md"
+      - "api/README.md"
+      - "engine/README.md"
   push:
     branches: [main]
     tags: ["v*"]
+    paths-ignore: # documentation-only changes need no build (guards still run on them)
+      - "docs/**"
+      - "*.md"
+      - "api/README.md"
+      - "engine/README.md"
 
 permissions:
   contents: read

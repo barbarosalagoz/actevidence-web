@@ -18,6 +18,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: signing-check-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   sign-and-verify:
     runs-on: ubuntu-latest

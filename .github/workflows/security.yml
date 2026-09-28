@@ -2,8 +2,18 @@ name: security
 
 on:
   pull_request:
+    paths-ignore: # documentation-only changes need no build (guards still run on them)
+      - "docs/**"
+      - "*.md"
+      - "api/README.md"
+      - "engine/README.md"
   push:
     branches: [main]
+    paths-ignore: # documentation-only changes need no build (guards still run on them)
+      - "docs/**"
+      - "*.md"
+      - "api/README.md"
+      - "engine/README.md"
   schedule:
     - cron: "17 5 * * 1" # weekly: new advisories, and exceptions that expired, fail without a code change
 
