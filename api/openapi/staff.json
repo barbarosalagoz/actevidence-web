@@ -1050,7 +1050,7 @@
           },
           "status": {
             "type": "string",
-            "description": "One of: rejected, invalid, rate_limited, too_fast, verification_failed, unauthorized, not_found,\nconflict, unavailable, error."
+            "description": "One of: rejected, invalid, rate_limited, too_fast, verification_failed, unauthorized, not_found,\nconflict, unavailable, disabled, cap_reached, conversation_limit, error."
           }
         }
       },

@@ -12,9 +12,17 @@ use crate::{config::Config, error::ApiResult};
 /// Runs the retention purge (see db/migrations/*_functions.sql). Every deletion is audit-logged
 /// by the database function itself.
 pub async fn purge(db: &PgPool) -> ApiResult<serde_json::Value> {
-    let summary = sqlx::query_scalar!(r#"SELECT app.purge_expired(now()) AS "summary!""#)
+    let mut summary = sqlx::query_scalar!(r#"SELECT app.purge_expired(now()) AS "summary!""#)
         .fetch_one(db)
         .await?;
+    // The assistant's daily counters (no personal data): kept 13 months; stale reservations released.
+    let chat_days =
+        sqlx::query_scalar!(r#"SELECT app.chat_usage_maintenance(now()) AS "deleted!""#)
+            .fetch_one(db)
+            .await?;
+    if let Some(map) = summary.as_object_mut() {
+        map.insert("chat_usage_days".into(), chat_days.into());
+    }
     tracing::info!(event = "retention.run", summary = %summary, "retention purge finished");
     Ok(summary)
 }

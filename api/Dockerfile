@@ -16,6 +16,8 @@ ENV CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc \
     SQLX_OFFLINE=true
 WORKDIR /src
 COPY db/migrations db/migrations
+# The AI assistant's curated knowledge file, compiled into the binary.
+COPY content/assistant content/assistant
 COPY api api
 WORKDIR /src/api
 RUN rustup target add "$(cat /rust-target)" \

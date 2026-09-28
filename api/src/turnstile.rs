@@ -8,6 +8,7 @@ use crate::config::TurnstileMode;
 
 pub const ACTION: &str = "review_request";
 pub const SCAN_ACTION: &str = "scan_request";
+pub const CHAT_ACTION: &str = "chat_session";
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Verdict {
@@ -23,6 +24,14 @@ struct SiteverifyResponse {
     action: Option<String>,
     #[serde(default)]
     hostname: Option<String>,
+    #[serde(default)]
+    metadata: Option<SiteverifyMetadata>,
+}
+
+#[derive(Deserialize)]
+struct SiteverifyMetadata {
+    #[serde(default)]
+    result_with_testing_key: bool,
 }
 
 pub async fn verify(
@@ -34,7 +43,10 @@ pub async fn verify(
     allowed_hostnames: &[String],
 ) -> Verdict {
     let TurnstileMode::Enforce {
-        secret, verify_url, ..
+        secret,
+        verify_url,
+        accept_testing_keys,
+        ..
     } = mode
     else {
         return Verdict::Ok; // development only; refused in production by Config
@@ -66,6 +78,19 @@ pub async fn verify(
     let Ok(body) = response.json::<SiteverifyResponse>().await else {
         return Verdict::Unavailable;
     };
+    // Cloudflare's public testing keys pass for anyone, report no action and a fixed hostname: never
+    // valid in production; accepted as-is only by test stacks that opt in.
+    if body
+        .metadata
+        .as_ref()
+        .is_some_and(|m| m.result_with_testing_key)
+    {
+        return if *accept_testing_keys && body.success {
+            Verdict::Ok
+        } else {
+            Verdict::Rejected
+        };
+    }
     let hostname_ok = body
         .hostname
         .as_deref()
