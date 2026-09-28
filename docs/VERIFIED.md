@@ -1,6 +1,6 @@
 # ActEvidence Verified
 
-**Status:** Phase 1 of 8 done (database, with the erasure path); Phase 2 in progress. Testnet only; mainnet needs an explicit owner approval after the
+**Status:** Phases 1 and 2 of 8 done (database with the erasure path; Stellar core). Testnet only; mainnet needs an explicit owner approval after the
 pentest (Phase 7).
 
 ActEvidence Verified lets anyone confirm that a report PDF was issued by ActEvidence, existed at a given
@@ -172,6 +172,41 @@ request and its report, the issued report only loses its `report_id` link. PDF b
 automatic purge, until a contractual retention period is defined; they can be erased earlier for a legal reason (above). Audit rows about anchors expire with
 the rest of the audit log (24 months); the anchor tables keep the history.
 
+## Stellar core (Phase 2)
+
+- **`api/stellar/` (`actevidence-stellar`)**: builds the one anchor transaction shape, computes its hash
+  (`SHA-256(network_id || ENVELOPE_TYPE_TX || tx XDR)`, `network_id = SHA-256(passphrase)`), signs it and
+  checks a signed envelope against exactly that shape (strict Ed25519). No network, no I/O: the anchor
+  signer (Phase 3) links this crate only. Crates: `stellar-xdr` 28.0.0, `stellar-strkey` 0.0.18,
+  `ed25519-dalek` 3.0.0, `sha2` 0.11, `zeroize` 1.9 (the seed is zeroized; `Debug` never prints it).
+- **Fixtures:** `tools/fixtures/generate.mjs` (dev only, never shipped) builds the same transactions with
+  `@stellar/stellar-sdk` 17.1.0 from fixed test keys and writes `shared/stellar-anchor-vectors.json`; the
+  Rust tests reproduce the transaction XDR, the hash and the signed envelope byte for byte (testnet and
+  mainnet passphrases, a sequence number above 2^53, and a signature by a separate anchor key).
+- **`api/src/chain/`**: `rpc` (`getNetwork`, `getLatestLedger` with the base fee from the ledger
+  header, `getFeeStats`, `getLedgerEntries` for the sequence number, `sendTransaction`, `getTransaction`
+  with backoff), `horizon` (by hash; outside its window is `OutOfRange`, decided from Horizon's own oldest
+  ledger and the ledger we recorded), `archive` (the official history archives by ledger checkpoint;
+  compressed and decompressed sizes bounded; record marks checked). `ChainReader` and `Tiered` combine
+  them. Whatever a source returns, `verify_anchor` recomputes the hash from the envelope and checks the
+  shape, issuer, signer, memo, success and close time itself: a source cannot substitute a transaction.
+- **Fee:** `max(base fee from the latest ledger header, p90 of recent inclusion fees)`, never above
+  `MAX_FEE_STROOPS`; above it the job fails and alerts (`app.fail_anchor`).
+- **Testnet test** (`api/tests/stellar_testnet.rs`, ignored by default:
+  `STELLAR_TESTNET=1 cargo test --test stellar_testnet -- --ignored`; add `STELLAR_TESTNET_ARCHIVE=1` to
+  also wait for the history archive): fresh Friendbot-funded account each run; the production key layout
+  (master weight 2, anchor key weight 1, thresholds 1/2/2, home domain); an anchor signed by the anchor key
+  alone succeeds; the same key alone cannot pay (`opBAD_AUTH`) or change signers; a resubmitted envelope is
+  not applied twice; Horizon read-back passes the independent check, and another file's hash does not.
+
+**Open (owner decision before Phase 5):** anchors are signed by the **anchor key**, not the issuer
+account's master key, and the anchor key can be rotated. So the tier 2 browser check ("signed by
+ActEvidence") must know which anchor keys were valid when. Options: publish the anchor public keys with
+their validity dates on our site (for example in `stellar.toml` under our own section, or a static JSON
+next to it), which is a claim by our domain rather than the chain; or have the browser read the issuer
+account's signer history (not available from Horizon beyond its window). Tier 1 is unaffected: it checks
+the transaction's source account, which is always the issuer.
+
 ## Tests
 
 `api/tests/verified_db.rs` runs every call as the real role: role boundaries for all four tables, the
@@ -184,7 +219,7 @@ and concurrent uploads of the same PDF (exactly one report and one anchor), rete
 | Phase | Work |
 |---|---|
 | 1 ✅ | Migration, role, grants, database tests; erasure path |
-| 2 | Stellar core: XDR build, signing, transaction hash, fixture tests, RPC submit and confirm, `ChainReader` (Horizon, StellarExpert); CORS check |
+| 2 ✅ | Stellar core: XDR build, signing, transaction hash, fixture tests, RPC submit and confirm, `ChainReader` (Horizon, history archives); CORS check; testnet test |
 | 3 | `anchor-signer` (no network, rate cap, signing log), worker, recovery and concurrency tests |
 | 4 | Public verify endpoints; staff reserve, upload, status, revoke and requeue endpoints |
 | 5 | `/verify/` page and `stellar.toml` |

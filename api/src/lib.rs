@@ -1,6 +1,7 @@
 //! ActEvidence API. Two listeners: the public one (behind Cloudflare Tunnel) and the staff one
 //! (tailnet only). Each uses its own database role; see docs/ARCHITECTURE.md.
 
+pub mod chain;
 pub mod client_ip;
 pub mod config;
 pub mod crypto;

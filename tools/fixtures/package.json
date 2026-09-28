@@ -1,0 +1,12 @@
+{
+  "name": "actevidence-stellar-fixtures",
+  "private": true,
+  "type": "module",
+  "description": "Dev-only: builds the anchor transaction with the official Stellar SDK so the Rust tests can reproduce it byte for byte. Never shipped.",
+  "scripts": {
+    "generate": "node generate.mjs"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.1.0"
+  }
+}
