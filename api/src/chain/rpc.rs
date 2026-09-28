@@ -248,6 +248,7 @@ impl Rpc {
             latest_ledger_close_time: String,
             oldest_ledger: u32,
             ledger: Option<u32>,
+            application_order: Option<u32>,
             created_at: Option<String>,
             envelope_xdr: Option<String>,
         }
@@ -281,6 +282,7 @@ impl Rpc {
                         .map_err(|_| decode("createdAt"))?,
                     successful: true,
                     envelope_xdr: r.envelope_xdr.ok_or(decode("envelopeXdr"))?,
+                    application_order: r.application_order,
                 }))
             }
             _ => Err(decode("getTransaction status")),
@@ -317,6 +319,7 @@ impl ChainReader for Rpc {
                 closed_at: OffsetDateTime::UNIX_EPOCH,
                 successful: false,
                 envelope_xdr: String::new(),
+                application_order: None,
             }),
             TxStatus::NotFound {
                 oldest_ledger,

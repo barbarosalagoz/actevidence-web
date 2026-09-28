@@ -7,7 +7,7 @@ use url::Url;
 
 use super::{
     ChainError, ChainReader, ChainResult, ChainTx, HTTP_TIMEOUT, Lookup, MAX_JSON_BYTES,
-    is_tx_hash, read_limited, with_trailing_slash,
+    is_tx_hash, read_limited, toid_order, with_trailing_slash,
 };
 
 const SOURCE: &str = "horizon";
@@ -25,6 +25,7 @@ struct TxResource {
     created_at: String,
     successful: bool,
     envelope_xdr: String,
+    paging_token: String,
 }
 
 #[derive(Deserialize)]
@@ -49,7 +50,7 @@ impl Horizon {
         }
     }
 
-    fn url(&self, path: &str) -> ChainResult<Url> {
+    pub(crate) fn url(&self, path: &str) -> ChainResult<Url> {
         self.base
             .join(path)
             .map_err(|_| ChainError::Decode(SOURCE, "base URL"))
@@ -116,6 +117,7 @@ impl ChainReader for Horizon {
                     closed_at,
                     successful: tx.successful,
                     envelope_xdr: tx.envelope_xdr,
+                    application_order: toid_order(&tx.paging_token),
                 }))
             }
             Err(410) => Ok(Lookup::OutOfRange),

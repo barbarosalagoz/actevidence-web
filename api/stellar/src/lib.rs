@@ -6,6 +6,8 @@
 //! envelope against that exact shape. It has no network access and no I/O: the anchor signer (Phase 3)
 //! links it and nothing else of the API.
 
+pub mod signers;
+
 use base64::{Engine, engine::general_purpose::STANDARD as B64};
 use ed25519_dalek::{Signer as _, SigningKey, VerifyingKey};
 use sha2::{Digest, Sha256};
@@ -353,5 +355,7 @@ pub fn hex_lower(bytes: &[u8]) -> String {
         })
 }
 
+#[cfg(test)]
+mod signers_tests;
 #[cfg(test)]
 mod tests;

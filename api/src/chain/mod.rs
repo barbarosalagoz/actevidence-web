@@ -9,6 +9,7 @@
 pub mod archive;
 pub mod horizon;
 pub mod rpc;
+pub mod signers;
 
 use std::time::Duration;
 
@@ -46,6 +47,16 @@ pub struct ChainTx {
     pub successful: bool,
     /// Base64 `TransactionEnvelope`.
     pub envelope_xdr: String,
+    /// 1-based position of the transaction in its ledger's apply order, when the source knows it.
+    pub application_order: Option<u32>,
+}
+
+/// The transaction's apply order from a Horizon paging token (a TOID: ledger << 32 | order << 12 | op).
+pub fn toid_order(paging_token: &str) -> Option<u32> {
+    let toid: u64 = paging_token.parse().ok()?;
+    u32::try_from((toid >> 12) & 0xF_FFFF)
+        .ok()
+        .filter(|o| *o > 0)
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -90,6 +101,7 @@ pub struct VerifiedAnchor {
     pub tx_hash: String,
     pub ledger: u32,
     pub closed_at: OffsetDateTime,
+    pub application_order: Option<u32>,
     pub checked: CheckedAnchor,
 }
 
@@ -133,6 +145,7 @@ pub fn check_found(
         tx_hash: tx_hash.to_owned(),
         ledger: tx.ledger,
         closed_at: tx.closed_at,
+        application_order: tx.application_order,
         checked,
     }))
 }

@@ -16,8 +16,10 @@ use actevidence_api::chain::{
     archive::{Archive, checkpoint_of},
     horizon::Horizon,
     rpc::{Rpc, SendOutcome, TxStatus, anchor_fee},
+    signers::{anchor_signer_status, horizon_history},
     verify_anchor,
 };
+use actevidence_stellar::signers::{Coverage, SignerStatus, status_at};
 use actevidence_stellar::{
     AccountId, AnchorParams, Keypair, Network, sign_anchor, transaction_hash,
 };
@@ -347,6 +349,148 @@ async fn anchors_on_testnet_with_the_production_key_layout() {
     .await
     .unwrap();
     assert!(matches!(check, AnchorCheck::Invalid(_)));
+
+    // Key rotation, signed by the master key: add B (after the first anchor), then remove A.
+    let key_b = Keypair::from_seed(&rand::random());
+    for (key, weight) in [(key_b.public(), 1), (anchor_key.public(), 0)] {
+        let (hash, outcome) = submit(
+            &t,
+            &issuer_id,
+            OperationBody::SetOptions(SetOptionsOp {
+                inflation_dest: None,
+                clear_flags: None,
+                set_flags: None,
+                master_weight: None,
+                low_threshold: None,
+                med_threshold: None,
+                high_threshold: None,
+                home_domain: None,
+                signer: Some(Signer {
+                    key: SignerKey::Ed25519(Uint256(key.0)),
+                    weight,
+                }),
+            }),
+            &[&issuer],
+        )
+        .await;
+        assert_eq!(outcome, SendOutcome::Pending);
+        assert!(matches!(
+            t.rpc
+                .wait_for(&hash, Duration::from_secs(60))
+                .await
+                .unwrap(),
+            TxStatus::Success(_)
+        ));
+    }
+    // The removed key can no longer anchor; the new one can.
+    let anchor_with = |key: &Keypair, seq: i64, close: i64, memo: [u8; 32]| {
+        let p = AnchorParams {
+            source: issuer_id,
+            sequence: seq + 1,
+            fee,
+            max_time: u64::try_from(close).unwrap() + 120,
+            memo_hash: memo,
+        };
+        sign_anchor(&t.network, &p, key).unwrap()
+    };
+    let memo2: [u8; 32] =
+        Sha256::digest(format!("%PDF-1.7 second {}", uuid::Uuid::new_v4())).into();
+    let seq = t.rpc.account_sequence(&issuer_id).await.unwrap().unwrap();
+    let close = t.rpc.latest_ledger().await.unwrap().close_time;
+    let refused = anchor_with(&anchor_key, seq, close, memo2);
+    let outcome = t
+        .rpc
+        .send(&refused.envelope_xdr, &refused.hash_hex())
+        .await
+        .unwrap();
+    assert!(
+        bad_auth(&outcome),
+        "an anchor signed by a removed key: {outcome:?}"
+    );
+    let second = anchor_with(&key_b, seq, close, memo2);
+    assert_eq!(
+        t.rpc
+            .send(&second.envelope_xdr, &second.hash_hex())
+            .await
+            .unwrap(),
+        SendOutcome::Pending
+    );
+    let TxStatus::Success(tx2) = t
+        .rpc
+        .wait_for(&second.hash_hex(), Duration::from_secs(60))
+        .await
+        .unwrap()
+    else {
+        panic!("second anchor not confirmed");
+    };
+
+    // Evaluate from Horizon's real history of the issuer account (complete: the account is new).
+    let mut v2 = None;
+    for _ in 0..30 {
+        if let AnchorCheck::Verified(v) = verify_anchor(
+            &t.horizon,
+            &t.network,
+            &issuer_id,
+            &[key_b.public()],
+            &second.hash_hex(),
+            &memo2,
+            Some(tx2.ledger),
+        )
+        .await
+        .unwrap()
+        {
+            v2 = Some(v);
+            break;
+        }
+        tokio::time::sleep(Duration::from_secs(2)).await;
+    }
+    let v2 = v2.expect("second anchor visible on Horizon");
+    let history = horizon_history(&t.horizon, &t.http, &t.network, &issuer_id, 10)
+        .await
+        .unwrap();
+    assert_eq!(history.coverage, Coverage::Complete);
+    let at = |v: &actevidence_api::chain::VerifiedAnchor| (v.ledger, v.application_order.unwrap());
+    // Valid at the anchor ledger.
+    assert!(
+        matches!(
+            anchor_signer_status(&history, &v, &issuer_id),
+            SignerStatus::Valid { .. }
+        ),
+        "A at anchor 1"
+    );
+    assert!(
+        matches!(
+            anchor_signer_status(&history, &v2, &issuer_id),
+            SignerStatus::Valid { .. }
+        ),
+        "B at anchor 2"
+    );
+    // Added after the anchor.
+    assert_eq!(
+        status_at(
+            &history.changes,
+            history.coverage,
+            &key_b.public(),
+            &issuer_id,
+            at(&v)
+        ),
+        SignerStatus::NotYetAdded
+    );
+    // Removed before the anchor.
+    assert!(matches!(
+        status_at(
+            &history.changes,
+            history.coverage,
+            &anchor_key.public(),
+            &issuer_id,
+            at(&v2)
+        ),
+        SignerStatus::Removed { .. }
+    ));
+    eprintln!(
+        "signer history: {} changes; rotation checks passed",
+        history.changes.len()
+    );
 
     if std::env::var("STELLAR_TESTNET_ARCHIVE").as_deref() == Ok("1") {
         let checkpoint = checkpoint_of(tx.ledger);

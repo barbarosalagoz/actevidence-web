@@ -218,27 +218,30 @@ impl ChainReader for Archive {
             let Some(envelope) = envelope else {
                 return Ok(Lookup::NotFound);
             };
-            let successful = find_record(&results, |entry: TransactionHistoryResultEntry| {
-                (entry.ledger_seq == ledger).then(|| {
-                    entry
-                        .tx_result_set
-                        .results
-                        .iter()
-                        .find(|pair| hex_lower(&pair.transaction_hash.0) == wanted)
-                        .map(|pair| {
-                            matches!(
-                                pair.result.result,
-                                TransactionResultResult::TxSuccess(_)
-                                    | TransactionResultResult::TxFeeBumpInnerSuccess(_)
-                            )
-                        })
-                })
-            })?
-            .flatten()
-            .ok_or(ChainError::Decode(
-                SOURCE,
-                "no result for a transaction in the set",
-            ))?;
+            let (successful, application_order) =
+                find_record(&results, |entry: TransactionHistoryResultEntry| {
+                    (entry.ledger_seq == ledger).then(|| {
+                        entry
+                            .tx_result_set
+                            .results
+                            .iter()
+                            .position(|pair| hex_lower(&pair.transaction_hash.0) == wanted)
+                            .map(|i| {
+                                // Results are stored in apply order: the index gives the 1-based order.
+                                let ok = matches!(
+                                    entry.tx_result_set.results[i].result.result,
+                                    TransactionResultResult::TxSuccess(_)
+                                        | TransactionResultResult::TxFeeBumpInnerSuccess(_)
+                                );
+                                (ok, u32::try_from(i + 1).ok())
+                            })
+                    })
+                })?
+                .flatten()
+                .ok_or(ChainError::Decode(
+                    SOURCE,
+                    "no result for a transaction in the set",
+                ))?;
             let close_time = find_record(&headers, |entry: LedgerHeaderHistoryEntry| {
                 (entry.header.ledger_seq == ledger).then_some(entry.header.scp_value.close_time.0)
             })?
@@ -251,6 +254,7 @@ impl ChainReader for Archive {
                 )
                 .map_err(|_| ChainError::Decode(SOURCE, "close time"))?,
                 successful,
+                application_order,
                 envelope_xdr: B64.encode(
                     envelope
                         .to_xdr(Limits::none())

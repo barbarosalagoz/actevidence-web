@@ -64,6 +64,7 @@ fn horizon_tx(s: &SignedAnchor, successful: bool) -> serde_json::Value {
         "envelope_xdr": s.envelope_xdr,
         "source_account": issuer().public().to_strkey(),
         "memo_type": "hash",
+        "paging_token": ((u64::from(LEDGER) << 32) | (2 << 12)).to_string(),
     })
 }
 

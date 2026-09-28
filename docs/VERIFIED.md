@@ -45,9 +45,10 @@ The verify page therefore works in two tiers, and never shows them the same way:
    hash, and the ledger close time. Independent of ActEvidence.
 2. **Tier 2, outside the window** (`410 Gone`, or older than Horizon's oldest ledger): our API returns
    the signed transaction envelope and its ledger details; the browser checks the Ed25519 signature
-   against the issuer key and the network passphrase, and the transaction's shape and memo hash. The page
-   says plainly that the timestamp and the transaction's inclusion on the network come from our index,
-   and links to StellarExpert for a manual check.
+   against the anchor key, the network passphrase, and the transaction's shape and memo hash, and
+   checks the anchor key against the issuer's signer history (see "Anchor key validity"). The page
+   says plainly that the timestamp, the transaction's inclusion on the network and the signer history
+   older than Horizon's window come from our index, and links to StellarExpert for a manual check.
 
 In both tiers the browser hashes the file itself and checks that the issuer is listed in
 `https://actevidence.tech/.well-known/stellar.toml`.
@@ -78,10 +79,10 @@ a change to this section first.
 **Tier 2 result (headline: "Signature verified; network record from ActEvidence"):**
 
 > This PDF is identical to the file ActEvidence issued as report {public_id}. Your browser verified that
-> ActEvidence's issuer key signed this fingerprint for the Stellar public network. The date ({date, UTC})
-> and the transaction's inclusion on the network come from ActEvidence's records: this record is older
-> than the public network service your browser can query directly. You can confirm it yourself on
-> StellarExpert: {link}.
+> one of ActEvidence's signing keys signed this fingerprint for the Stellar public network. The date
+> ({date, UTC}), the transaction's inclusion on the network, and which signing keys were in use before
+> {window start} come from ActEvidence's records: this record is older than the public network service
+> your browser can query directly. You can confirm it yourself on StellarExpert: {link}.
 
 **Other states:** *Revoked* ("ActEvidence revoked this report on {date}: {reason}", shown above any
 check result); *Not yet recorded* (anchoring pending); *Does not match* (the file differs from the issued
@@ -199,13 +200,51 @@ the rest of the audit log (24 months); the anchor tables keep the history.
   alone succeeds; the same key alone cannot pay (`opBAD_AUTH`) or change signers; a resubmitted envelope is
   not applied twice; Horizon read-back passes the independent check, and another file's hash does not.
 
-**Open (owner decision before Phase 5):** anchors are signed by the **anchor key**, not the issuer
-account's master key, and the anchor key can be rotated. So the tier 2 browser check ("signed by
-ActEvidence") must know which anchor keys were valid when. Options: publish the anchor public keys with
-their validity dates on our site (for example in `stellar.toml` under our own section, or a static JSON
-next to it), which is a claim by our domain rather than the chain; or have the browser read the issuer
-account's signer history (not available from Horizon beyond its window). Tier 1 is unaffected: it checks
-the transaction's source account, which is always the issuer.
+### Anchor key validity (decided 28 Sep 2026)
+
+Anchors are signed by an anchor key (weight 1), not the issuer's master key, and the anchor key is
+rotated with `set_options` signed by the master key. **The source of truth for which key could sign when
+is the issuer account's own signer history on chain.** `actevidence_stellar::signers` extracts every
+change to the issuer from transaction envelopes (signer added, re-weighted or removed, master weight, low
+threshold, account creation and merge) and replays them, in ledger and apply order, up to the anchor
+transaction (changes in earlier transactions of the same ledger count, later ones do not). A key is
+valid if its weight met the low threshold just before the anchor: `Valid`, `NotYetAdded`, `Removed`,
+`InsufficientWeight`, or `Undetermined` when the history does not reach back to the account's creation.
+
+- **Within Horizon's window** (`api/src/chain/signers.rs`): every operation involving the issuer
+  (`/accounts/{id}/operations?join=transactions`, oldest first, paged). Each envelope's hash is
+  recomputed and the changes are extracted from the envelope, not from Horizon's parsed fields. If the
+  issuer's creation is in the window, the history is complete and chain-only (`Provenance::Chain`).
+  Horizon serves this endpoint to our origin, so the verify page can do the same in the browser.
+- **Older than Horizon's window:** our records list every signer change (ledger and transaction hash).
+  Each listed change is fetched from the history archive and verified; the list must reach back to the
+  account's creation and agree with Horizon inside its window. The result is `Provenance::Listed`: each
+  change is on chain, but that none is missing from the list rests on our records.
+- **In the browser, tier 2:** the browser cannot read the history archives (no CORS), so for signer
+  changes older than Horizon's window it can only check what our API returns: each change's envelope is
+  signed by the issuer's master key and sets that signer (checkable offline against the issuer account
+  key); their ledgers and the list's completeness come from our index, and the tier 2 wording says so.
+- **Convenience copy in stellar.toml** (built in Phase 5), clearly labelled as not the proof:
+
+  ```toml
+  # Convenience copy. The proof is the issuer account's signer history on the Stellar network.
+  [[ACTEVIDENCE_ANCHOR_KEYS]]
+  public_key = "G..."
+  valid_from = "2026-10-01T12:00:00Z"   # close time of the ledger that added it
+  added_ledger = 1234567
+  added_tx = "<transaction hash>"
+  valid_until = ""                       # empty while active; the removal's close time after rotation
+  removed_ledger = 0
+  removed_tx = ""
+  ```
+
+Tests: `api/stellar/src/signers_tests.rs` (a key valid at the anchor ledger, added after the anchor,
+removed before it, same-ledger ordering, thresholds, the master key, a merged account, incomplete
+history, extraction from envelopes including another account's transaction and fee bumps),
+`api/src/chain/signers_tests.rs` (the same three cases through a mocked Horizon, paging, a
+misattributed transaction, a pruned history completed by the verified list, the two sources
+disagreeing), and on testnet: B added after anchor 1 is `NotYetAdded` there, A removed before anchor 2 is
+`Removed` there, both anchors' own keys are `Valid`, and an anchor signed by the removed key is refused.
 
 ## Tests
 
@@ -219,7 +258,7 @@ and concurrent uploads of the same PDF (exactly one report and one anchor), rete
 | Phase | Work |
 |---|---|
 | 1 ✅ | Migration, role, grants, database tests; erasure path |
-| 2 ✅ | Stellar core: XDR build, signing, transaction hash, fixture tests, RPC submit and confirm, `ChainReader` (Horizon, history archives); CORS check; testnet test |
+| 2 ✅ | Stellar core (and anchor key validity from the signer history): XDR build, signing, transaction hash, fixture tests, RPC submit and confirm, `ChainReader` (Horizon, history archives); CORS check; testnet test |
 | 3 | `anchor-signer` (no network, rate cap, signing log), worker, recovery and concurrency tests |
 | 4 | Public verify endpoints; staff reserve, upload, status, revoke and requeue endpoints |
 | 5 | `/verify/` page and `stellar.toml` |
