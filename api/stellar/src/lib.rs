@@ -345,6 +345,26 @@ pub fn check_anchor_envelope(
     Err(Error::Signature)
 }
 
+/// The testnet passphrase, to recognise it; the passphrase in use always comes from configuration.
+pub const TESTNET_PASSPHRASE: &str = "Test SDF Network ; September 2015";
+
+/// Only testnet until the owner explicitly approves mainnet (docs/VERIFIED.md). `network` is the
+/// configured name; it must agree with the configured passphrase. Every program that talks to the
+/// network or signs checks this at start.
+pub fn testnet_only(network: &str, passphrase: &str) -> std::result::Result<Network, String> {
+    match network {
+        "testnet" if passphrase == TESTNET_PASSPHRASE => {
+            Network::new(passphrase).map_err(|e| e.to_string())
+        }
+        "testnet" => Err("STELLAR_NETWORK_PASSPHRASE is not the testnet passphrase".into()),
+        "mainnet" => Err(
+            "mainnet is not enabled: it needs the owner's explicit approval (docs/VERIFIED.md)"
+                .into(),
+        ),
+        _ => Err("STELLAR_NETWORK must be testnet".into()),
+    }
+}
+
 pub fn hex_lower(bytes: &[u8]) -> String {
     use std::fmt::Write;
     bytes

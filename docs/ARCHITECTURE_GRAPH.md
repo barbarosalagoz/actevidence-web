@@ -51,3 +51,28 @@ builder, check and signer-history function.
   real URL could never match. Both fixed before the results above.
 - Tests are among the most connected nodes (`verified_db.rs`, `chain/tests.rs`): they exercise many
   functions each. Expected, not a design issue.
+
+## Verified Phase 3 (2026-09-28)
+
+| | |
+|---|---|
+| Nodes / edges | 1,158 / 3,025 (`graphify update api`) |
+| Communities | 35 |
+
+### Rule checks
+
+Rules 1 to 4 as in Phase 2: all pass. New for the signer and the worker:
+
+| Rule | Result |
+|---|---|
+| 5. The signer (`api/signer`) has no network code | **None** on the graph; its dependency tree has no reqwest, tokio, hyper, axum, url, mio or socket2 |
+| 6. The API crate (the worker included) depends on the signer crate | **No** (the signer is a dev-dependency for the worker's tests only) |
+| 7. Non-test code outside the signer and actevidence-stellar turns a seed or secret into a key | **None** |
+| 3 (widened). A request handler reaches the chain or the worker code | **None** |
+
+Each new rule was shown to fail when broken (a key created in the worker, the signer made a normal
+dependency of the API, tokio added to the signer), then reverted. The checker's own first run had a false
+positive (it counted the crate itself in its dependency tree); fixed.
+
+`AccountId` (actevidence-stellar) is now the fourth most connected node (42): the signer, the worker, the
+chain readers and the signer history all use it, as expected.

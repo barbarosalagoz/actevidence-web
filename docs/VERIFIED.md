@@ -1,6 +1,6 @@
 # ActEvidence Verified
 
-**Status:** Phases 1 and 2 of 8 done (database with the erasure path; Stellar core). Testnet only; mainnet needs an explicit owner approval after the
+**Status:** Phases 1 to 3 of 8 done (database with the erasure path; Stellar core; signer, worker and recovery). Testnet only; mainnet needs an explicit owner approval after the
 pentest (Phase 7).
 
 ActEvidence Verified lets anyone confirm that a report PDF was issued by ActEvidence, existed at a given
@@ -246,6 +246,61 @@ misattributed transaction, a pruned history completed by the verified list, the 
 disagreeing), and on testnet: B added after anchor 1 is `NotYetAdded` there, A removed before anchor 2 is
 `Removed` there, both anchors' own keys are `Valid`, and an anchor signed by the removed key is refused.
 
+## Anchor signer and worker (Phase 3)
+
+**Signer** (`api/signer`, binary `anchor-signer`): the only program that ever holds the anchor key. It
+depends on actevidence-stellar, serde and zeroize only; no HTTP, no TCP, no async runtime (checked by
+`scripts/graph_check.py`, rules 5 and 6). It listens on a Unix socket (mode 660, in a directory with no
+access for others) and reads one JSON line per connection: exactly `job_id` (a UUID), `sha256`,
+`sequence`, `fee`, `max_time`; anything else is refused. It signs only actevidence-stellar's anchor shape
+for the configured issuer and refuses:
+
+- a fee above `MAX_FEE_STROOPS`; a `max_time` in the past or more than `SIGNER_MAX_TIME_WINDOW_SECS`
+  (default 300) ahead;
+- more than `SIGNER_MAX_PER_HOUR` (default 60) new signatures in the last hour;
+- a second, different transaction for a job while the job's last signed transaction could still be
+  applied (its `max_time` has not passed). The identical request returns the same signature again.
+
+Every new signature is appended (and synced) to `SIGNER_STATE_DIR/signing-log.jsonl` (mode 600) before it
+leaves the signer: time, job id, hash, sequence, fee, `max_time`, transaction hash; never the key or the
+signature. The log is also the signer's memory across restarts for the two limits above; a malformed log
+stops it from starting.
+
+**Key handling** (the same rules as barkeep-arc): the key is read from `ANCHOR_SIGNING_SECRET_FILE` only
+(a regular file, mode 600, in a mode-700 directory, at most 256 bytes, one `S...` seed); the signer refuses
+to start if `ANCHOR_SIGNING_SECRET` is set in its environment, if the file's key is not
+`ANCHOR_SIGNER_PUBLIC_KEY`, or if the network is not testnet. The seed lives in zeroized memory; no error
+message echoes the file; logs carry events, transaction hashes and error codes only. The worker refuses to
+start if either key variable is visible to it. Keys never enter the repository (gitleaks in CI). Lesson
+from barkeep-arc, whose testnet keys were lost with a wiped machine: the anchor key is replaceable (the
+master key removes it and adds a new one), but the issuer's **master key must have an offline backup**;
+the runbooks (Phase 8) make that a checked step.
+
+**Worker** (`actevidence-api anchor-worker`): claims a job, works out the fee (fails the job above the cap,
+with an error-level `anchor.failed` log), reads the sequence number, asks the signer, **checks the returned
+envelope itself** (our shape, our issuer, the requested sequence, fee, `max_time` and report hash, and the
+hash the signer reported), records it, submits it, and waits for it. A job taken over from a stopped worker
+is looked up on chain first: found and valid, it is confirmed with no new signature and no resubmission;
+not found, it is released for a rebuild only once the chain has closed a ledger after its `max_time` and
+the database agrees. A "successful" transaction from the RPC is confirmed only if it passes the same
+independent check as a verification. Configuration: `DATABASE_URL_ANCHOR_WORKER` (or `_FILE`),
+`STELLAR_NETWORK`, `STELLAR_NETWORK_PASSPHRASE`, `STELLAR_RPC_URL` (https), `ISSUER_ACCOUNT`,
+`ANCHOR_SIGNER_PUBLIC_KEY`, `ANCHOR_SIGNER_SOCKET`, `MAX_FEE_STROOPS`; optional `ANCHOR_LEASE_SECS` (120),
+`ANCHOR_CONFIRM_WAIT_SECS` (60, at most half the lease), `ANCHOR_MAX_TIME_SECS` (120), `ANCHOR_POLL_SECS`
+(3), `ANCHOR_IDLE_SECS` (10).
+
+**Not yet:** the signer and the worker are not in a container image or the server's compose file; that
+comes with the deployment hardening (Phase 6), with the signer on `network_mode: none` and its own user.
+Mainnet is refused in code by both programs until the owner approves it.
+
+**Tests:** `api/signer/src/tests.rs` (11: parsing, limits, idempotency, one live transaction per job, the
+rate cap across a restart, the log's mode and content, key-file rules, the socket) and
+`api/tests/anchor_worker.rs` (9, against a simulated RPC, a real signer on a Unix socket and the real
+database roles: the happy path, the fee cap, recovery found on chain without resubmitting, recovery rebuilt
+only after expiry with exactly one anchor on chain, a signer refusal, one transaction in flight under
+concurrency, a wrong signature never recorded, a lying RPC never confirmed; each guarantee was shown to fail
+when its check was removed), plus a testnet run through the worker and the signer (ignored by default).
+
 ## Tests
 
 `api/tests/verified_db.rs` runs every call as the real role: role boundaries for all four tables, the
@@ -259,7 +314,7 @@ and concurrent uploads of the same PDF (exactly one report and one anchor), rete
 |---|---|
 | 1 ✅ | Migration, role, grants, database tests; erasure path |
 | 2 ✅ | Stellar core (and anchor key validity from the signer history): XDR build, signing, transaction hash, fixture tests, RPC submit and confirm, `ChainReader` (Horizon, history archives); CORS check; testnet test |
-| 3 | `anchor-signer` (no network, rate cap, signing log), worker, recovery and concurrency tests |
+| 3 ✅ | `anchor-signer` (no network, rate cap, signing log), worker, recovery and concurrency tests; testnet run |
 | 4 | Public verify endpoints; staff reserve, upload, status, revoke and requeue endpoints |
 | 5 | `/verify/` page and `stellar.toml` |
 | 6–8 | Hardening and CI, staging pentest, runbooks. All before any mainnet use. |

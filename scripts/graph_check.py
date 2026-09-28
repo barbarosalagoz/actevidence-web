@@ -12,6 +12,10 @@ Rules:
   3. No request handler (api/src/routes) reaches the chain code yet (the public verify endpoints come in
      Phase 4, through a reviewed interface).
   4. No Stellar service URL is hardcoded outside tests: every URL comes from configuration.
+  5. api/signer (the anchor signer) has no network code: Unix socket only; checked on the graph and on
+     its dependency tree (no HTTP, TCP or async runtime crates).
+  6. The API crate (the worker included) never depends on the signer crate: it asks over the socket.
+  7. Outside the signer and actevidence-stellar, no non-test code turns a seed or a secret into a key.
 """
 import collections
 import json
@@ -61,8 +65,8 @@ tree = subprocess.run(
     ["cargo", "tree", "-p", "actevidence-stellar", "-e", "normal", "--prefix", "none"],
     cwd=ROOT / "api", capture_output=True, text=True, check=True,
 ).stdout
-banned = re.compile(r"^(reqwest|sqlx[\w-]*|tokio[\w-]*|hyper[\w-]*|axum[\w-]*|url|mio|socket2|actevidence-api) ")
-rule("1b. cargo tree: actevidence-stellar depends on I/O crates", [line for line in tree.splitlines() if banned.match(line)])
+banned = re.compile(r"^(reqwest|sqlx[\w-]*|tokio[\w-]*|hyper[\w-]*|axum[\w-]*|url|mio|socket2|actevidence-api|actevidence-anchor-signer) ")
+rule("1b. cargo tree: actevidence-stellar depends on I/O crates", [line for line in tree.splitlines()[1:] if banned.match(line)])
 
 DB = re.compile(r"\b(sqlx|pgpool|query_as|query_scalar|postgres)\b", re.I)
 rule(
@@ -73,10 +77,10 @@ rule(
 )
 
 rule(
-    "3. api/src/routes reaches api/src/chain",
+    "3. api/src/routes reaches api/src/chain or api/src/anchor",
     [f"{src(e)} -> {target_text(e).split()[0]}"
      for e in E
-     if src(e).startswith("api/src/routes") and "api/src/chain" in target_text(e)],
+     if src(e).startswith("api/src/routes") and ("api/src/chain" in target_text(e) or "api/src/anchor" in target_text(e))],
 )
 
 # A string literal holding a URL or a Stellar service host (identifiers such as `horizon.url` do not count).
@@ -93,6 +97,37 @@ for path in [*(ROOT / "api/src/chain").rglob("*.rs"), *(ROOT / "api/stellar/src"
         if HOST.search(line):
             hard.append(f"{rel}:{i}: {line.strip()}")
 rule("4. hardcoded Stellar service URLs outside tests", hard)
+
+NET = re.compile(r"\b(reqwest|tokio|hyper|tcpstream|tcplistener|udpsocket|std::net|url)\b", re.I)
+rule(
+    "5a. graph: api/signer reaches network code",
+    [f"{src(e)} -> {target_text(e).split()[0]} [{e['relation']}]"
+     for e in E
+     if src(e).startswith("api/signer/src") and not is_test(src(e)) and NET.search(target_text(e))],
+)
+signer_tree = subprocess.run(
+    ["cargo", "tree", "-p", "actevidence-anchor-signer", "-e", "normal", "--prefix", "none"],
+    cwd=ROOT / "api", capture_output=True, text=True, check=True,
+).stdout
+rule("5b. cargo tree: the signer depends on network or async crates",
+     [line for line in signer_tree.splitlines()[1:] if banned.match(line)])  # [0] is the crate itself
+api_tree = subprocess.run(
+    ["cargo", "tree", "-p", "actevidence-api", "-e", "normal", "--prefix", "none", "--depth", "1"],
+    cwd=ROOT / "api", capture_output=True, text=True, check=True,
+).stdout
+rule("6. the API crate depends on the signer crate",
+     [line for line in api_tree.splitlines() if line.startswith("actevidence-anchor-signer ")])
+
+KEYGEN = re.compile(r"\b(from_seed|from_secret_strkey|load_keypair|SigningKey::from)\b")
+keygen = []
+for path in (ROOT / "api").rglob("*.rs"):
+    rel = str(path.relative_to(ROOT))
+    if "/target/" in rel or rel.startswith(("api/signer/", "api/stellar/")) or is_test(rel):
+        continue
+    for i, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if not line.lstrip().startswith("//") and KEYGEN.search(line):
+            keygen.append(f"{rel}:{i}: {line.strip()}")
+rule("7. non-test code outside the signer and actevidence-stellar creates a key", keygen)
 
 print("== most connected nodes")
 deg = collections.Counter()

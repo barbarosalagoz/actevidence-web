@@ -29,6 +29,9 @@ enum Command {
     },
     /// Read a staff token from stdin and print the SHA-256 to configure as STAFF_TOKEN_SHA256.
     HashStaffToken,
+    /// Run the Stellar anchor worker (testnet only; docs/VERIFIED.md). It never holds a key: it asks the
+    /// anchor signer on ANCHOR_SIGNER_SOCKET.
+    AnchorWorker,
     /// Health probe for container healthchecks (the runtime image has no shell or curl).
     Probe {
         #[arg(long, default_value = "http://127.0.0.1:8080/readyz")]
@@ -125,7 +128,63 @@ async fn main() -> Result<()> {
             Ok(())
         }
         Command::Serve => serve(Config::from_env()?).await,
+        Command::AnchorWorker => anchor_worker().await,
     }
+}
+
+/// `<hostname>:<pid>`, restricted to the characters the queue accepts for a worker id.
+fn worker_id() -> String {
+    let host = std::fs::read_to_string("/etc/hostname")
+        .ok()
+        .or_else(|| std::env::var("HOSTNAME").ok())
+        .unwrap_or_else(|| "worker".into());
+    let host: String = host
+        .trim()
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
+        .take(60)
+        .collect();
+    format!(
+        "{}:{}",
+        if host.is_empty() { "worker" } else { &host },
+        std::process::id()
+    )
+}
+
+async fn anchor_worker() -> Result<()> {
+    let lookup = |name: &str| {
+        if name == "DATABASE_URL_ANCHOR_WORKER" {
+            secret_from_env(name).ok()
+        } else {
+            std::env::var(name).ok()
+        }
+    };
+    let settings = actevidence_api::anchor::config::from_lookup(&lookup, worker_id())
+        .map_err(anyhow::Error::msg)?;
+    let http = reqwest::Client::builder()
+        .timeout(Duration::from_secs(30))
+        .build()?;
+    let rpc = actevidence_api::chain::rpc::Rpc::new(http, settings.rpc_url.clone());
+    let served = rpc
+        .network_passphrase()
+        .await
+        .context("reading the RPC node's network")?;
+    anyhow::ensure!(
+        served == settings.worker.network.passphrase(),
+        "the RPC node serves another network than STELLAR_NETWORK_PASSPHRASE"
+    );
+    let db = pool(&settings.database_url, 2).await?;
+    tracing::info!(
+        event = "anchor_worker.ready",
+        worker = %settings.worker.worker_id,
+        issuer = %settings.worker.issuer,
+        signer = %settings.worker.signer_public,
+        network = "testnet",
+        "anchor worker started"
+    );
+    let worker = actevidence_api::anchor::worker::Worker::new(db, rpc, settings.worker);
+    worker.run(settings.idle, shutdown()).await;
+    Ok(())
 }
 
 async fn serve(cfg: Config) -> Result<()> {
