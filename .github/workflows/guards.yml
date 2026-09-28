@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: guards-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   name-guard:
     runs-on: ubuntu-latest

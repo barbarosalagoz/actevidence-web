@@ -151,6 +151,10 @@ There is **no public admin UI**, and none is planned.
 The security and deploy workflows also run weekly, so a new advisory or an expired exception fails without
 a code change.
 
+**Actions usage:** a newer push to the same branch or PR cancels the older run of every workflow. The
+heavy workflows (api, engine, images, security, deploy, web) skip changes that touch only documentation
+(`docs/**`, top-level and component READMEs); guards always run, and release tags always build.
+
 ## 7. Accepted exceptions
 
 `security/exceptions.yml` is the single register. Each entry has a reason, an owner and an expiry at most
