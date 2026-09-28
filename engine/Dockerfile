@@ -7,7 +7,7 @@
 # the official slim image and the three shared libraries its modules need. Modules whose libraries would
 # pull in more of Debian (curses, readline, dbm, uuid, crypt, sqlite, tkinter) are left out: the engine
 # uses none of them.
-FROM docker.io/library/python:3.12.14-slim-trixie@sha256:2f17fc044b579bab302c2e8054d3a686e2cb9a83de48e70534b94cd8ebbe06a9 AS python
+FROM docker.io/library/python:3.14.6-slim-trixie@sha256:7bec7ddcddeff7975d6ba9b4be7dd6f6b2f55e7491539145e2978f7f97ce9144 AS python
 RUN set -eu; \
     d=/usr/local/lib/python3.12; \
     rm -rf "$d"/ensurepip "$d"/idlelib "$d"/tkinter "$d"/turtledemo "$d"/test "$d"/lib2to3 "$d"/sqlite3 "$d"/curses "$d"/dbm \
@@ -19,7 +19,7 @@ RUN set -eu; \
 
 # Dependencies, in the untouched slim image (it still has pip). Every package is pinned and hash-checked;
 # wheels only, so nothing is compiled or run at install time. pip itself is not kept.
-FROM docker.io/library/python:3.12.14-slim-trixie@sha256:2f17fc044b579bab302c2e8054d3a686e2cb9a83de48e70534b94cd8ebbe06a9 AS deps
+FROM docker.io/library/python:3.14.6-slim-trixie@sha256:7bec7ddcddeff7975d6ba9b4be7dd6f6b2f55e7491539145e2978f7f97ce9144 AS deps
 COPY requirements.lock /tmp/requirements.lock
 RUN python -m venv /venv \
  && /venv/bin/pip install --no-cache-dir --require-hashes --only-binary=:all: --no-deps -r /tmp/requirements.lock \
