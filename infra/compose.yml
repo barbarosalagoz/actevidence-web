@@ -49,7 +49,7 @@ services:
     environment:
       POSTGRES_PASSWORD_FILE: /run/secrets/pg_superuser
       POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256 --data-checksums
-    secrets: [pg_superuser, pw_ae_migrator, pw_ae_api_public, pw_ae_api_staff, pw_ae_maintenance, pw_ae_api_engine]
+    secrets: [pg_superuser, pw_ae_migrator, pw_ae_api_public, pw_ae_api_staff, pw_ae_maintenance, pw_ae_api_engine, pw_ae_anchor_worker]
     volumes:
       - pgdata:/var/lib/postgresql
       - pg-server-tls:/server-tls:ro
@@ -151,6 +151,7 @@ secrets:
   pw_ae_api_staff: { file: ./secrets/pw_ae_api_staff }
   pw_ae_maintenance: { file: ./secrets/pw_ae_maintenance }
   pw_ae_api_engine: { file: ./secrets/pw_ae_api_engine }
+  pw_ae_anchor_worker: { file: ./secrets/pw_ae_anchor_worker }
   db_url_migrator: { file: ./secrets/db_url_migrator }
   db_url_public: { file: ./secrets/db_url_public }
   db_url_staff: { file: ./secrets/db_url_staff }

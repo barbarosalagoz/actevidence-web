@@ -102,6 +102,8 @@ system is "secure". §8 lists every known gap; §7 the accepted exceptions proce
 | Audit log | 24 months; identifiers and rules only, no personal data | `app.purge_expired()` |
 | Rate-limit counters, nonces, engine token ids, navigation timestamps | 1 day / on expiry | `app.purge_expired()` |
 | Sent notifications (no personal data) | 30 days | `app.purge_expired()` |
+| ActEvidence Verified index (public ID, PDF hash, transaction hash, anchor time, status, anchor history) | Indefinitely; never purged (a purged report only unlinks it) | Not in `app.purge_expired()`; triggers stop deletion (docs/VERIFIED.md) |
+| Issued report PDF bytes | No automatic purge until a contractual retention period is defined | `app.report_files`, immutable |
 | Backups | About 4 weeks (4 full cycles) | pgBackRest `repo1-retention-full=4` |
 | Engine batch runs (outreach dry runs) | While the findings are live, then deleted by hand | docs/ART50_SCAN.md |
 

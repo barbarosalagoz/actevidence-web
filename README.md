@@ -10,7 +10,7 @@ Monorepo for **ActEvidence** (actevidence.tech): EU AI Act Article 50 education 
 | `db/` | PostgreSQL 18 bootstrap roles and sqlx migrations | ✅ P2 |
 | `engine/` | ActEvidence Engine (Python): art50 scanner, queue worker, sandboxed browser, SSRF egress proxy, see [engine/README.md](engine/README.md) | ✅ P3 |
 | `infra/` | Local compose (PostgreSQL with TLS, API, Mailpit; engine in `compose.engine.yml`), production server stack and host baseline (`infra/deploy/`), backup restore drill (`infra/backup/`) | ✅ P4 |
-| `docs/` | [Architecture](docs/ARCHITECTURE.md), [Hosting](docs/HOSTING.md), [Deploy runbook](docs/DEPLOY.md), [Security](docs/SECURITY.md), [art50-scan](docs/ART50_SCAN.md) | |
+| `docs/` | [Architecture](docs/ARCHITECTURE.md), [ActEvidence Verified](docs/VERIFIED.md), [Hosting](docs/HOSTING.md), [Deploy runbook](docs/DEPLOY.md), [Security](docs/SECURITY.md), [art50-scan](docs/ART50_SCAN.md) | |
 
 ## Web
 

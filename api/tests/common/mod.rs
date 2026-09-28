@@ -43,6 +43,7 @@ pub async fn role_pool(
         "ae_api_staff" => "SET ROLE ae_api_staff",
         "ae_maintenance" => "SET ROLE ae_maintenance",
         "ae_api_engine" => "SET ROLE ae_api_engine",
+        "ae_anchor_worker" => "SET ROLE ae_anchor_worker",
         other => panic!("unknown role {other}"),
     };
     PgPoolOptions::new()

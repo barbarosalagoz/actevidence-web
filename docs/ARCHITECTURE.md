@@ -71,7 +71,7 @@ The public listener sits behind Cloudflare Tunnel. The staff listener is publish
 
 ## Data model (P2)
 
-Tables: `leads`, `scan_requests`, `scan_jobs`, `findings`, `evidence`, `reports`, `audit_log` (append-only), `rate_limits`, and (P3) `engine_credentials`, `engine_token_jtis` (token replay cache) and `host_navigations` (the shared politeness clock).
+Tables: `leads`, `scan_requests`, `scan_jobs`, `findings`, `evidence`, `reports`, `audit_log` (append-only), `rate_limits`, and (P3) `engine_credentials`, `engine_token_jtis` (token replay cache), `host_navigations` (the shared politeness clock), and (ActEvidence Verified, docs/VERIFIED.md) `issued_reports`, `report_files`, `anchors` and `anchor_attempts`.
 
 **Human review gate:**
 - A scan request is only queued after a staff approval.
@@ -85,6 +85,7 @@ Tables: `leads`, `scan_requests`, `scan_jobs`, `findings`, `evidence`, `reports`
 - `ae_api_staff` is used by the staff listener. It can read everything for review, and has column-level updates (lead status, review decisions, engagement end, report release).
 - `ae_maintenance` runs the retention purge and the notification outbox, and cannot read leads.
 - `ae_api_engine` (P3) is used by the API's engine routes. It can execute the queue functions (`app.claim_scan_job` and friends, `SECURITY DEFINER`, each checking the caller's lease) and nothing else: it cannot select from or write to any table.
+- `ae_anchor_worker` (ActEvidence Verified) is used by the Stellar anchor worker. It can execute the anchor queue functions and nothing else. See docs/VERIFIED.md.
 - There is no database role for the engine itself: the engine never connects to the database.
 - The audit log is append-only, enforced by a trigger that also stops the owner.
 
