@@ -1,4 +1,5 @@
 import { Logo } from '@/components/brand/Logo';
+import { assistantEnabled } from '@/config/features';
 import { nav, site } from '@/config/site';
 import s from './SiteFooter.module.css';
 
@@ -47,6 +48,12 @@ export function SiteFooter() {
           <p>
             <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>
           </p>
+          {assistantEnabled && (
+            <p>
+              {/* A plain link: no script on marketing pages. The assistant lives on /assistant/ only. */}
+              <a href="/assistant/">Ask our AI assistant</a>
+            </p>
+          )}
           <address>
             {site.legalEntity.relationship}
             <br />

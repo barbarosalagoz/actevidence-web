@@ -55,6 +55,16 @@ jobs:
         run: |
           npm run build
           npx playwright test e2e/form.e2e.ts e2e/pages.e2e.ts
+      # The AI assistant is behind PUBLIC_ENV__ASSISTANT (off by default); keep it tested. The API is simulated
+      # in the browser; the storage inventory loads Cloudflare Turnstile with its public testing site key.
+      - name: Build and test with the AI assistant
+        env:
+          PUBLIC_ENV__ASSISTANT: '1'
+          PUBLIC_ENV__API_BASE: http://127.0.0.1:8080
+        run: |
+          npm run build
+          ../scripts/name-guard.sh dist
+          npx playwright test e2e/assistant.e2e.ts e2e/pages.e2e.ts e2e/storage-inventory.e2e.ts
       - name: npm audit (production dependencies)
         run: npm audit --omit=dev --audit-level=high
 
