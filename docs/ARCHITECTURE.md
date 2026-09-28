@@ -43,6 +43,44 @@ Status: P1 implements `web/`. P2 implements `api/`, `db/` and the local stack in
 - **Brand:** the official marks in `/brand/` are the source of truth. `npm run brand` copies them byte-for-byte, embeds them unchanged in the lockups (the wordmark is outlined), and renders them for the favicon set and the OG image. Tests enforce all of this.
 - **Content:** copy lives in `src/i18n/en/*.ts`, articles in `src/content/resources/<lang>/*.md` (schema-checked). Turkish can be added as a parallel locale.
 
+## AI assistant (behind `PUBLIC_ENV__ASSISTANT`, off by default)
+
+A showcase of Article 50 done right. Not live: it needs the API server and the reviews in DEPLOY.md
+("AI assistant go-live").
+
+- **Flag:** `PUBLIC_ENV__ASSISTANT=1` builds `/assistant/`, `/assistant/how-it-works/`, the footer link
+  "Ask our AI assistant" and the assistant's parts of the privacy and cookies pages. Without it, Vike
+  never sees the assistant's pages (`vite.config.ts` sets `VIKE_CRAWL`) and postbuild fails on any trace
+  of it. The API has its own switch, `CHAT_ENABLED` (default off).
+- **Where it runs:** only on `/assistant/`. Marketing pages carry a plain link and no script.
+  `/assistant/` renders the "AI assistant" label and the first message (the disclosure, in the page's
+  language) at build time, with the input disabled; `/chat/start.js` (a few hundred bytes) shows
+  "Start the assistant", and only that press loads `/chat/chat.js`, fetches the status and loads
+  Cloudflare Turnstile. Only `/assistant/` gets the API origin and Turnstile in its CSP.
+- **Scope:** answers only from `content/assistant/knowledge.md` (site copy plus a FAQ in which every
+  entry records the owner's review and, for Article 50 entries, counsel's). The API compiles it in as
+  data; out-of-scope and legal-advice questions get a polite refusal and `barbaros@actevidence.tech`.
+  Production refuses to start (API) or build (web) while an entry is unreviewed.
+- **Model:** Claude Sonnet 5 (`claude-sonnet-5`) through the Messages API over plain HTTPS
+  (`api/src/chat/anthropic.rs`), streamed, low effort, the knowledge file and instructions served from
+  the prompt cache. A `refusal` stop is never shown or signed.
+- **Flow:** `GET /v1/chat/status` (switch, daily cap, Turnstile site key) → Turnstile →
+  `POST /v1/chat/session` (signed 30-minute chat token) → `POST /v1/chat/messages` with the history
+  (server-sent events: `delta`, then `done` with a signature over the reply, or `blocked`, `refused`
+  or `error`).
+- **Controls:** Turnstile before the first message; per-IP, global and per-conversation limits; message
+  and conversation length caps; a hard daily spend cap (`CHAT_DAILY_SPEND_CAP_USD`, default $3): the
+  worst case is reserved in `chat_usage` before each call and settled after it. At the cap the widget
+  says the assistant is unavailable today and gives the email address.
+- **Prompt injection:** visitor text only in `user` messages; the knowledge file escaped and wrapped as
+  data; assistant turns in the history must carry the server's HMAC; a canary and instruction
+  fingerprints stop a reply before any part of it is forwarded. Plumbing tests in `api/tests/chat_api.rs`;
+  real-model checks in `api/tests/chat_live.rs` (manual `chat-live` workflow).
+- **Privacy:** no transcripts and no message content in logs: `chat_usage` holds daily counts, tokens,
+  money and error codes (13 months). The conversation lives in the tab's memory; our code stores nothing
+  in the browser. Turnstile keeps one security entry in its own frame, only after "Start the assistant"
+  (measured by `web/e2e/storage-inventory.e2e.ts`).
+
 ## API routes (P2)
 
 The generated OpenAPI documents are in `api/openapi/public.json` and `api/openapi/staff.json`.
@@ -53,6 +91,7 @@ The generated OpenAPI documents are in `api/openapi/public.json` and `api/openap
 | `POST /v1/review-requests` | public | Contact form. Stores a lead, an audit row and an outbox notification in one transaction |
 | `POST /v1/scan-requests` | public | Request a scan of one public URL. Enters `pending_approval` and returns a status token |
 | `GET /v1/scan-requests/{token}/status` | public | Coarse status only (received, in_review, completed, closed) |
+| `GET /v1/chat/status`, `POST /v1/chat/session`, `POST /v1/chat/messages` | public | The AI assistant (above; off unless `CHAT_ENABLED=true`) |
 | `GET /healthz`, `/readyz` | public | Liveness, and readiness (database reachable) |
 | `GET /staff/v1/leads`, `POST /staff/v1/leads/{id}/status` | **staff** | Read leads (only here), set status |
 | `POST /staff/v1/engagements`, `POST /staff/v1/engagements/{id}/end` | **staff** | Mark paying clients; the contract end starts the 12-month clock |

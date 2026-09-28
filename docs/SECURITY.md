@@ -21,6 +21,7 @@ system is "secure". §8 lists every known gap; §7 the accepted exceptions proce
 | A5 | Website integrity (content, CSP, brand) | Defacement or script injection harms visitors and trust |
 | A6 | Availability of the form and the API; the backups | Lost leads; lost data |
 | A7 | Our reputation as a polite scanner | The scanner must not become an attack or abuse tool |
+| A8 | The AI assistant (behind a flag, not live): its instructions, what it tells visitors, its spend | It must disclose that it is an AI, stay within the knowledge file, never give legal advice or a verdict, and not become a free LLM or a cost sink |
 
 ### Actors
 
@@ -28,6 +29,7 @@ system is "secure". §8 lists every known gap; §7 the accepted exceptions proce
 - **Malicious scan requester:** tries to make the engine fetch internal addresses (SSRF), scan third parties at volume, or exfiltrate data through reports.
 - **Hostile target website:** a page built to attack the browser (a Chromium exploit, drive-by download, crafted redirects, huge responses) or to probe the network behind it.
 - **Compromised engine machine** (your laptop): can steal the engine key and use its four queue operations.
+- **Assistant abusers:** prompt injection (reveal or change the instructions, role-play as a person or a lawyer, forged history), using it as a free LLM, running up the model bill.
 - **Staff-token theft, or insider error.**
 - **Supply chain:** npm, crates.io, PyPI, container images, GitHub Actions.
 - **Infrastructure providers:** Cloudflare, Hetzner, Tailscale, GitHub, the SMTP relay, Healthchecks.io. Trusted, under data processing agreements.
@@ -57,6 +59,7 @@ system is "secure". §8 lists every known gap; §7 the accepted exceptions proce
 | **Unreviewed or incorrect findings reaching a client** | Findings start `pending_review`; the payload cannot set a review status; legal-conclusion words refused by the engine and the API. Reports are built only from approved findings, and only once every finding has a decision (`app.build_report`). Approval needs the hash of the reviewed content. Release is a separate staff call that repeats the hash and the phrase `RELEASE <report id>`, allows one released version per request, and is audited. The staff role cannot write reports directly, no other role can build or release, and a trigger blocks any other transition, even for the owner. Nothing is sent automatically: delivery to the client stays manual | ✅ Tested (`api/tests/reports.rs`) |
 | **Personal data in evidence** | Images and detected staff names blacked out; uncertain greetings `needs_review` and shown first; the database refuses unmasked screenshots; staff can view only masked screenshots, and every view is audited | ✅ Tested (name detection is rule-based: §8) |
 | **Spam and lead-form abuse** | Turnstile (server-side), honeypot, dwell token, CSRF, per-IP limit, 16 KB body limit | ✅ Tested (widget: §8) |
+| **AI assistant abuse** (prompt injection, forged history, free-LLM use, spend) | Scope limited to a reviewed knowledge file; visitor text only in `user` messages; signed assistant turns; canary and fingerprints stop quoting replies; `refusal` stops never shown; Turnstile, per-IP/global/per-conversation limits, length caps, a hard daily spend cap reserved before each call; key only in a secret file on the server; no message content stored or logged | ✅ Plumbing tested (`api/tests/chat_api.rs`); real-model checks manual (`chat-live`) |
 | **XSS or script injection on the site** | React escaping; no inline code (build fails); CSP `script-src 'self'` | ✅ Tested |
 | **Engine key theft** | Key only on the laptop (0600, refused if writable by others); short-lived, single-use, bound, scoped tokens; the engine can read nothing; revocation and rotation through the staff API | ✅ Tested |
 | **Staff token theft** | Only reachable over the tailnet from your devices (ACL); hash stored, not the token; rotation in DEPLOY.md | 🟡 One shared token, no per-person identity (§8) |
@@ -102,6 +105,8 @@ system is "secure". §8 lists every known gap; §7 the accepted exceptions proce
 | Audit log | 24 months; identifiers and rules only, no personal data | `app.purge_expired()` |
 | Rate-limit counters, nonces, engine token ids, navigation timestamps | 1 day / on expiry | `app.purge_expired()` |
 | Sent notifications (no personal data) | 30 days | `app.purge_expired()` |
+| AI assistant usage counters (daily totals, no messages, no personal data) | 13 months | `app.chat_usage_maintenance()` with the purge |
+| AI assistant messages | Not stored or logged by us; in the visitor's tab only. Anthropic's retention: see the privacy notice (legal review pending) | — |
 | Backups | About 4 weeks (4 full cycles) | pgBackRest `repo1-retention-full=4` |
 | Engine batch runs (outreach dry runs) | While the findings are live, then deleted by hand | docs/ART50_SCAN.md |
 
