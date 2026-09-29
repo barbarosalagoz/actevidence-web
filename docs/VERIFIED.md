@@ -135,7 +135,7 @@ text only from this document (`web/src/verify/wording.ts`, checked by `web/tests
   with one of ActEvidence's signing keys."; "The signature does not verify with ActEvidence's signing
   keys."
 
-### Test network variants (asked for by the owner on 29 Sep 2026)
+### Test network variants (asked for and approved by the owner on 29 Sep 2026)
 
 While the page runs on the Stellar test network, every sentence that names the network says so; the page
 picks the variant from its build (`wordingFor` in `web/src/verify/wording.ts`). On the public network the
