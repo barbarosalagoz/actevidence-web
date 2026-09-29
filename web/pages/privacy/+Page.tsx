@@ -1,9 +1,14 @@
+import { ASSISTANT_EMAIL } from '@/assistant/strings';
 import { LegalLayout } from '@/components/layout/LegalLayout';
+import { Placeholder } from '@/components/ui/Placeholder';
+import { assistantEnabled } from '@/config/features';
 import { site } from '@/config/site';
 
 const mail = <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>;
 
 // Describes the site as deployed: static pages, no form, no API. Update before PUBLIC_ENV__CONTACT_FORM=1.
+// With PUBLIC_ENV__ASSISTANT=1 it adds the AI assistant section: a draft for legal review, whose
+// placeholders block production builds until counsel has reviewed it (docs/DEPLOY.md).
 export default function Page() {
   const a = site.legalEntity.address;
   return (
@@ -15,10 +20,17 @@ export default function Page() {
       </p>
 
       <h2>Visiting this website</h2>
-      <p>
-        This website sets no cookies and stores nothing in your browser. It uses no analytics, no advertising and no
-        tracking, and it loads nothing from third parties. It has no forms.
-      </p>
+      {assistantEnabled ? (
+        <p>
+          This website sets no cookies and stores nothing in your browser. It uses no analytics, no advertising and no
+          tracking. Apart from the AI assistant (below), it loads nothing from third parties and has no forms.
+        </p>
+      ) : (
+        <p>
+          This website sets no cookies and stores nothing in your browser. It uses no analytics, no advertising and no
+          tracking, and it loads nothing from third parties. It has no forms.
+        </p>
+      )}
       <p>
         The pages are delivered by Cloudflare, which necessarily processes technical data such as your IP address to
         deliver them and protect the site. We do not keep access logs of our own.
@@ -33,6 +45,8 @@ export default function Page() {
       </p>
       <p>We do not sell your data or use it for marketing.</p>
 
+      {assistantEnabled && <AssistantSection />}
+
       <h2>Your rights</h2>
       <p>
         Depending on the law that applies to you, you may have rights to access, correct or delete your personal data,
@@ -46,5 +60,46 @@ export default function Page() {
         date of the latest version on this page.
       </p>
     </LegalLayout>
+  );
+}
+
+function AssistantSection() {
+  const assistantMail = <a href={`mailto:${ASSISTANT_EMAIL}`}>{ASSISTANT_EMAIL}</a>;
+  return (
+    <>
+      <h2 id="assistant">The AI assistant</h2>
+      <Placeholder label="Legal review of this section by Av. Elif Özel Yücetürk" block>
+        Draft for legal review. Remove this marker only after counsel has approved the section below.
+      </Placeholder>
+      <p>
+        The <a href="/assistant/">AI assistant</a> answers questions about our services and the basics of Article 50. It
+        runs only when you start it on its page. Please do not share personal or confidential information with it.
+      </p>
+      <p>
+        <strong>What is processed.</strong> The messages you type, and the assistant’s earlier replies in the same
+        conversation, are sent to our server and from there to Anthropic, PBC, which provides the AI model (Claude) and
+        processes them on our behalf to write each reply. We send nothing else about you. Our server does not store or
+        log what you write: it keeps daily totals only (numbers of conversations and messages, tokens used, cost and
+        error counts). The conversation itself exists only in your browser tab and is gone when you close it.
+      </p>
+      <p>
+        <strong>Security check.</strong> Before your first message, Cloudflare Turnstile checks that the request comes
+        from a person, to prevent abuse. Cloudflare processes technical data such as your IP address for this, and
+        stores one strictly necessary security entry in your browser, only if you use the assistant. See the{' '}
+        <a href="/cookies/">cookies page</a>.
+      </p>
+      <p>
+        <strong>Processors and transfers.</strong> Anthropic, PBC (United States) and Cloudflare, Inc. act as our
+        processors for the assistant. <Placeholder label="Transfer mechanism for Anthropic and Cloudflare (counsel)" />
+      </p>
+      <p>
+        <strong>Retention at Anthropic.</strong>{' '}
+        <Placeholder label="How long Anthropic keeps assistant messages under its current commercial terms and DPA (owner and counsel)" />
+      </p>
+      <p>
+        <strong>Legal basis.</strong> <Placeholder label="Legal basis for the assistant (counsel)" />
+      </p>
+      <p>To reach a person instead, email {assistantMail}.</p>
+    </>
   );
 }

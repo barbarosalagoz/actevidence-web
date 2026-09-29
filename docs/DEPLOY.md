@@ -266,6 +266,46 @@ version before releasing. Then send the released report to the client yourself.
    compare row counts with production (`SELECT count(*) FROM app.leads`, …).
 3. Delete the volume and `/tmp/pgbr.conf`. Record the date and the result in your notes.
 
+## AI assistant go-live
+
+The assistant is built but off (`PUBLIC_ENV__ASSISTANT` unset on the site, `CHAT_ENABLED=false` on the
+API). Turn it on only when every item below is done, in this order.
+
+1. [ ] **API server provisioned and live** (steps 5 to 11 and the launch checklist below). Not done yet:
+       the owner decides on provisioning after the Ministry meeting.
+2. [ ] **Anthropic:** an organisation and API key for production, with a monthly spend limit set in the
+       Anthropic console above the daily cap (defence in depth); the commercial terms and DPA accepted.
+       Put the key in `/etc/actevidence/secrets/anthropic_api_key` (0400, owner 65532), never in the
+       environment or the repository. A separate key, with its own low limit, for the `chat-live`
+       workflow (repository environment `chat-live`, secret `ANTHROPIC_API_KEY_CHAT_EVAL`).
+3. [ ] **Turnstile production keys:** a widget for `actevidence.tech`; site key in `actevidence.env`,
+       secret key in `turnstile_secret_key`. Never the testing keys (the production guard refuses them).
+4. [ ] **Knowledge file review:** the owner reviews every FAQ entry in `content/assistant/knowledge.md`
+       and sets `reviewed: true`, `reviewer` and `reviewed_on`.
+5. [ ] **Legal review by Av. Elif Özel Yücetürk:** every entry marked `legal_review: required` (the
+       Article 50 entries, the no-verdicts and data entries), with `legal_reviewed_on` set; and the
+       assistant section of the privacy notice (`web/pages/privacy/+Page.tsx`): processors (Anthropic,
+       Cloudflare), the transfer mechanism, Anthropic's retention and the legal basis. Remove the
+       placeholders only after her approval.
+6. [ ] **Cookies page:** the Turnstile line appears with the flag (check the wording once more against
+       the live measurement, below).
+7. [ ] **API settings:** `CHAT_ENABLED=true`, `CHAT_MODEL=claude-sonnet-5`,
+       `CHAT_DAILY_SPEND_CAP_USD=3` in `actevidence.env`; restart. The API refuses to start if the
+       knowledge file still has unreviewed entries.
+8. [ ] **Live checks before the site links to it:** run the `chat-live` workflow (real model:
+       disclosure, scope refusals, no legal advice, English only, injection attempts) and read the
+       replies; call `GET https://api.actevidence.tech/v1/chat/status` (available, Turnstile site key).
+9. [ ] **Site:** `PUBLIC_ENV__ASSISTANT=1 PUBLIC_ENV__API_BASE=https://api.actevidence.tech npm run
+       build:production` passes (it fails on unreviewed entries and on the privacy placeholders);
+       deploy.
+10. [ ] **After deploy:** open `/assistant/` and have one conversation. Check storage on the live site in
+        the browser's developer tools (Application panel): nothing on any page, and only Turnstile's entry
+        (in its own frame) after "Start the assistant"; CI measures the same on every PR
+        (`web/e2e/storage-inventory.e2e.ts`). Watch `chat_usage` for a week.
+
+To switch it off at any time: `CHAT_ENABLED=false` and restart the API (the page then says the
+assistant is unavailable today); remove the flag from the site build to take the page down.
+
 ## Launch checklist (in order)
 
 1. [ ] Merge the PRs in order (#2 → #3 → #4 → #5, then the launch-gaps PR) and tag `v1.0.0`; images

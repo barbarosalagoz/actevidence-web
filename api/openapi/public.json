@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ActEvidence API (public)",
-    "description": "Public endpoints, reached through Cloudflare Tunnel. The engine endpoints need a PASETO v4.public token signed with a registered engine key, scoped to one operation and bound to its method and path (docs/ARCHITECTURE.md).",
+    "description": "Public endpoints, reached through Cloudflare Tunnel. The assistant endpoints (tag assistant) answer from a curated knowledge file through the Anthropic API; no transcript is stored. The engine endpoints need a PASETO v4.public token signed with a registered engine key, scoped to one operation and bound to its method and path (docs/ARCHITECTURE.md).",
     "license": {
       "name": "UNLICENSED",
       "identifier": "UNLICENSED"
@@ -46,6 +46,158 @@
             }
           },
           "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/chat/messages": {
+      "post": {
+        "tags": [
+          "assistant"
+        ],
+        "operationId": "messages",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatMessagesBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Server-sent events: `delta` {text}, then exactly one of `done` {signature, stopReason}, `blocked` {}, `refused` {} or `error` {status}.",
+            "content": {
+              "text/event-stream": {}
+            }
+          },
+          "403": {
+            "description": "rejected origin, verification_failed (token or history signature)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "rejected: malformed history or message too long",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate_limited or conversation_limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "disabled or cap_reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/chat/session": {
+      "post": {
+        "tags": [
+          "assistant"
+        ],
+        "operationId": "session",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatSessionBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatSessionResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "rejected origin or verification_failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "disabled, cap_reached or unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/chat/status": {
+      "get": {
+        "tags": [
+          "assistant"
+        ],
+        "operationId": "status",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatStatusResponse"
+                }
+              }
+            }
+          },
+          "429": {
             "content": {
               "application/json": {
                 "schema": {
@@ -580,6 +732,129 @@
   },
   "components": {
     "schemas": {
+      "ChatMessage": {
+        "type": "object",
+        "required": [
+          "role",
+          "content"
+        ],
+        "properties": {
+          "content": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "description": "\"user\" or \"assistant\"."
+          },
+          "signature": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Required on assistant turns: the signature from that reply's `done` event."
+          }
+        },
+        "additionalProperties": false
+      },
+      "ChatMessagesBody": {
+        "type": "object",
+        "required": [
+          "chatToken",
+          "messages"
+        ],
+        "properties": {
+          "chatToken": {
+            "type": "string"
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatMessage"
+            },
+            "description": "The conversation so far, oldest first, ending with the visitor's new message."
+          }
+        },
+        "additionalProperties": false
+      },
+      "ChatSessionBody": {
+        "type": "object",
+        "description": "Documentation schema for the session body.",
+        "properties": {
+          "turnstileToken": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ChatSessionResponse": {
+        "type": "object",
+        "required": [
+          "chatToken",
+          "expiresInSeconds"
+        ],
+        "properties": {
+          "chatToken": {
+            "type": "string",
+            "description": "Send back with every message. Valid for 30 minutes."
+          },
+          "expiresInSeconds": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        }
+      },
+      "ChatStatusResponse": {
+        "type": "object",
+        "required": [
+          "available",
+          "turnstileAction",
+          "maxMessageChars",
+          "maxTurns",
+          "paths"
+        ],
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "description": "False when the assistant is switched off or today's spend cap is reached: the widget says it is\nunavailable today and gives the contact email."
+          },
+          "maxMessageChars": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "maxTurns": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Site paths the assistant may mention; the widget links them."
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why it is unavailable: \"disabled\" or \"cap_reached\"."
+          },
+          "turnstileAction": {
+            "type": "string"
+          },
+          "turnstileSiteKey": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Cloudflare Turnstile site key, or null when Turnstile is disabled (development only)."
+          }
+        }
+      },
       "ClaimedJob": {
         "type": "object",
         "required": [
@@ -677,7 +952,7 @@
           },
           "status": {
             "type": "string",
-            "description": "One of: rejected, invalid, rate_limited, too_fast, verification_failed, unauthorized, not_found,\nconflict, unavailable, error."
+            "description": "One of: rejected, invalid, rate_limited, too_fast, verification_failed, unauthorized, not_found,\nconflict, unavailable, disabled, cap_reached, conversation_limit, error."
           }
         }
       },

@@ -5,6 +5,8 @@ interface ImportMetaEnv {
   readonly PUBLIC_ENV__API_BASE?: string;
   /** "1": build /contact/ with the request form (needs the API). Unset: an "Email us" block. */
   readonly PUBLIC_ENV__CONTACT_FORM?: string;
+  /** "1": build the AI assistant (/assistant/ and its links). Unset: no assistant anywhere. */
+  readonly PUBLIC_ENV__ASSISTANT?: string;
 }
 
 interface ImportMeta {

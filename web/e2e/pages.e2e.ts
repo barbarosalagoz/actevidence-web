@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { ROUTES } from './routes';
+import { ALL_ROUTES, assistantEnabled } from './routes';
 
 const formEnabled = process.env.PUBLIC_ENV__CONTACT_FORM === '1';
-const HYDRATED = new Set(formEnabled ? ['/contact/'] : []);
+// Pages that load a script: the connected form, and the assistant's starter on /assistant/.
+const HYDRATED = new Set([...(formEnabled ? ['/contact/'] : []), ...(assistantEnabled ? ['/assistant/'] : [])]);
 
 async function watch(page: Page) {
   const problems: string[] = [];
@@ -24,7 +25,7 @@ async function watch(page: Page) {
   return { problems, scripts };
 }
 
-for (const route of ROUTES) {
+for (const route of ALL_ROUTES) {
   test.describe(route, () => {
     test('renders with metadata, no errors, no third-party requests', async ({ page }) => {
       const { problems, scripts } = await watch(page);
@@ -84,7 +85,7 @@ test('header, footer and favicon use the official mark files', async ({ page, re
 
 test('every internal link resolves', async ({ page, request }) => {
   const links = new Set<string>();
-  for (const route of ROUTES) {
+  for (const route of ALL_ROUTES) {
     await page.goto(route);
     for (const href of await page.locator('a[href^="/"]').evaluateAll((as) => as.map((a) => a.getAttribute('href')!))) {
       links.add(href.split('#')[0]!);

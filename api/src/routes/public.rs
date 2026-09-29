@@ -84,11 +84,11 @@ impl<S: Send + Sync, T: serde::de::DeserializeOwned> FromRequest<S> for ApiJson<
     }
 }
 
-fn now_ms() -> u64 {
+pub(crate) fn now_ms() -> u64 {
     u64::try_from(OffsetDateTime::now_utc().unix_timestamp_nanos() / 1_000_000).unwrap_or(0)
 }
 
-fn check_origin(state: &AppState, headers: &HeaderMap) -> ApiResult<()> {
+pub(crate) fn check_origin(state: &AppState, headers: &HeaderMap) -> ApiResult<()> {
     let origin = headers
         .get(header::ORIGIN)
         .and_then(|v| v.to_str().ok())
@@ -100,7 +100,7 @@ fn check_origin(state: &AppState, headers: &HeaderMap) -> ApiResult<()> {
     }
 }
 
-async fn rate_limit(
+pub(crate) async fn rate_limit(
     state: &AppState,
     (scope, limit, window): (&str, i32, i32),
     subject: &[u8; 32],
@@ -170,7 +170,7 @@ async fn consume_nonce(state: &AppState, session: &SessionCheck) -> ApiResult<()
     }
 }
 
-async fn check_turnstile(
+pub(crate) async fn check_turnstile(
     state: &AppState,
     body: &Map<String, Value>,
     ip: &str,

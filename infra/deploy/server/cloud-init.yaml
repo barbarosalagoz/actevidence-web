@@ -384,6 +384,13 @@ write_files:
         put staff_token_sha256 65532 "$(printf '%s' "$token" | sha256sum | cut -d' ' -f1)"
         echo "STAFF TOKEN (shown once; store it in your password manager): $token"
       fi
+      # anthropic_api_key is optional: while it is empty the AI assistant stays off.
+      if [ ! -s anthropic_api_key ]; then
+        : > anthropic_api_key
+        chown 65532:65532 anthropic_api_key
+        chmod 0400 anthropic_api_key
+        echo "note: anthropic_api_key is empty: the AI assistant stays off (CHAT_ENABLED=false) until you add it"
+      fi
       missing=0
       for f in pgbackrest.conf:70 tunnel_credentials.json:65532 turnstile_secret_key:65532 smtp_url:65532; do
         name=${f%%:*} owner=${f#*:}

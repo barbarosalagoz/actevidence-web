@@ -40,6 +40,13 @@ Every secret can be given directly, or as `NAME_FILE` pointing to a file (Docker
 | `SMTP_URL`, `NOTIFY_TO`, `NOTIFY_FROM` | for notifications | Notifications carry identifiers only |
 | `STAFF_QUEUE_URL` | no | Link in notifications |
 | `RETENTION_INTERVAL_SECS`, `OUTBOX_INTERVAL_SECS` | no | Defaults 86400 and 30 |
+| `CHAT_ENABLED` | no | `true` turns the AI assistant on (kill switch; default off). Refused in production while `content/assistant/knowledge.md` has unreviewed entries |
+| `ANTHROPIC_API_KEY` | when `CHAT_ENABLED=true` | Secret file on the server (`anthropic_api_key`); never in the environment |
+| `CHAT_MODEL` | no | Default `claude-sonnet-5` |
+| `CHAT_DAILY_SPEND_CAP_USD` | no | Hard daily cap on model spend, default `3` |
+| `CHAT_PRICE_INPUT_USD_PER_MTOK`, `CHAT_PRICE_OUTPUT_USD_PER_MTOK` | no | Defaults 2 and 10 (Sonnet 5); change with `CHAT_MODEL` |
+| `CHAT_MAX_OUTPUT_TOKENS`, `CHAT_MAX_MESSAGE_CHARS`, `CHAT_MAX_TURNS` | no | Defaults 1200, 500 and 10 |
+| `ANTHROPIC_BASE_URL`, `TURNSTILE_TEST_ACCEPT_TESTING_KEYS` | tests only | Refused in production |
 
 ## Tests
 

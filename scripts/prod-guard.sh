@@ -29,6 +29,10 @@ FORBIDDEN=(
   'APP_ENV[:=][[:space:]]*"?(development|test)'
   'mailpit'
   'E2E_API'
+  'TURNSTILE_TEST_ACCEPT_TESTING_KEYS'
+  '1x0{20,}AA'
+  'ANTHROPIC_BASE_URL'
+  'anthropic-mock'
   'fixture-site|canary'
   '--no-sandbox'
   'chromiumSandbox:[[:space:]]*false'
@@ -77,7 +81,8 @@ dummy_secrets() {
   dir=$(mktemp -d)
   for s in pg_superuser pw_ae_migrator pw_ae_api_public pw_ae_api_staff pw_ae_maintenance pw_ae_api_engine \
            pgbackrest.conf db_url_migrator db_url_public db_url_staff db_url_maintenance db_url_engine \
-           form_signing_key ip_hash_key staff_token_sha256 turnstile_secret_key smtp_url tunnel_credentials.json \
+           form_signing_key ip_hash_key staff_token_sha256 turnstile_secret_key smtp_url anthropic_api_key \
+           tunnel_credentials.json \
            engine_key engine_credential_id browser_ws_path; do : > "$dir/$s"; done
   echo "$dir"
 }
@@ -172,6 +177,9 @@ self_test() {
     "infra/deploy/sync.sh|  infra/compose.e2e.yml"
     "infra/deploy/server/host/etc/docker/daemon.json|  \"hosts\": [\"shop.test\"]"
     "engine/browser/launch-server.mjs|  chromiumSandbox: false,"
+    "infra/deploy/server/compose.yml|      TURNSTILE_TEST_ACCEPT_TESTING_KEYS: \"true\""
+    "infra/deploy/server/env.example|ANTHROPIC_BASE_URL=http://anthropic-mock:8787"
+    "infra/deploy/server/compose.yml|      TURNSTILE_SITE_KEY: 1x00000000000000000000AA"
   )
   # Baseline: an untouched copy must pass, or every "catch" below would be meaningless.
   tmp=$(mktemp -d)

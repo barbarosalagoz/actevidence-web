@@ -300,6 +300,7 @@ async fn turnstile_app(
             site_key: "site-key".into(),
             secret: "turnstile-secret".into(),
             verify_url: format!("{}/siteverify", server.uri()).parse().unwrap(),
+            accept_testing_keys: false,
         },
     )
     .await

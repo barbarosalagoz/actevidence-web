@@ -125,9 +125,15 @@ services:
       NOTIFY_FROM: ${NOTIFY_FROM:-ActEvidence <forms@actevidence.tech>}
       STAFF_QUEUE_URL: ${STAFF_QUEUE_URL:?set STAFF_QUEUE_URL}
       ENGINE_TOKEN_AUDIENCE: api.actevidence.tech
+      # AI assistant. CHAT_ENABLED is the kill switch: anything but "true" answers "unavailable today".
+      # Production refuses CHAT_ENABLED=true while the knowledge file has unreviewed entries.
+      CHAT_ENABLED: ${CHAT_ENABLED:-false}
+      CHAT_MODEL: ${CHAT_MODEL:-claude-sonnet-5}
+      CHAT_DAILY_SPEND_CAP_USD: ${CHAT_DAILY_SPEND_CAP_USD:-3}
+      ANTHROPIC_API_KEY_FILE: /run/secrets/anthropic_api_key
       RUST_LOG: info
     secrets: [db_url_public, db_url_staff, db_url_maintenance, db_url_engine, form_signing_key, ip_hash_key,
-              staff_token_sha256, turnstile_secret_key, smtp_url]
+              staff_token_sha256, turnstile_secret_key, smtp_url, anthropic_api_key]
     volumes: [pg-ca:/tls:ro]
     tmpfs: ["/tmp:size=16m,noexec,nosuid,nodev"]
     # Staff listener: loopback only; `tailscale serve --tcp 8081` publishes it on the tailnet.
@@ -186,4 +192,6 @@ secrets:
   staff_token_sha256: { file: "${SECRETS_DIR:-/etc/actevidence/secrets}/staff_token_sha256" }
   turnstile_secret_key: { file: "${SECRETS_DIR:-/etc/actevidence/secrets}/turnstile_secret_key" }
   smtp_url: { file: "${SECRETS_DIR:-/etc/actevidence/secrets}/smtp_url" }
+  # Anthropic API key for the AI assistant. Empty (the default) keeps the assistant off.
+  anthropic_api_key: { file: "${SECRETS_DIR:-/etc/actevidence/secrets}/anthropic_api_key" }
   tunnel_credentials: { file: "${SECRETS_DIR:-/etc/actevidence/secrets}/tunnel_credentials.json" }

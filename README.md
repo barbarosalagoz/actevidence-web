@@ -28,6 +28,8 @@ npm run brand              # regenerate lockups, favicons and OG image from ../b
 
 Pages ship **no JavaScript** except `/contact/`. The build fails if any page needs inline scripts or styles, which keeps the CSP at `'self'`.
 
+**AI assistant (off by default):** `PUBLIC_ENV__ASSISTANT=1 PUBLIC_ENV__API_BASE=… npm run build` adds `/assistant/` (the only page with the assistant; marketing pages just link to it). Its answers come only from `content/assistant/knowledge.md`; see docs/ARCHITECTURE.md ("AI assistant") and the go-live checklist in docs/DEPLOY.md.
+
 ## Local stack (API + PostgreSQL + Mailpit)
 
 ```sh
