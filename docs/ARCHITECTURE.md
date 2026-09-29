@@ -54,6 +54,7 @@ The generated OpenAPI documents are in `api/openapi/public.json` and `api/openap
 | `POST /v1/scan-requests` | public | Request a scan of one public URL. Enters `pending_approval` and returns a status token |
 | `GET /v1/scan-requests/{token}/status` | public | Coarse status only (received, in_review, completed, closed) |
 | `GET /healthz`, `/readyz` | public | Liveness, and readiness (database reachable) |
+| `GET /v1/verify/{public_id}`, `GET /v1/verify/by-hash/{sha256}` | public | ActEvidence Verified lookups (docs/VERIFIED.md) |
 | `GET /staff/v1/leads`, `POST /staff/v1/leads/{id}/status` | **staff** | Read leads (only here), set status |
 | `POST /staff/v1/engagements`, `POST /staff/v1/engagements/{id}/end` | **staff** | Mark paying clients; the contract end starts the 12-month clock |
 | `GET /staff/v1/scan-requests`, `POST /staff/v1/scan-requests/{id}/decision` | **staff** | The approval gate. Approving creates the queue job |
@@ -64,6 +65,7 @@ The generated OpenAPI documents are in `api/openapi/public.json` and `api/openap
 | `POST /staff/v1/reports/{id}/release` | **staff** | Separate, explicitly confirmed release (`RELEASE <report id>` plus the content hash); one released version per request; audited; never automatic |
 | `GET /staff/v1/findings/{id}/evidence`, `GET /staff/v1/evidence/{id}/content` | **staff** | A finding's evidence, and the bytes of a masked screenshot (hash re-checked). Every call audit-logged (P4) |
 | `POST /staff/v1/retention/run` | **staff** | Run the retention purge now (it also runs daily) |
+| `POST /staff/v1/verified-reports`, `PUT .../{id}/pdf`, `GET .../{id}`, `GET .../{id}/pdf`, `POST .../{id}/revoke`, `.../requeue`, `.../erase` | **staff** | ActEvidence Verified: reserve, upload, status, download, revoke, requeue, erase (docs/VERIFIED.md) |
 | `POST /v1/engine/jobs/claim`, `/{id}/heartbeat`, `/{id}/complete`, `/{id}/fail` | public (engine token) | Engine queue operations (P3). The heartbeat also hands out navigation slots |
 | `GET`/`POST /staff/v1/engine-credentials`, `POST /staff/v1/engine-credentials/{id}/revoke` | **staff** | Register, list and revoke engine public keys (P3) |
 

@@ -3,7 +3,7 @@
 
 use std::{env, fs, net::SocketAddr, time::Duration};
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, bail, ensure};
 use url::Url;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -53,6 +53,62 @@ pub struct Config {
     pub staff_queue_url: String,
     pub retention_interval: Duration,
     pub outbox_interval: Duration,
+    /// ActEvidence Verified (docs/VERIFIED.md); `None` until ISSUER_ACCOUNT is configured.
+    pub verified: Option<VerifiedConfig>,
+}
+
+/// ActEvidence Verified settings for the API (the worker and the signer have their own).
+#[derive(Clone, Debug)]
+pub struct VerifiedConfig {
+    /// Always "testnet" until the owner approves mainnet.
+    pub network: String,
+    pub issuer: actevidence_stellar::AccountId,
+    pub max_attempts: i32,
+    /// Largest PDF the upload accepts (the database allows at most 25 MB).
+    pub pdf_max_bytes: usize,
+    /// Printed in reports and returned on reserve: `<base><public_id>`.
+    pub verify_base_url: String,
+}
+
+/// ActEvidence Verified is configured when ISSUER_ACCOUNT is set; testnet only.
+fn verified_from_env() -> Result<Option<VerifiedConfig>> {
+    let Some(issuer) = var("ISSUER_ACCOUNT") else {
+        return Ok(None);
+    };
+    let network =
+        var("STELLAR_NETWORK").context("STELLAR_NETWORK is required with ISSUER_ACCOUNT")?;
+    let passphrase =
+        var("STELLAR_NETWORK_PASSPHRASE").context("STELLAR_NETWORK_PASSPHRASE is required")?;
+    actevidence_stellar::testnet_only(&network, &passphrase).map_err(anyhow::Error::msg)?;
+    let issuer = actevidence_stellar::AccountId::parse(&issuer)
+        .map_err(|_| anyhow::anyhow!("ISSUER_ACCOUNT must be a G... public key"))?;
+    let max_attempts: i32 = var("ANCHOR_MAX_ATTEMPTS")
+        .map_or(Ok(5), |v| v.parse())
+        .context("ANCHOR_MAX_ATTEMPTS")?;
+    ensure!(
+        (1..=20).contains(&max_attempts),
+        "ANCHOR_MAX_ATTEMPTS must be 1 to 20"
+    );
+    let pdf_max_bytes: usize = var("PDF_MAX_BYTES")
+        .map_or(Ok(26_214_400), |v| v.parse())
+        .context("PDF_MAX_BYTES")?;
+    ensure!(
+        (1..=26_214_400).contains(&pdf_max_bytes),
+        "PDF_MAX_BYTES must be at most 26214400 (25 MB)"
+    );
+    let verify_base_url =
+        var("VERIFY_BASE_URL").unwrap_or_else(|| "https://actevidence.tech/verify/".into());
+    ensure!(
+        verify_base_url.starts_with("https://") && verify_base_url.ends_with('/'),
+        "VERIFY_BASE_URL must be an https URL ending in /"
+    );
+    Ok(Some(VerifiedConfig {
+        network,
+        issuer,
+        max_attempts,
+        pdf_max_bytes,
+        verify_base_url,
+    }))
 }
 
 fn var(name: &str) -> Option<String> {
@@ -183,6 +239,7 @@ impl Config {
                 .unwrap_or_else(|| "(staff listener on the tailnet)".into()),
             retention_interval: secs("RETENTION_INTERVAL_SECS", 86_400)?,
             outbox_interval: secs("OUTBOX_INTERVAL_SECS", 30)?,
+            verified: verified_from_env()?,
         })
     }
 

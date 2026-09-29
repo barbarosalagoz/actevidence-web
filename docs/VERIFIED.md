@@ -1,6 +1,6 @@
 # ActEvidence Verified
 
-**Status:** Phases 1 to 3 of 8 done (database with the erasure path; Stellar core; signer, worker and recovery). Testnet only; mainnet needs an explicit owner approval after the
+**Status:** Phases 1 to 4 of 8 done (database with the erasure path; Stellar core; signer, worker and recovery; API endpoints and PDF intake). Testnet only; mainnet needs an explicit owner approval after the
 pentest (Phase 7).
 
 ActEvidence Verified lets anyone confirm that a report PDF was issued by ActEvidence, existed at a given
@@ -301,6 +301,43 @@ only after expiry with exactly one anchor on chain, a signer refusal, one transa
 concurrency, a wrong signature never recorded, a lying RPC never confirmed; each guarantee was shown to fail
 when its check was removed), plus a testnet run through the worker and the signer (ignored by default).
 
+## API endpoints and PDF intake (Phase 4)
+
+`api/src/routes/verified.rs`; OpenAPI in `api/openapi/`.
+
+**Public** (Cloudflare Tunnel; `ae_api_public`, which can only call `app.verification_lookup`):
+
+- `GET /v1/verify/{public_id}` and `GET /v1/verify/by-hash/{sha256}`. The ID (12 characters of lower-case
+  Crockford base32) or the hash (64 hex characters, either case) is validated before anything touches the
+  database: anything else is `400`. Rate limits: 60 lookups per IP per 10 minutes, 6,000 in total.
+- The response: `publicId`, `sha256`, `status` (active or revoked), `revokedReason`, `revokedAt`,
+  `issuedAt`, `contentErasedAt`, `anchorState` (pending or confirmed), `network`, `issuerAccount`, and once
+  confirmed `txHash`, `ledger`, `anchoredAt` and `envelopeXdr` (the signed envelope, for tier 2). Never the
+  title, the customer reference, reservations or the erasure reason. Unknown and reserved IDs are `404`.
+
+**Staff** (tailnet listener, staff token; every action and read audited; `503` until configured):
+
+| Route | Does |
+|---|---|
+| `POST /staff/v1/verified-reports` | Reserves a public ID (60 bits from a CSPRNG) for a title, an optional customer reference and an optional linked report; returns the ID and the verify URL to print |
+| `PUT /staff/v1/verified-reports/{id}/pdf` | Uploads the final PDF (raw body, `application/pdf`). Requires `X-Report-ID-Printed: yes` (the checklist confirmation). Refuses an empty file, a file without the `%PDF-` header or without `%%EOF` in its last 1 KB (`422`), and one over `PDF_MAX_BYTES` (`413`). Stores the exact bytes, activates the report and queues the anchor. Searches the text, including zlib streams (bounded against decompression bombs), for the ID: a miss returns a warning and never blocks. The same PDF under two IDs, or twice, is `409` |
+| `GET /staff/v1/verified-reports/{id}` | Full status: the record, the anchor (state, attempts, transaction, last error) and every attempt |
+| `GET /staff/v1/verified-reports/{id}/pdf` | The exact bytes, after re-checking them against both stored hashes; `410` once erased |
+| `POST .../{id}/revoke` | Revocation with a reason (3 to 500 characters), shown publicly |
+| `POST .../{id}/requeue` | A failed anchor back to the queue (`409` otherwise) |
+| `POST .../{id}/erase` | Erases the PDF bytes; needs a reason and the exact confirmation `ERASE <id>` |
+
+Configuration (API): `ISSUER_ACCOUNT` turns the staff routes on, with `STELLAR_NETWORK` and
+`STELLAR_NETWORK_PASSPHRASE` (testnet only), `ANCHOR_MAX_ATTEMPTS` (5), `PDF_MAX_BYTES` (26214400, the
+database's limit) and `VERIFY_BASE_URL` (`https://actevidence.tech/verify/`).
+
+Tests: `api/tests/verified_api.rs` (11: validation before the database, the minimal response through the
+lifecycle, rate limits, routes only on the staff listener and only with the token, reserve, the upload's
+checks, the ID search in a compressed stream and its warning, concurrent uploads of one PDF, status,
+download and audit, revoke, requeue and erase, unconfigured) and `api/src/verified/pdf.rs` (the upload
+checks, the search, the decompression bound). The confirmation check, the rate limit, the search and the
+decompression bound were each shown to fail their test when removed.
+
 ## Tests
 
 `api/tests/verified_db.rs` runs every call as the real role: role boundaries for all four tables, the
@@ -315,6 +352,6 @@ and concurrent uploads of the same PDF (exactly one report and one anchor), rete
 | 1 ✅ | Migration, role, grants, database tests; erasure path |
 | 2 ✅ | Stellar core (and anchor key validity from the signer history): XDR build, signing, transaction hash, fixture tests, RPC submit and confirm, `ChainReader` (Horizon, history archives); CORS check; testnet test |
 | 3 ✅ | `anchor-signer` (no network, rate cap, signing log), worker, recovery and concurrency tests; testnet run |
-| 4 | Public verify endpoints; staff reserve, upload, status, revoke and requeue endpoints |
+| 4 ✅ | Public verify endpoints; staff reserve, upload, status, download, revoke, requeue and erase endpoints |
 | 5 | `/verify/` page and `stellar.toml` |
 | 6–8 | Hardening and CI, staging pentest, runbooks. All before any mainnet use. |

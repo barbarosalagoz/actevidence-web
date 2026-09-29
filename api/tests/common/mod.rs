@@ -85,6 +85,13 @@ pub fn config(turnstile: TurnstileMode) -> Config {
         staff_queue_url: "http://staff.tailnet/queue".into(),
         retention_interval: Duration::from_secs(3600),
         outbox_interval: Duration::from_secs(3600),
+        verified: Some(actevidence_api::config::VerifiedConfig {
+            network: "testnet".into(),
+            issuer: actevidence_stellar::Keypair::from_seed(&[1; 32]).public(),
+            max_attempts: 3,
+            pdf_max_bytes: 64 * 1024,
+            verify_base_url: "https://actevidence.tech/verify/".into(),
+        }),
     }
 }
 
@@ -101,6 +108,18 @@ pub async fn app(
     conn_opts: PgConnectOptions,
     turnstile: TurnstileMode,
 ) -> TestApp {
+    app_with(pool_opts, conn_opts, turnstile, |_| {}).await
+}
+
+/// `app` with the configuration adjusted by `adjust`.
+pub async fn app_with(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+    turnstile: TurnstileMode,
+    adjust: impl FnOnce(&mut Config),
+) -> TestApp {
+    let mut cfg = config(turnstile);
+    adjust(&mut cfg);
     let resolver = Resolver::Static(Arc::new(HashMap::from([
         (
             "example.com".to_owned(),
@@ -112,7 +131,7 @@ pub async fn app(
         ),
     ])));
     let state = AppState {
-        cfg: Arc::new(config(turnstile)),
+        cfg: Arc::new(cfg),
         public_db: role_pool(&pool_opts, &conn_opts, "ae_api_public").await,
         staff_db: role_pool(&pool_opts, &conn_opts, "ae_api_staff").await,
         maintenance_db: role_pool(&pool_opts, &conn_opts, "ae_maintenance").await,
@@ -198,4 +217,16 @@ pub fn staff_req(method: &str, path: &str, body: Option<Value>) -> Request<Body>
                 .unwrap_or_else(Body::empty),
         )
         .unwrap()
+}
+
+/// Sends a request and returns the raw body (for binary responses such as a PDF).
+pub async fn send_bytes(
+    router: &Router,
+    req: Request<Body>,
+) -> (StatusCode, axum::http::HeaderMap, Vec<u8>) {
+    let res = router.clone().oneshot(req).await.unwrap();
+    let status = res.status();
+    let headers = res.headers().clone();
+    let bytes = res.into_body().collect().await.unwrap().to_bytes().to_vec();
+    (status, headers, bytes)
 }

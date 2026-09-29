@@ -16,6 +16,7 @@ pub mod ssrf;
 pub mod state;
 pub mod turnstile;
 pub mod validation;
+pub mod verified;
 
 use std::time::Duration;
 
@@ -97,7 +98,9 @@ pub fn public_app(state: AppState) -> Router {
             HeaderName::from_static("x-csrf-token"),
         ])
         .max_age(Duration::from_secs(600));
-    let routes = limited(routes::public::router()).merge(routes::engine::router());
+    let routes = limited(routes::public::router())
+        .merge(limited(routes::verified::public_router()))
+        .merge(routes::engine::router());
     common(routes, state).layer(cors)
 }
 
@@ -105,8 +108,14 @@ pub fn public_app(state: AppState) -> Router {
 /// only; a request that came through Cloudflare (it carries Cloudflare's headers) is answered 404, so a
 /// tunnel ingress pointed at this listener by mistake exposes nothing.
 pub fn staff_app(state: AppState) -> Router {
-    common(limited(routes::staff::router()), state)
-        .layer(axum::middleware::from_fn(refuse_cloudflare))
+    // The PDF upload has its own body limit; every other staff route keeps the 16 KB limit.
+    let upload = routes::verified::upload_router()
+        .layer(DefaultBodyLimit::max(routes::verified::MAX_PDF_BYTES))
+        .layer(RequestBodyLimitLayer::new(routes::verified::MAX_PDF_BYTES));
+    let staff = limited(routes::staff::router())
+        .merge(limited(routes::verified::staff_router()))
+        .merge(upload);
+    common(staff, state).layer(axum::middleware::from_fn(refuse_cloudflare))
 }
 
 async fn refuse_cloudflare(req: Request, next: axum::middleware::Next) -> axum::response::Response {

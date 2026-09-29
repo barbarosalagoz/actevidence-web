@@ -1,0 +1,88 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT attempt, tx_hash, sequence, fee, max_time, outcome FROM app.anchor_attempts\n              WHERE anchor_id = $1 ORDER BY attempt",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "attempt",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "app.anchor_attempts",
+            "name": "attempt"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "tx_hash",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "app.anchor_attempts",
+            "name": "tx_hash"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "sequence",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "app.anchor_attempts",
+            "name": "sequence"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "fee",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "app.anchor_attempts",
+            "name": "fee"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "max_time",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "app.anchor_attempts",
+            "name": "max_time"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "outcome",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "app.anchor_attempts",
+            "name": "outcome"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "9cf96f1ce1c483e3fc08cc9f444922899f27d89e4d3674e9f7d70bbb3c9acf1c"
+}

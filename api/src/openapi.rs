@@ -7,7 +7,7 @@ use utoipa::{
 
 use crate::{
     error::ErrorBody,
-    routes::{engine, public, staff},
+    routes::{engine, public, staff, verified},
 };
 
 #[derive(OpenApi)]
@@ -24,6 +24,8 @@ use crate::{
         public::scan_request_status,
         public::healthz,
         public::readyz,
+        verified::verify_by_id,
+        verified::verify_by_hash,
         engine::claim,
         engine::heartbeat,
         engine::complete,
@@ -68,7 +70,8 @@ impl Modify for StaffAuth {
           staff::list_scan_requests, staff::decide_scan_request, staff::review_queue, staff::review_finding,
           staff::get_report, staff::list_reports, staff::build_report, staff::approve_report, staff::release_report, staff::run_retention, staff::register_engine_credential,
           staff::list_engine_credentials, staff::revoke_engine_credential, staff::list_evidence,
-          staff::evidence_content),
+          staff::evidence_content, verified::reserve, verified::upload, verified::status, verified::download,
+          verified::revoke, verified::requeue, verified::erase),
     components(schemas(ErrorBody)),
     modifiers(&StaffAuth)
 )]

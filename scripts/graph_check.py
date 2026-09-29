@@ -16,6 +16,8 @@ Rules:
      its dependency tree (no HTTP, TCP or async runtime crates).
   6. The API crate (the worker included) never depends on the signer crate: it asks over the socket.
   7. Outside the signer and actevidence-stellar, no non-test code turns a seed or a secret into a key.
+  8. The public verify path (api/src/routes/verified.rs: verify_by_id, verify_by_hash and the helpers they
+     call) uses the public database role only, never the staff or any other pool.
 """
 import collections
 import json
@@ -128,6 +130,19 @@ for path in (ROOT / "api").rglob("*.rs"):
         if not line.lstrip().startswith("//") and KEYGEN.search(line):
             keygen.append(f"{rel}:{i}: {line.strip()}")
 rule("7. non-test code outside the signer and actevidence-stellar creates a key", keygen)
+
+src_verified = (ROOT / "api/src/routes/verified.rs").read_text(encoding="utf-8")
+public_fns = ["verify_by_id", "verify_by_hash", "lookup", "lookup_limits"]
+leaks = []
+for name in public_fns:
+    m = re.search(r"\bfn " + name + r"\b.*?\n\}\n", src_verified, re.S)
+    if not m:
+        leaks.append(f"{name}: not found (update the rule)")
+        continue
+    for pool in re.findall(r"state\.(\w+_db)", m.group(0)):
+        if pool != "public_db":
+            leaks.append(f"{name} uses state.{pool}")
+rule("8. the public verify path uses a pool other than the public role", leaks)
 
 print("== most connected nodes")
 deg = collections.Counter()

@@ -76,3 +76,22 @@ positive (it counted the crate itself in its dependency tree); fixed.
 
 `AccountId` (actevidence-stellar) is now the fourth most connected node (42): the signer, the worker, the
 chain readers and the signer history all use it, as expected.
+
+## Verified Phase 4 (2026-09-29)
+
+| | |
+|---|---|
+| Nodes / edges | 1,261 / 3,379 (`graphify update api`) |
+| Communities | 43 |
+
+Rules 1 to 7: all pass (in particular rule 3: the new routes reach neither the chain nor the worker code).
+New:
+
+| Rule | Result |
+|---|---|
+| 8. The public verify path (`verify_by_id`, `verify_by_hash`, `lookup`, `lookup_limits`) uses a pool other than the public role | **None**: only `public_db`, whose role can call nothing but the lookup |
+
+Rule 8 was shown to fail when the lookup was pointed at the staff pool, then reverted.
+
+`routes/verified.rs` joins the most connected nodes (46), and `AppState` rises to 68: nine new handlers.
+Expected for one handler per endpoint.
