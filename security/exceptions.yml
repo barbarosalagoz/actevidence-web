@@ -51,3 +51,17 @@ exceptions:
       trips this rule. Production code never loosens a file's mode (keygen creates keys 0600).
     owner: engine
     expires: 2027-03-01
+
+  - id: browser-ready-marker
+    tool: codeql
+    rule: js/insecure-temporary-file
+    paths: [engine/browser/launch-server.mjs]
+    reason: >-
+      The browser container's healthcheck marker, /tmp/ready: a fixed name by design (the Dockerfile's
+      HEALTHCHECK tests for it), holding only "ok". /tmp is the container's own tmpfs (compose: tmpfs, not
+      shared with the host or other containers) and the container runs a single user (1001), so no other
+      user can plant or read anything there. The file is created with flag "wx", so an existing file or
+      symlink at that path makes the start fail instead of being written through. A random name (the tmp
+      library the rule suggests) would break the healthcheck.
+    owner: engine
+    expires: 2027-03-01
