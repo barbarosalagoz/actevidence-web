@@ -2,6 +2,9 @@ name: api
 
 on:
   pull_request:
+    # Draft PRs run only the light jobs (lint, typecheck, unit tests, guards); marking a PR ready for review
+    # starts the full run (docs/SECURITY.md §6).
+    types: [opened, synchronize, reopened, ready_for_review]
     paths-ignore: # documentation-only changes need no build (guards still run on them)
       - "docs/**"
       - "*.md"
@@ -92,6 +95,8 @@ jobs:
           diff -u openapi/staff.json "$RUNNER_TEMP/openapi/staff.json"
 
   compose-e2e:
+    # Heavy: not on draft PRs.
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:

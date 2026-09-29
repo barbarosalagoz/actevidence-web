@@ -2,6 +2,9 @@ name: web
 
 on:
   pull_request:
+    # Draft PRs run only the light jobs (lint, typecheck, unit tests, guards); marking a PR ready for review
+    # starts the full run (docs/SECURITY.md §6).
+    types: [opened, synchronize, reopened, ready_for_review]
     paths-ignore: # documentation-only changes need no build (guards still run on them)
       - "docs/**"
       - "*.md"
@@ -49,17 +52,24 @@ jobs:
         run: npm run check
       - name: Unit tests
         run: npm test
+      # Draft PRs stop here (lint, typecheck, unit tests); the build and the browser suites run when the PR is
+      # ready for review and on main.
       # Preview build: placeholders outside legal pages only warn here. Deploys use build:production.
       - name: Build (includes CSP audit)
+        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
         run: npm run build
       - name: Name guard on build output
+        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
         run: ../scripts/name-guard.sh dist
       - name: Install Playwright Chromium
+        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
         run: npx playwright install --with-deps chromium
       - name: End-to-end, accessibility, CSP and brand tests
+        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
         run: npm run test:e2e
       # The request form is behind PUBLIC_ENV__CONTACT_FORM until the API is live; keep it tested.
       - name: Build and test with the request form
+        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
         env:
           PUBLIC_ENV__CONTACT_FORM: '1'
         run: |

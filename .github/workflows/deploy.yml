@@ -3,6 +3,9 @@ name: deploy
 # Deployment configuration and the backup restore drill. Nothing here provisions anything.
 on:
   pull_request:
+    # Draft PRs run only the light jobs (lint, typecheck, unit tests, guards); marking a PR ready for review
+    # starts the full run (docs/SECURITY.md §6).
+    types: [opened, synchronize, reopened, ready_for_review]
     paths-ignore: # documentation-only changes need no build (guards still run on them)
       - "docs/**"
       - "*.md"
@@ -27,6 +30,8 @@ concurrency:
 
 jobs:
   restore-drill:
+    # Heavy: not on draft PRs (the weekly schedule runs it too).
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

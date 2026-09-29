@@ -155,6 +155,19 @@ a code change.
 heavy workflows (api, engine, images, security, deploy, web) skip changes that touch only documentation
 (`docs/**`, top-level and component READMEs); guards always run, and release tags always build.
 
+**Draft PRs run only the light checks:** lint, format and typecheck, unit tests (the API's against a real
+PostgreSQL; the engine's without Chromium, `-m "not browser"`), the guards, host-config (shellcheck and the
+configuration checks), and the security workflow's prod-guard and exceptions. Image builds, compose and
+engine end-to-end runs, the web build with its browser suites, the restore drill, dependency audits,
+Semgrep, CodeQL, the image scans and the SBOM run only when a PR is ready for review (marking it ready
+starts them) and on main. Dependabot's PRs are never drafts, so they get the full run.
+
+Estimated billed minutes, from the job times of 25 to 29 September 2026 (about 11 pushes a day to PRs,
+almost all drafts, and 3 to main, over 20 working days a month; each job is billed in whole minutes):
+about 89 minutes per push before, about 13 per draft push after. A month: before about 25,000; after about
+9,000 (drafts 3,000, main 4,900, about ten pushes to ready PRs 900, the weekly schedules 200). Main is then
+the largest part: merge in batches when possible.
+
 ## 7. Accepted exceptions
 
 `security/exceptions.yml` is the single register. Each entry has a reason, an owner and an expiry at most

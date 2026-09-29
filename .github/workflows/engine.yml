@@ -2,6 +2,9 @@ name: engine
 
 on:
   pull_request:
+    # Draft PRs run only the light jobs (lint, typecheck, unit tests, guards); marking a PR ready for review
+    # starts the full run (docs/SECURITY.md §6).
+    types: [opened, synchronize, reopened, ready_for_review]
     paths-ignore: # documentation-only changes need no build (guards still run on them)
       - "docs/**"
       - "*.md"
@@ -49,18 +52,27 @@ jobs:
           ruff format --check .
 
       - name: Chromium for the browser tests
+        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
         run: python -m playwright install --with-deps chromium
 
       # Ubuntu 24.04 restricts unprivileged user namespaces for unconfined programs. Chromium's own
       # sandbox needs one, and the tests keep that sandbox on (as the browser container does).
       - name: Allow Chromium's namespace sandbox on the runner
+        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
         working-directory: .
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
 
       - name: Tests (decision logic, masking, SSRF proxy, auth, worker, scanner in Chromium)
+        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
         run: python -m pytest
 
+      - name: Tests without Chromium (draft PRs)
+        if: github.event_name == 'pull_request' && github.event.pull_request.draft
+        run: python -m pytest -m "not browser"
+
   engine-e2e:
+    # Heavy: not on draft PRs.
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:

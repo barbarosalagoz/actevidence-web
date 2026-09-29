@@ -19,6 +19,7 @@ import pytest
 from PIL import Image
 
 pytest.importorskip("playwright.sync_api")
+pytestmark = pytest.mark.browser  # launches Chromium
 from playwright.sync_api import sync_playwright  # noqa: E402
 
 from actevidence_engine.art50 import cli  # noqa: E402
