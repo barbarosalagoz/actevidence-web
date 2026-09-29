@@ -45,6 +45,12 @@ updates:
     schedule: { interval: monthly }
     groups:
       docker: { applies-to: version-updates, patterns: ["*"] }
+    ignore:
+      # The engine is pinned to Python 3.12 on purpose (engine/pyproject.toml: >=3.12,<3.13). The image
+      # tags are 3.12.x, so 3.12 -> 3.14 counts as a minor update: ignore minor and major, keep 3.12
+      # patches, until we move the pin ourselves.
+      - dependency-name: "library/python"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
 
   - package-ecosystem: docker-compose
     directories: [/infra, /infra/deploy/server, /infra/backup]
