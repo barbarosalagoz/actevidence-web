@@ -2,8 +2,8 @@ name: security
 
 on:
   pull_request:
-    # Draft PRs run only the light jobs (lint, typecheck, unit tests, guards); marking a PR ready for review
-    # starts the full run (docs/SECURITY.md §6).
+    # Draft PRs and pushes to main run only the light jobs (lint, typecheck, unit tests, guards); marking a
+    # PR ready for review starts the full run, and main gets it nightly (docs/SECURITY.md §6).
     types: [opened, synchronize, reopened, ready_for_review]
     paths-ignore: # documentation-only changes need no build (guards still run on them)
       - "docs/**"
@@ -20,11 +20,19 @@ on:
   schedule:
     - cron: "17 5 * * 1" # weekly: new advisories, and exceptions that expired, fail without a code change
 
+  # The nightly run (nightly.yml) dispatches this with heavy_only when main changed that day.
+  workflow_dispatch:
+    inputs:
+      heavy_only:
+        description: Skip the light jobs (they already ran on the push)
+        type: boolean
+        default: false
+
 permissions:
   contents: read
 
 concurrency:
-  group: security-${{ github.ref }}
+  group: security-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 env:
@@ -36,6 +44,8 @@ jobs:
   # Test-only settings (compose.e2e.yml, the .test allowlist, dev flags) must never reach production
   # configuration; the self-test proves each check can fail.
   prod-guard:
+    # Light: skipped when the nightly run dispatches only the heavy jobs.
+    if: inputs.heavy_only != true
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -46,6 +56,8 @@ jobs:
       - run: scripts/prod-guard.sh --self-test
 
   exceptions:
+    # Light: skipped when the nightly run dispatches only the heavy jobs.
+    if: inputs.heavy_only != true
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -57,8 +69,9 @@ jobs:
         run: python3 scripts/check-exceptions.py validate
 
   rust:
-    # Not on draft PRs: only the guards (prod-guard, exceptions) run there.
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    # Heavy: ready PRs, the nightly run and the weekly schedule; drafts and pushes to main run only the
+    # guards (prod-guard, exceptions).
+    if: (github.event_name == 'pull_request' && !github.event.pull_request.draft) || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -77,8 +90,9 @@ jobs:
         run: cargo deny check
 
   python:
-    # Not on draft PRs: only the guards (prod-guard, exceptions) run there.
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    # Heavy: ready PRs, the nightly run and the weekly schedule; drafts and pushes to main run only the
+    # guards (prod-guard, exceptions).
+    if: (github.event_name == 'pull_request' && !github.event.pull_request.draft) || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -96,8 +110,9 @@ jobs:
           pip-audit --progress-spinner off --require-hashes --disable-pip -r security/requirements-tools.lock
 
   npm:
-    # Not on draft PRs: only the guards (prod-guard, exceptions) run there.
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    # Heavy: ready PRs, the nightly run and the weekly schedule; drafts and pushes to main run only the
+    # guards (prod-guard, exceptions).
+    if: (github.event_name == 'pull_request' && !github.event.pull_request.draft) || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -115,8 +130,9 @@ jobs:
         run: npm audit --audit-level=high
 
   semgrep:
-    # Not on draft PRs: only the guards (prod-guard, exceptions) run there.
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    # Heavy: ready PRs, the nightly run and the weekly schedule; drafts and pushes to main run only the
+    # guards (prod-guard, exceptions).
+    if: (github.event_name == 'pull_request' && !github.event.pull_request.draft) || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -139,8 +155,9 @@ jobs:
   # The repository is private without GitHub Code Security, so results are not uploaded to code scanning:
   # the SARIF is kept as an artifact and high/critical results fail the job here.
   codeql:
-    # Not on draft PRs: only the guards (prod-guard, exceptions) run there.
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    # Heavy: ready PRs, the nightly run and the weekly schedule; drafts and pushes to main run only the
+    # guards (prod-guard, exceptions).
+    if: (github.event_name == 'pull_request' && !github.event.pull_request.draft) || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -179,8 +196,9 @@ jobs:
   # Every production image: vulnerabilities (HIGH/CRITICAL block, fixed or not, unless accepted), a
   # CycloneDX SBOM, and the production guard on the built image.
   images:
-    # Not on draft PRs: only the guards (prod-guard, exceptions) run there.
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    # Heavy: ready PRs, the nightly run and the weekly schedule; drafts and pushes to main run only the
+    # guards (prod-guard, exceptions).
+    if: (github.event_name == 'pull_request' && !github.event.pull_request.draft) || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
@@ -223,8 +241,9 @@ jobs:
           retention-days: 90
 
   sbom-source:
-    # Not on draft PRs: only the guards (prod-guard, exceptions) run there.
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    # Heavy: ready PRs, the nightly run and the weekly schedule; drafts and pushes to main run only the
+    # guards (prod-guard, exceptions).
+    if: (github.event_name == 'pull_request' && !github.event.pull_request.draft) || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

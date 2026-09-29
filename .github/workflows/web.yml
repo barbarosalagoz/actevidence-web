@@ -2,8 +2,8 @@ name: web
 
 on:
   pull_request:
-    # Draft PRs run only the light jobs (lint, typecheck, unit tests, guards); marking a PR ready for review
-    # starts the full run (docs/SECURITY.md §6).
+    # Draft PRs and pushes to main run only the light jobs (lint, typecheck, unit tests, guards); marking a
+    # PR ready for review starts the full run, and main gets it nightly (docs/SECURITY.md §6).
     types: [opened, synchronize, reopened, ready_for_review]
     paths-ignore: # documentation-only changes need no build (guards still run on them)
       - "docs/**"
@@ -18,11 +18,19 @@ on:
       - "api/README.md"
       - "engine/README.md"
 
+  # The nightly run (nightly.yml) dispatches this with heavy_only when main changed that day.
+  workflow_dispatch:
+    inputs:
+      heavy_only:
+        description: Skip the light jobs (they already ran on the push)
+        type: boolean
+        default: false
+
 permissions:
   contents: read
 
 concurrency:
-  group: web-${{ github.ref }}
+  group: web-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 defaults:
@@ -52,24 +60,24 @@ jobs:
         run: npm run check
       - name: Unit tests
         run: npm test
-      # Draft PRs stop here (lint, typecheck, unit tests); the build and the browser suites run when the PR is
-      # ready for review and on main.
+      # Drafts and pushes to main stop here (lint, typecheck, unit tests); the build and the browser suites run
+      # on ready PRs and in the nightly run on main.
       # Preview build: placeholders outside legal pages only warn here. Deploys use build:production.
       - name: Build (includes CSP audit)
-        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+        if: (github.event_name == 'pull_request' && !github.event.pull_request.draft) || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
         run: npm run build
       - name: Name guard on build output
-        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+        if: (github.event_name == 'pull_request' && !github.event.pull_request.draft) || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
         run: ../scripts/name-guard.sh dist
       - name: Install Playwright Chromium
-        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+        if: (github.event_name == 'pull_request' && !github.event.pull_request.draft) || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
         run: npx playwright install --with-deps chromium
       - name: End-to-end, accessibility, CSP and brand tests
-        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+        if: (github.event_name == 'pull_request' && !github.event.pull_request.draft) || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
         run: npm run test:e2e
       # The request form is behind PUBLIC_ENV__CONTACT_FORM until the API is live; keep it tested.
       - name: Build and test with the request form
-        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+        if: (github.event_name == 'pull_request' && !github.event.pull_request.draft) || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
         env:
           PUBLIC_ENV__CONTACT_FORM: '1'
         run: |
