@@ -43,7 +43,13 @@ jobs:
           docker run -d --name pg -p 127.0.0.1:5432:5432 -e POSTGRES_PASSWORD="$PGPASSWORD" \
             docker.io/library/postgres:18.6-alpine3.24@sha256:77f585114c32fbca283dc835b0596f4e52b51b4c6662d7810b2f4084f60a1873 \
             -c max_connections=200
+          # The image first runs a temporary server for its init scripts, shuts it down and starts the real
+          # one; pg_isready alone can catch the temporary server as it stops. Wait for the end of init, then
+          # for the real server, and fail if either never comes.
+          for _ in $(seq 1 60); do docker logs pg 2>&1 | grep -q "PostgreSQL init process complete" && break; sleep 1; done
+          docker logs pg 2>&1 | grep -q "PostgreSQL init process complete" || { docker logs pg; exit 1; }
           for _ in $(seq 1 30); do docker exec pg pg_isready -U postgres && break; sleep 1; done
+          docker exec pg pg_isready -U postgres
           # Cluster roles and the app database, exactly as in production bootstrap.
           docker exec -i pg psql -v ON_ERROR_STOP=1 -U postgres -d postgres < db/bootstrap/roles.sql
           docker exec -i pg psql -v ON_ERROR_STOP=1 -U postgres -d postgres < db/bootstrap/database.sql
