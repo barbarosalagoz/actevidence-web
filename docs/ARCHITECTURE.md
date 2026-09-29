@@ -54,6 +54,7 @@ The generated OpenAPI documents are in `api/openapi/public.json` and `api/openap
 | `POST /v1/scan-requests` | public | Request a scan of one public URL. Enters `pending_approval` and returns a status token |
 | `GET /v1/scan-requests/{token}/status` | public | Coarse status only (received, in_review, completed, closed) |
 | `GET /healthz`, `/readyz` | public | Liveness, and readiness (database reachable) |
+| `GET /v1/verify/{public_id}`, `GET /v1/verify/by-hash/{sha256}` | public | ActEvidence Verified lookups (docs/VERIFIED.md) |
 | `GET /staff/v1/leads`, `POST /staff/v1/leads/{id}/status` | **staff** | Read leads (only here), set status |
 | `POST /staff/v1/engagements`, `POST /staff/v1/engagements/{id}/end` | **staff** | Mark paying clients; the contract end starts the 12-month clock |
 | `GET /staff/v1/scan-requests`, `POST /staff/v1/scan-requests/{id}/decision` | **staff** | The approval gate. Approving creates the queue job |
@@ -64,6 +65,7 @@ The generated OpenAPI documents are in `api/openapi/public.json` and `api/openap
 | `POST /staff/v1/reports/{id}/release` | **staff** | Separate, explicitly confirmed release (`RELEASE <report id>` plus the content hash); one released version per request; audited; never automatic |
 | `GET /staff/v1/findings/{id}/evidence`, `GET /staff/v1/evidence/{id}/content` | **staff** | A finding's evidence, and the bytes of a masked screenshot (hash re-checked). Every call audit-logged (P4) |
 | `POST /staff/v1/retention/run` | **staff** | Run the retention purge now (it also runs daily) |
+| `POST /staff/v1/verified-reports`, `PUT .../{id}/pdf`, `GET .../{id}`, `GET .../{id}/pdf`, `POST .../{id}/revoke`, `.../requeue`, `.../erase` | **staff** | ActEvidence Verified: reserve, upload, status, download, revoke, requeue, erase (docs/VERIFIED.md) |
 | `POST /v1/engine/jobs/claim`, `/{id}/heartbeat`, `/{id}/complete`, `/{id}/fail` | public (engine token) | Engine queue operations (P3). The heartbeat also hands out navigation slots |
 | `GET`/`POST /staff/v1/engine-credentials`, `POST /staff/v1/engine-credentials/{id}/revoke` | **staff** | Register, list and revoke engine public keys (P3) |
 
@@ -71,7 +73,7 @@ The public listener sits behind Cloudflare Tunnel. The staff listener is publish
 
 ## Data model (P2)
 
-Tables: `leads`, `scan_requests`, `scan_jobs`, `findings`, `evidence`, `reports`, `audit_log` (append-only), `rate_limits`, and (P3) `engine_credentials`, `engine_token_jtis` (token replay cache) and `host_navigations` (the shared politeness clock).
+Tables: `leads`, `scan_requests`, `scan_jobs`, `findings`, `evidence`, `reports`, `audit_log` (append-only), `rate_limits`, and (P3) `engine_credentials`, `engine_token_jtis` (token replay cache), `host_navigations` (the shared politeness clock), and (ActEvidence Verified, docs/VERIFIED.md) `issued_reports`, `report_files`, `anchors` and `anchor_attempts`.
 
 **Human review gate:**
 - A scan request is only queued after a staff approval.
@@ -85,6 +87,7 @@ Tables: `leads`, `scan_requests`, `scan_jobs`, `findings`, `evidence`, `reports`
 - `ae_api_staff` is used by the staff listener. It can read everything for review, and has column-level updates (lead status, review decisions, engagement end, report release).
 - `ae_maintenance` runs the retention purge and the notification outbox, and cannot read leads.
 - `ae_api_engine` (P3) is used by the API's engine routes. It can execute the queue functions (`app.claim_scan_job` and friends, `SECURITY DEFINER`, each checking the caller's lease) and nothing else: it cannot select from or write to any table.
+- `ae_anchor_worker` (ActEvidence Verified) is used by the Stellar anchor worker. It can execute the anchor queue functions and nothing else. See docs/VERIFIED.md.
 - There is no database role for the engine itself: the engine never connects to the database.
 - The audit log is append-only, enforced by a trigger that also stops the owner.
 

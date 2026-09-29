@@ -4,7 +4,7 @@ SELECT 'CREATE DATABASE actevidence OWNER ae_migrator ENCODING ''UTF8'' TEMPLATE
 WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'actevidence')
 \gexec
 REVOKE ALL ON DATABASE actevidence FROM PUBLIC;
-GRANT CONNECT ON DATABASE actevidence TO ae_migrator, ae_api_public, ae_api_staff, ae_maintenance, ae_api_engine;
+GRANT CONNECT ON DATABASE actevidence TO ae_migrator, ae_api_public, ae_api_staff, ae_maintenance, ae_api_engine, ae_anchor_worker;
 GRANT CREATE ON DATABASE actevidence TO ae_migrator;
 
 -- The app schema must exist before sqlx creates its migration bookkeeping table in it.

@@ -43,9 +43,14 @@ Every secret can be given directly, or as `NAME_FILE` pointing to a file (Docker
 
 ## Tests
 
+The workspace has three crates: this one; `stellar/` (`actevidence-stellar`: the anchor transaction, no I/O); and `signer/` (`anchor-signer`: holds the anchor key, Unix socket only). `actevidence-api anchor-worker` runs the anchor worker; its settings and the signer's are in docs/VERIFIED.md, "Anchor signer and worker".
+
 ```sh
 # Needs a PostgreSQL 18 with db/bootstrap/*.sql applied. The URL is a superuser on the migrated database.
-DATABASE_URL=postgres://postgres:…@127.0.0.1:5432/actevidence cargo test
-SQLX_OFFLINE=true cargo clippy --all-targets -- -D warnings
+DATABASE_URL=postgres://postgres:…@127.0.0.1:5432/actevidence cargo test --workspace
+SQLX_OFFLINE=true cargo clippy --workspace --all-targets -- -D warnings
+# Testnet only, ignored by default (fresh Friendbot account each run; docs/VERIFIED.md):
+STELLAR_TESTNET=1 cargo test --test stellar_testnet -- --ignored --nocapture
+STELLAR_TESTNET=1 cargo test --test anchor_worker -- --ignored --nocapture   # worker + signer + database
 cargo sqlx prepare -- --all-targets   # after changing any query (cargo install sqlx-cli --version =0.9.0 --no-default-features --features postgres,rustls --locked)
 ```

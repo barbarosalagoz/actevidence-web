@@ -51,3 +51,27 @@ exceptions:
       trips this rule. Production code never loosens a file's mode (keygen creates keys 0600).
     owner: engine
     expires: 2027-03-01
+
+  - id: stellar-network-id-hash
+    tool: codeql
+    rule: rust/weak-sensitive-data-hashing
+    paths: [api/stellar/src/lib.rs]
+    reason: >-
+      CodeQL treats the name "passphrase" as a password. It is the Stellar network passphrase, a public
+      constant (for example "Test SDF Network ; September 2015"), and SHA-256 of it is the network id the
+      Stellar protocol defines for transaction hashes and signatures (network_id = SHA-256(passphrase)).
+      Nothing secret is hashed, and a slow password hash would produce a different, invalid network id.
+      The name follows Stellar's own terminology on purpose.
+    owner: api
+    expires: 2027-03-01
+
+  - id: testnet-friendbot-account
+    tool: codeql
+    rule: rust/cleartext-transmission
+    paths: [api/tests/stellar_testnet.rs]
+    reason: >-
+      CodeQL treats the name "account" as sensitive. It is a freshly generated Stellar public key (G...),
+      public by definition, sent to testnet Friendbot (https by default) to fund a throwaway test account.
+      The test is ignored unless STELLAR_TESTNET=1 and runs only against testnet.
+    owner: api
+    expires: 2027-03-01

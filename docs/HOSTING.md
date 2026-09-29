@@ -56,7 +56,7 @@ runbook: [DEPLOY.md](DEPLOY.md).
 - **Network:** on the `db` network, which is `internal: true`, and on a `backup` network whose only use is pgBackRest's HTTPS to R2. The port is never published on the host.
 - **Image:** `infra/postgres/Dockerfile`: the official PostgreSQL 18 image plus pgBackRest, running as the `postgres` user from the start (no root step, no gosu).
 - **TLS:** on, TLS 1.3 minimum, with a server certificate from a private CA created at first start. Clients use `sslmode=verify-full`.
-- **Roles:** `ae_migrator`, `ae_api_public`, `ae_api_staff`, `ae_maintenance` and `ae_api_engine`, each with least privilege (docs/ARCHITECTURE.md). The engine itself has no database access.
+- **Roles:** `ae_migrator`, `ae_api_public`, `ae_api_staff`, `ae_maintenance`, `ae_api_engine` and `ae_anchor_worker`, each with least privilege (docs/ARCHITECTURE.md). The engine itself has no database access.
 - **Data retention:** see `docs/SECURITY.md` for the retention periods.
 
 ## Backups (pgBackRest to Cloudflare R2)

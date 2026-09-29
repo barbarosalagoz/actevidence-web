@@ -100,7 +100,7 @@ fn check_origin(state: &AppState, headers: &HeaderMap) -> ApiResult<()> {
     }
 }
 
-async fn rate_limit(
+pub(crate) async fn rate_limit(
     state: &AppState,
     (scope, limit, window): (&str, i32, i32),
     subject: &[u8; 32],

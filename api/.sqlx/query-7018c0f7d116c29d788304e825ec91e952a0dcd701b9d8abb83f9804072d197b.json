@@ -1,0 +1,136 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, state, network, issuer_account, attempts, max_attempts, tx_hash, ledger, anchored_at, last_error\n           FROM app.anchors WHERE issued_report_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "app.anchors",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "state",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "app.anchors",
+            "name": "state"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "network",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "app.anchors",
+            "name": "network"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "issuer_account",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "app.anchors",
+            "name": "issuer_account"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "attempts",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "app.anchors",
+            "name": "attempts"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "max_attempts",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "app.anchors",
+            "name": "max_attempts"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "tx_hash",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "app.anchors",
+            "name": "tx_hash"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "ledger",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "app.anchors",
+            "name": "ledger"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "anchored_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "app.anchors",
+            "name": "anchored_at"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "last_error",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "app.anchors",
+            "name": "last_error"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "7018c0f7d116c29d788304e825ec91e952a0dcd701b9d8abb83f9804072d197b"
+}

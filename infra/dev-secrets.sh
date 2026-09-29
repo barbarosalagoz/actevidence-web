@@ -8,13 +8,14 @@ rand() { head -c 48 /dev/urandom | base64 | tr -d '/+=\n' | head -c 48; }
 write() { [ -s "$1" ] || printf '%s' "$2" > "$1"; }
 
 write pg_superuser "$(rand)"
-for role in ae_migrator ae_api_public ae_api_staff ae_maintenance ae_api_engine; do write "pw_${role}" "$(rand)"; done
+for role in ae_migrator ae_api_public ae_api_staff ae_maintenance ae_api_engine ae_anchor_worker; do write "pw_${role}" "$(rand)"; done
 url() { printf 'postgres://%s:%s@postgres:5432/actevidence?sslmode=verify-full&sslrootcert=/tls/ca.crt' "$1" "$(cat "pw_$1")"; }
 write db_url_migrator "$(url ae_migrator)"
 write db_url_public "$(url ae_api_public)"
 write db_url_staff "$(url ae_api_staff)"
 write db_url_maintenance "$(url ae_maintenance)"
 write db_url_engine "$(url ae_api_engine)"
+write db_url_anchor_worker "$(url ae_anchor_worker)"
 write form_signing_key "$(rand)"
 write ip_hash_key "$(rand)"
 write staff_token "$(rand)"

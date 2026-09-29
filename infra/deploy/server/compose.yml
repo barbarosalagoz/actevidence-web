@@ -62,7 +62,7 @@ services:
       POSTGRES_PASSWORD_FILE: /run/secrets/pg_superuser
       POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256 --data-checksums
       PGBACKREST_CONFIG: /run/secrets/pgbackrest_conf
-    secrets: [pg_superuser, pw_ae_migrator, pw_ae_api_public, pw_ae_api_staff, pw_ae_maintenance, pw_ae_api_engine, pgbackrest_conf]
+    secrets: [pg_superuser, pw_ae_migrator, pw_ae_api_public, pw_ae_api_staff, pw_ae_maintenance, pw_ae_api_engine, pw_ae_anchor_worker, pgbackrest_conf]
     volumes:
       - pgdata:/var/lib/postgresql
       - pg-server-tls:/server-tls:ro
@@ -175,6 +175,7 @@ secrets:
   pw_ae_api_staff: { file: "${SECRETS_DIR:-/etc/actevidence/secrets}/pw_ae_api_staff" }
   pw_ae_maintenance: { file: "${SECRETS_DIR:-/etc/actevidence/secrets}/pw_ae_maintenance" }
   pw_ae_api_engine: { file: "${SECRETS_DIR:-/etc/actevidence/secrets}/pw_ae_api_engine" }
+  pw_ae_anchor_worker: { file: "${SECRETS_DIR:-/etc/actevidence/secrets}/pw_ae_anchor_worker" }
   pgbackrest_conf: { file: "${SECRETS_DIR:-/etc/actevidence/secrets}/pgbackrest.conf" }
   db_url_migrator: { file: "${SECRETS_DIR:-/etc/actevidence/secrets}/db_url_migrator" }
   db_url_public: { file: "${SECRETS_DIR:-/etc/actevidence/secrets}/db_url_public" }

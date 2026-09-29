@@ -576,6 +576,120 @@
           }
         }
       }
+    },
+    "/v1/verify/by-hash/{sha256}": {
+      "get": {
+        "tags": [
+          "verify"
+        ],
+        "operationId": "verify_by_hash",
+        "parameters": [
+          {
+            "name": "sha256",
+            "in": "path",
+            "description": "SHA-256 of the PDF, 64 hex characters",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Verification"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/verify/{public_id}": {
+      "get": {
+        "tags": [
+          "verify"
+        ],
+        "operationId": "verify_by_id",
+        "parameters": [
+          {
+            "name": "public_id",
+            "in": "path",
+            "description": "12 characters of lower-case Crockford base32",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Verification"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1057,6 +1171,99 @@
           "workshop",
           "other"
         ]
+      },
+      "Verification": {
+        "type": "object",
+        "required": [
+          "publicId",
+          "sha256",
+          "status",
+          "anchorState"
+        ],
+        "properties": {
+          "anchorState": {
+            "type": "string",
+            "description": "pending or confirmed."
+          },
+          "anchoredAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "contentErasedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Set when the issuer erased its copy of the PDF (the record and the anchor stay)."
+          },
+          "envelopeXdr": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The confirmed transaction's signed envelope (base64 XDR), for checking the signature."
+          },
+          "issuedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "issuerAccount": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ledger": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "network": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "publicId": {
+            "type": "string"
+          },
+          "revokedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "revokedReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sha256": {
+            "type": "string",
+            "description": "SHA-256 of the issued PDF, hex."
+          },
+          "status": {
+            "type": "string",
+            "description": "active or revoked."
+          },
+          "txHash": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
       },
       "WorkerBody": {
         "type": "object",

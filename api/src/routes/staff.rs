@@ -80,7 +80,7 @@ impl FromRequestParts<AppState> for Staff {
     }
 }
 
-async fn audit(
+pub(crate) async fn audit(
     db: &sqlx::PgPool,
     action: &str,
     entity_type: &str,
@@ -535,7 +535,7 @@ pub async fn get_report(
 }
 
 /// Maps the lifecycle functions' errors (SQLSTATE AE404/AE409/AE422) to API errors.
-fn lifecycle_error(e: sqlx::Error) -> ApiError {
+pub(crate) fn lifecycle_error(e: sqlx::Error) -> ApiError {
     match &e {
         sqlx::Error::Database(db) => match db.code().as_deref() {
             Some("AE404") => ApiError::NotFound,

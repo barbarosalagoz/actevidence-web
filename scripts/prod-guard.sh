@@ -75,7 +75,7 @@ check_files() {
 dummy_secrets() {
   local dir
   dir=$(mktemp -d)
-  for s in pg_superuser pw_ae_migrator pw_ae_api_public pw_ae_api_staff pw_ae_maintenance pw_ae_api_engine \
+  for s in pg_superuser pw_ae_migrator pw_ae_api_public pw_ae_api_staff pw_ae_maintenance pw_ae_api_engine pw_ae_anchor_worker \
            pgbackrest.conf db_url_migrator db_url_public db_url_staff db_url_maintenance db_url_engine \
            form_signing_key ip_hash_key staff_token_sha256 turnstile_secret_key smtp_url tunnel_credentials.json \
            engine_key engine_credential_id browser_ws_path; do : > "$dir/$s"; done
