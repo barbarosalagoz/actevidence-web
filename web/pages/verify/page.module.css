@@ -1,0 +1,53 @@
+.verify {
+  display: grid;
+  gap: 2rem;
+  padding-block: clamp(2rem, 5vw, 3.5rem) var(--section-space);
+  max-width: 48rem;
+}
+
+.report {
+  font-family: var(--font-mono, monospace);
+}
+
+.form {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+}
+
+.form label {
+  font-weight: 600;
+}
+
+.help {
+  margin: 0;
+}
+
+.result:empty {
+  display: none;
+}
+
+.good,
+.bad {
+  border: 2px solid currentColor;
+  border-radius: 0.5rem;
+  padding: 1.25rem 1.5rem;
+}
+
+.good h2,
+.bad h2 {
+  margin-top: 0;
+}
+
+.revoked {
+  border-left: 0.35rem solid currentColor;
+  padding-left: 0.75rem;
+}
+
+.checks {
+  padding-left: 1.25rem;
+}
+
+.checks li {
+  margin-bottom: 0.4rem;
+}

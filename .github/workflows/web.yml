@@ -55,6 +55,18 @@ jobs:
         run: |
           npm run build
           npx playwright test e2e/form.e2e.ts e2e/pages.e2e.ts
+      # The verify page is behind PUBLIC_ENV__VERIFY until the API is deployed; keep it tested (testnet, fixture
+      # issuer from shared/stellar-anchor-vectors.json, a placeholder API that the tests answer themselves).
+      - name: Build and test with the verify page
+        env:
+          PUBLIC_ENV__VERIFY: '1'
+          PUBLIC_ENV__API_BASE: https://api.example.test
+          PUBLIC_ENV__STELLAR_NETWORK: testnet
+          PUBLIC_ENV__STELLAR_ISSUER: GB5F4MP7IGKHUMEQEFV3VSF3DGSDK4GL5UT62POSVVQVKAIJ62FHQH3U
+        run: |
+          npm run build
+          ../scripts/name-guard.sh dist
+          npx playwright test e2e/verify.e2e.ts e2e/pages.e2e.ts
       - name: npm audit (production dependencies)
         run: npm audit --omit=dev --audit-level=high
 

@@ -132,6 +132,22 @@ clean period at the previous one (no HTTPS errors, no subdomain that needs plain
 undo and binds every subdomain. Each step is a one-line change to `_headers` and a redeploy
 (docs/DEPLOY.md).
 
+## 3b. Third-party requests from the website (decided 29 Sep 2026)
+
+The site makes no third-party requests: fonts, scripts and images are served from actevidence.tech, and
+every page's CSP has `connect-src 'self'`. The exceptions, each limited to the pages that need it by a
+per-path CSP in `_headers`:
+
+| Page | Request | Why | Sends |
+|---|---|---|---|
+| `/verify/` (behind `PUBLIC_ENV__VERIFY`) | `https://horizon-testnet.stellar.org` (Stellar Development Foundation's public Horizon; mainnet only with the owner's approval) | Tiers 1 and 2: the browser reads the anchor transaction, and for tier 2 the network's oldest kept ledger, from the network itself rather than from us | The transaction hash and ledger number, the visitor's IP address and user agent. No file, no fingerprint of a file the API does not already know, no cookies (`credentials: 'omit'`), no referrer |
+
+First-party, not third-party: the API (`api.actevidence.tech`, same organisation, `connect-src` on
+`/verify/` only) and `/.well-known/stellar.toml` (same origin). The StellarExpert link on the result is a
+plain link: nothing is fetched from it unless the visitor follows it. `/verify/` sets no cookies and uses
+no browser storage (`e2e/verify.e2e.ts` checks cookies, local and session storage, IndexedDB and the
+Cache API, every request's host, and CSP violations).
+
 ## 4. Staff access
 
 There is **no public admin UI**, and none is planned.

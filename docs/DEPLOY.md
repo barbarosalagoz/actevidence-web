@@ -224,6 +224,15 @@ The site can launch on its own, before the server (steps 3–12): as a static si
    `PUBLIC_ENV__CONTACT_FORM=1 PUBLIC_ENV__API_BASE=https://api.actevidence.tech npm run build:production`
    and deploy. Submit the contact form and a scan request on the live site; the notification arrives; the
    lead is in the staff API.
+6. **The verify page stays off** (`PUBLIC_ENV__VERIFY` unset) until the API is deployed with the public
+   verify endpoints, the anchor worker has confirmed a testnet anchor, and the owner has approved the page
+   text (docs/VERIFIED.md). Then, testnet only:
+   `PUBLIC_ENV__VERIFY=1 PUBLIC_ENV__API_BASE=https://api.actevidence.tech PUBLIC_ENV__STELLAR_NETWORK=testnet
+   PUBLIC_ENV__STELLAR_ISSUER=G... PUBLIC_ENV__STELLAR_ANCHOR_KEYS='[...]' npm run build:production`.
+   The anchor keys are copied from the issuer account's signer history on chain (docs/VERIFIED.md, "Anchor
+   key validity"), not typed from memory. The
+   build refuses mainnet, refuses a missing API address, and fails if a banned phrase reaches the page.
+   Check `https://actevidence.tech/.well-known/stellar.toml` and one issued report end to end.
 
 ## Reports: build, review, release (staff, tailnet only)
 

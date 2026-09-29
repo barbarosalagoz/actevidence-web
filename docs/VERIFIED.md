@@ -101,6 +101,40 @@ or certified by Stellar, the Stellar Development Foundation or StellarExpert; pe
 forever; "verified on the blockchain" for a tier 2 result. Blockchain stays in the background: prefer
 "recorded on the Stellar public network" to "on the blockchain", and never "crypto" or "web3".
 
+**Banned phrases** (the build fails if one appears in the verify page's text or strings, case
+insensitive): `tamper-proof`, `blockchain-certified`, `certified`, `certificate`, `proof of compliance`,
+`legally binding`, `court-approved`, `verified by stellar`, `endorsed by stellar`, `stellar development
+foundation`, `permanent`, `guaranteed forever`, `verified on the blockchain`, `on the blockchain`, `crypto`,
+`web3`.
+
+### Verify page text (proposed in Phase 5, awaiting the owner's approval)
+
+Everything else the page says, in addition to the tier 1 and tier 2 sentences above. The page takes its
+text only from this document (`web/src/verify/wording.ts`, checked by `web/tests/verify-wording.test.ts`).
+
+- Page: "Verify an ActEvidence report"; "Check that a report PDF is the one ActEvidence issued, and when its
+  fingerprint was recorded."; "Test network: this page checks records on the Stellar test network.";
+  "Report {public_id}"; "Choose the report PDF"; "Your browser computes the file's fingerprint itself. The
+  file never leaves your device."; "Files up to 25 MB."; "This file is larger than 25 MB. ActEvidence
+  reports are smaller."; "Check the file"; "Checking…"; "This check runs in your browser and needs
+  JavaScript."; "What was checked"; "View the transaction on StellarExpert"; "Passed"; "Failed".
+- Headlines: "Verified on the Stellar network"; "Signature verified; network record from ActEvidence";
+  "Revoked"; "Not yet recorded"; "Does not match"; "Not issued by ActEvidence"; "Could not check".
+- States: "ActEvidence has issued this report, but its fingerprint is not recorded on the network yet. Try
+  again in a few minutes."; "This file is not the report ActEvidence issued as {public_id}."; "No report
+  issued by ActEvidence matches this file."; "The network service could not be reached. Nothing was
+  verified; try again later."
+- Checks: "The file's fingerprint matches the issued report."; "The file's fingerprint does not match the
+  issued report."; "ActEvidence's records list this report."; "ActEvidence's records do not list this
+  report."; "Your browser found the transaction on the Stellar public network."; "The transaction is older
+  than the public network service your browser can query directly."; "The transaction on the network is
+  not the one ActEvidence recorded."; "The transaction was made by ActEvidence's issuer account."; "The
+  transaction was not made by ActEvidence's issuer account."; "The transaction records this file's
+  fingerprint."; "The transaction records a different fingerprint."; "actevidence.tech lists this issuer
+  account."; "actevidence.tech does not list this issuer account."; "Your browser verified the signature
+  with one of ActEvidence's signing keys."; "The signature does not verify with ActEvidence's signing
+  keys."
+
 ## Data model (`db/migrations/20260930000001_verified_anchoring.sql`)
 
 - **`app.issued_reports`**: `public_id` (12 characters of lower-case Crockford base32: no `i`, `l`, `o` or
@@ -338,6 +372,43 @@ download and audit, revoke, requeue and erase, unconfigured) and `api/src/verifi
 checks, the search, the decompression bound). The confirmation check, the rate limit, the search and the
 decompression bound were each shown to fail their test when removed.
 
+## Verify page and stellar.toml (Phase 5)
+
+`web/pages/verify/`, `web/src/verify/`; built only with `PUBLIC_ENV__VERIFY=1`, off by default, and not to
+go live before the API is deployed (docs/DEPLOY.md §13). Testnet only: the build refuses any other network.
+
+- **The page** reads the report ID from `/verify/<id>` (a 200 rewrite to `/verify/`, so the printed
+  address stays in the bar) or `?id=`, hashes the chosen file in the browser (SHA-256, WebCrypto; files up
+  to 25 MB) and never uploads it. It asks the API by ID, or by hash when there is no ID, then checks the
+  record against the network itself (tiers above). An unreachable service, a `5xx`, a `429` or any
+  unexpected error is "Could not check": never a pass. Each check is listed with "Passed" or "Failed" in
+  text, not only colour.
+- **Tier 2 in the browser**: a strict decoder for exactly the anchor transaction shape
+  (`web/src/verify/xdr.ts`, no Stellar SDK), the transaction hash, and the Ed25519 signature with
+  WebCrypto against the issuer key and the `stellar.toml` anchor keys valid at the anchor time. Tested
+  against the Rust SDK's own vectors (`shared/stellar-anchor-vectors.json`).
+- **stellar.toml** (`/.well-known/stellar.toml`, generated at build time by `web/scripts/verify-build.mjs`):
+  marked `# TESTNET` at the top, the testnet passphrase, `ACCOUNTS` with the issuer, `[DOCUMENTATION]`, and
+  `[[ACTEVIDENCE_ANCHOR_KEYS]]` under the comment "Convenience copy. The proof is the issuer account's
+  signer history on the Stellar network." Served as `text/plain` with `Access-Control-Allow-Origin: *`
+  (SEP-1).
+- **Site rules**: no cookies, no storage, `script-src 'self'`; the page's CSP adds only the API and Horizon
+  to `connect-src` (docs/SECURITY.md §3b). Every other page keeps the site-wide policy.
+- **Wording guard**: every sentence comes from this document (`web/tests/verify-wording.test.ts`, which
+  also fails on hard-coded text in the page). The build scans the built page (the visible text of
+  `<main>` and every string in the page's own script) for the banned phrases and fails on any. The
+  site-wide footer is outside that scan on purpose: it says "not a compliance certificate", a disclaimer
+  that is correct and shared by every page.
+
+Tests: `web/tests/verify-xdr.test.ts`, `verify-checks.test.ts` (every outcome, including a forged API
+answer and a flipped signature), `verify-config`, `verify-wording`, `verify-build` (mainnet refused, the
+page's parser reads back what the build writes, key validity windows, headers, CSP); `web/e2e/verify.e2e.ts` in Chromium against the flagged build, with the API and
+Horizon answered at the network layer (tier 1 by keyboard, a forged memo, an unreachable network, the
+rewrite, no cookies or storage, only the allowed hosts, no CSP violations, axe WCAG 2.2 AA, the headers of
+`stellar.toml` and the page). CI builds and runs them in a separate step (`web.yml`). The wording, the
+banned-phrase scan, the memo and signature checks, the build's refusals and the never-throw guard were each
+shown to fail their test when removed.
+
 ## Tests
 
 `api/tests/verified_db.rs` runs every call as the real role: role boundaries for all four tables, the
@@ -353,5 +424,5 @@ and concurrent uploads of the same PDF (exactly one report and one anchor), rete
 | 2 ✅ | Stellar core (and anchor key validity from the signer history): XDR build, signing, transaction hash, fixture tests, RPC submit and confirm, `ChainReader` (Horizon, history archives); CORS check; testnet test |
 | 3 ✅ | `anchor-signer` (no network, rate cap, signing log), worker, recovery and concurrency tests; testnet run |
 | 4 ✅ | Public verify endpoints; staff reserve, upload, status, download, revoke, requeue and erase endpoints |
-| 5 | `/verify/` page and `stellar.toml` |
+| 5 ✅ (text awaiting approval) | `/verify/` page and `stellar.toml`, behind `PUBLIC_ENV__VERIFY` |
 | 6–8 | Hardening and CI, staging pentest, runbooks. All before any mainnet use. |
