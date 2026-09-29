@@ -59,18 +59,45 @@ export const wording = {
   failed: 'Failed',
 } as const;
 
+type Widen<T> = { [K in keyof T]: T[K] extends string ? string : Widen<T[K]> };
+export type Wording = Widen<typeof wording>;
+export type Network = 'testnet' | 'public';
+
+/**
+ * On the test network, every sentence that names the network says "Stellar test network" instead
+ * (docs/VERIFIED.md, "Test network variants"). The public network keeps the approved text above.
+ */
+const testnetVariants = {
+  tier1Headline: 'Verified on the Stellar test network',
+  tier1:
+    "This PDF is identical to the file ActEvidence issued as report {public_id}. Its fingerprint (SHA-256) was recorded on the Stellar test network by ActEvidence's issuer account on {date, UTC} (ledger {ledger}). Your browser checked this directly against the network; the file never left your device.",
+  tier2:
+    "This PDF is identical to the file ActEvidence issued as report {public_id}. Your browser verified that one of ActEvidence's signing keys signed this fingerprint for the Stellar test network. The date ({date, UTC}), the transaction's inclusion on the network, and which signing keys were in use before {window start} come from ActEvidence's records: this record is older than the Stellar test network service your browser can query directly. You can confirm it yourself on StellarExpert: {link}.",
+  checks: {
+    transactionPass: 'Your browser found the transaction on the Stellar test network.',
+    transactionOld: 'The transaction is older than the Stellar test network service your browser can query directly.',
+  },
+};
+
+/** The page's text for the network it checks. */
+export function wordingFor(network: Network): Wording {
+  if (network === 'public') return wording;
+  return { ...wording, ...testnetVariants, checks: { ...wording.checks, ...testnetVariants.checks } };
+}
+
 /** Fills `{name}` placeholders. Unknown placeholders are left as they are. */
 export function fill(template: string, values: Record<string, string>): string {
   return template.replace(/\{([^}]+)\}/g, (all, name: string) => values[name] ?? all);
 }
 
-/** Every sentence, flattened (for the tests). */
-export function allWording(): string[] {
+/** Every sentence, flattened (for the tests); both networks unless one is given. */
+export function allWording(w?: Wording): string[] {
   const out: string[] = [];
   const walk = (v: unknown) => {
     if (typeof v === 'string') out.push(v);
     else if (v && typeof v === 'object') Object.values(v).forEach(walk);
   };
-  walk(wording);
+  if (w) walk(w);
+  else [wording, testnetVariants].forEach(walk);
   return out;
 }

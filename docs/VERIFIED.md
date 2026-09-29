@@ -135,6 +135,20 @@ text only from this document (`web/src/verify/wording.ts`, checked by `web/tests
   with one of ActEvidence's signing keys."; "The signature does not verify with ActEvidence's signing
   keys."
 
+### Test network variants (asked for by the owner on 29 Sep 2026)
+
+While the page runs on the Stellar test network, every sentence that names the network says so; the page
+picks the variant from its build (`wordingFor` in `web/src/verify/wording.ts`). On the public network the
+approved text above is used unchanged. Sentences that say only "the network" are the same on both.
+
+| Where | Public network (approved) | Test network |
+|---|---|---|
+| Tier 1 headline | "Verified on the Stellar network" | "Verified on the Stellar test network" |
+| Tier 1 | "... was recorded on the Stellar public network by ActEvidence's issuer account ..." | "This PDF is identical to the file ActEvidence issued as report {public_id}. Its fingerprint (SHA-256) was recorded on the Stellar test network by ActEvidence's issuer account on {date, UTC} (ledger {ledger}). Your browser checked this directly against the network; the file never left your device." |
+| Tier 2 | "... signed this fingerprint for the Stellar public network ... older than the public network service your browser can query directly ..." | "This PDF is identical to the file ActEvidence issued as report {public_id}. Your browser verified that one of ActEvidence's signing keys signed this fingerprint for the Stellar test network. The date ({date, UTC}), the transaction's inclusion on the network, and which signing keys were in use before {window start} come from ActEvidence's records: this record is older than the Stellar test network service your browser can query directly. You can confirm it yourself on StellarExpert: {link}." |
+| Check | "Your browser found the transaction on the Stellar public network." | "Your browser found the transaction on the Stellar test network." |
+| Check | "The transaction is older than the public network service your browser can query directly." | "The transaction is older than the Stellar test network service your browser can query directly." |
+
 ## Data model (`db/migrations/20260930000001_verified_anchoring.sql`)
 
 - **`app.issued_reports`**: `public_id` (12 characters of lower-case Crockford base32: no `i`, `l`, `o` or

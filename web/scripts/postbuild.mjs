@@ -122,7 +122,13 @@ if (process.env.PUBLIC_ENV__VERIFY === '1') {
   }
   const main = page.html.match(/<main[\s\S]*?<\/main>/)?.[0] ?? '';
   const js = await readFile(join(root, entry), 'utf8');
-  if (!js.includes('Verify an ActEvidence report')) {
+  // Both variants (public network and test network) must be in the scanned script, so the scan covers both.
+  const expected = [
+    'Verify an ActEvidence report',
+    'Verified on the Stellar network',
+    'Verified on the Stellar test network',
+  ];
+  if (!expected.every((t) => js.includes(t))) {
     console.error(`The verify page's words are no longer in ${entry}: update the banned-phrase check's scope.`);
     process.exit(1);
   }

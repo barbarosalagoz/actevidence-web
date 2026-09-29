@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { type Deps, type Fetched, verifyFile } from '@/verify/checks';
-import { wording } from '@/verify/wording';
+import { type Network, wording, wordingFor } from '@/verify/wording';
 
 const vectors = JSON.parse(
   readFileSync(new URL('../../shared/stellar-anchor-vectors.json', import.meta.url), 'utf8'),
@@ -15,6 +15,7 @@ const TX = v.tx_hash as string;
 const ID = '7k2m9x4p0q01';
 
 const cfg = {
+  network: 'testnet' as Network,
   apiBase: 'https://api.test',
   horizonUrl: 'https://horizon.test',
   networkPassphrase: v.network_passphrase as string,
@@ -82,13 +83,13 @@ describe('verify a file', () => {
     const d = deps({ [API_BY_ID]: ok(record()), [HORIZON_TX]: ok(horizonTx()) });
     const r = await verifyFile(FILE, ID, cfg, d);
     expect(r.outcome).toBe('tier1');
-    expect(r.headline).toBe(wording.tier1Headline);
+    expect(r.headline).toBe(wordingFor('testnet').tier1Headline);
     expect(r.sentence).toContain(ID);
     expect(r.sentence).toContain('ledger 5001');
     expect(r.checks.map((c) => c.text)).toEqual([
       wording.checks.recordPass,
       wording.checks.fingerprintPass,
-      wording.checks.transactionPass,
+      wordingFor('testnet').checks.transactionPass,
       wording.checks.issuerPass,
       wording.checks.memoPass,
       wording.checks.listedPass,
@@ -236,7 +237,7 @@ describe('verify a file', () => {
     expect(r.headline).toBe(wording.tier2Headline);
     expect(r.sentence).toContain('1 January 2027');
     expect(r.sentence).toContain(`https://stellar.expert/explorer/testnet/tx/${TX}`);
-    expect(r.checks.map((c) => c.text)).toContain(wording.checks.transactionOld);
+    expect(r.checks.map((c) => c.text)).toContain(wordingFor('testnet').checks.transactionOld);
     expect(r.checks.map((c) => c.text)).toContain(wording.checks.signaturePass);
     expect(r.checks.every((c) => c.pass)).toBe(true);
     // A signing key that the site's list does not show as valid at the anchor time: refused.
@@ -265,6 +266,45 @@ describe('verify a file', () => {
     const r4 = await verifyFile(FILE, ID, cfg, deps(flipped));
     expect(r4.outcome).toBe('not_issued');
     expect(r4.checks.filter((c) => !c.pass).map((c) => c.text)).toEqual([wording.checks.signatureFail]);
+  });
+
+  it('names the network it checked: the test network on testnet, the approved text on the public network', async () => {
+    const tier2Routes = {
+      [API_BY_ID]: ok(record()),
+      [HORIZON_TX]: { status: 410, body: {} },
+      'https://horizon.test/': ok({ history_elder_ledger: 9000, history_latest_ledger: 99000 }),
+      'https://horizon.test/ledgers/9000': ok({ closed_at: '2027-01-01T00:00:00Z' }),
+    };
+    for (const network of ['testnet', 'public'] as Network[]) {
+      const w = wordingFor(network);
+      const c = { ...cfg, network };
+      const t1 = await verifyFile(FILE, ID, c, deps({ [API_BY_ID]: ok(record()), [HORIZON_TX]: ok(horizonTx()) }));
+      expect(t1.headline, network).toBe(w.tier1Headline);
+      expect(t1.sentence, network).toContain(w.tier1.split('{')[0]!.split('.')[0]!);
+      expect(
+        t1.checks.map((x) => x.text),
+        network,
+      ).toContain(w.checks.transactionPass);
+      const t2 = await verifyFile(FILE, ID, c, deps(tier2Routes));
+      expect(
+        t2.checks.map((x) => x.text),
+        network,
+      ).toContain(w.checks.transactionOld);
+      const said = [
+        t1.headline,
+        t1.sentence,
+        t2.sentence,
+        ...t1.checks.map((x) => x.text),
+        ...t2.checks.map((x) => x.text),
+      ].join(' ');
+      if (network === 'testnet') {
+        expect(said).toContain('Stellar test network');
+        expect(said).not.toMatch(/public network/);
+      } else {
+        expect(said).toContain('Stellar public network');
+        expect(said).not.toMatch(/test network/);
+      }
+    }
   });
 
   it('says when the issuer erased its copy', async () => {

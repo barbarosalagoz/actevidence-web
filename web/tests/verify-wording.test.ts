@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { allWording } from '@/verify/wording';
+import { allWording, type Network, wording, wordingFor } from '@/verify/wording';
 import {
   approvedText,
   bannedPhrases,
@@ -25,6 +25,47 @@ describe('verify page wording', () => {
     expect(banned).toContain('tamper-proof');
     expect(banned).toContain('stellar development foundation');
     expect(allWording().flatMap((w) => findBanned(w, banned))).toEqual([]);
+  });
+
+  it('on the test network, every sentence that names the network says "Stellar test network"', () => {
+    const names = /Stellar (public )?network|public network/;
+    const flat = (w: object, prefix = ''): [string, string][] =>
+      Object.entries(w).flatMap(([k, v]) =>
+        typeof v === 'string' ? [[prefix + k, v] as [string, string]] : flat(v as object, `${prefix}${k}.`),
+      );
+    const pub = new Map(flat(wordingFor('public')));
+    const test = new Map(flat(wordingFor('testnet')));
+    expect([...pub.keys()]).toEqual([...test.keys()]);
+    const naming = [...pub].filter(([, v]) => names.test(v)).map(([k]) => k);
+    expect(naming.length).toBeGreaterThanOrEqual(5);
+    for (const [k, v] of pub) {
+      const t = test.get(k)!;
+      if (naming.includes(k)) {
+        expect(t, k).toContain('Stellar test network');
+        expect(t, k).not.toMatch(/public network/);
+      } else if (k !== 'testnet') {
+        expect(t, k).toBe(v); // nothing else changes
+      }
+    }
+    // The public network keeps the approved text, which never mentions the test network.
+    expect(pub).toEqual(new Map(flat(wording)));
+    expect([...pub].filter(([k, v]) => k !== 'testnet' && /test network/.test(v))).toEqual([]);
+  });
+
+  it('both variants are approved word for word and free of banned phrases', () => {
+    const approved = approvedText(doc);
+    const banned = bannedPhrases(doc);
+    for (const n of ['public', 'testnet'] as Network[]) {
+      const all = allWording(wordingFor(n));
+      expect(
+        all.filter((w) => !approved.includes(normalize(w))),
+        n,
+      ).toEqual([]);
+      expect(
+        all.flatMap((w) => findBanned(w, banned)),
+        n,
+      ).toEqual([]);
+    }
   });
 
   it('the scanner finds banned phrases and ignores code identifiers', () => {

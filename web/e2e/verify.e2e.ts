@@ -100,7 +100,9 @@ test('the page says what it does before anything runs', async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
-test('verified on the Stellar network, by keyboard, with every check shown and nothing stored', async ({ page }) => {
+test('verified on the Stellar test network, by keyboard, with every check shown and nothing stored', async ({
+  page,
+}) => {
   const problems = await watch(page);
   await fake(page);
   // The printed address, /verify/<id>, is served by the page (a rewrite, not a redirect).
@@ -113,7 +115,10 @@ test('verified on the Stellar network, by keyboard, with every check shown and n
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Check the file' })).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('heading', { name: 'Verified on the Stellar network' })).toBeVisible();
+  // The page runs on testnet: the text names the test network, never the public one.
+  await expect(page.getByRole('heading', { name: 'Verified on the Stellar test network', exact: true })).toBeVisible();
+  await expect(page.getByText('Your browser found the transaction on the Stellar test network.')).toBeVisible();
+  await expect(page.locator('main')).not.toContainText('public network');
   await expect(page.getByText('Passed:', { exact: false })).toHaveCount(6);
   await expect(page.getByRole('link', { name: 'View the transaction on StellarExpert' })).toHaveAttribute(
     'href',

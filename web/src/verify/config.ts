@@ -21,6 +21,7 @@ export function verifyConfig(env: VerifyEnv): VerifyConfig {
   const network = env.PUBLIC_ENV__STELLAR_NETWORK ?? 'testnet';
   if (network !== 'testnet') throw new Error('The verify page is built for testnet only.');
   return {
+    network: 'testnet',
     apiBase: (env.PUBLIC_ENV__API_BASE ?? '').replace(/\/$/, ''),
     horizonUrl: (env.PUBLIC_ENV__HORIZON_URL ?? TESTNET_HORIZON).replace(/\/$/, ''),
     networkPassphrase: TESTNET_PASSPHRASE,
