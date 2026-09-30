@@ -292,16 +292,33 @@ test('the old starting price is gone from every page', async ({ page }) => {
   }
 });
 
-test('the header fits on one line without overflow at laptop widths, in both languages', async ({ page }) => {
-  for (const width of [1024, 1152, 1280]) {
+test('the header stays on one line at every width, in both languages', async ({ page }) => {
+  for (const width of [360, 768, 1024, 1199, 1200, 1280, 1440]) {
     await page.setViewportSize({ width, height: 800 });
-    for (const route of ['/', '/tr/']) {
+    for (const [route, main] of [
+      ['/', 'Main'],
+      ['/tr/', 'Ana menü'],
+    ] as const) {
+      const at = `${route} at ${width}px`;
       await page.goto(route);
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
-        `${route} at ${width}px`,
+        at,
       ).toBeLessThanOrEqual(0);
-      expect((await page.locator('header').boundingBox())!.height, `${route} at ${width}px`).toBeLessThan(90);
+      expect((await page.getByRole('banner').boundingBox())!.height, at).toBeLessThan(80);
+      const nav = page.getByRole('navigation', { name: main, exact: true });
+      // The full navigation from 1200px, the menu button below; never both, never neither.
+      await expect(nav).toBeVisible({ visible: width >= 1200 });
+      await expect(page.locator('header details summary')).toBeVisible({ visible: width < 1200 });
+      if (width < 1200) continue;
+      // No label wraps onto a second line and nothing is pushed outside the header.
+      for (const link of await nav.getByRole('link').all()) {
+        const box = (await link.boundingBox())!;
+        expect(box.height, `${at}: "${await link.innerText()}"`).toBeLessThan(50);
+        expect(box.x + box.width, `${at}: "${await link.innerText()}"`).toBeLessThanOrEqual(width);
+      }
+      const heights = await nav.locator('li a').evaluateAll((as) => as.map((a) => a.getBoundingClientRect().height));
+      expect(Math.max(...heights), at).toBeLessThan(30);
     }
   }
 });

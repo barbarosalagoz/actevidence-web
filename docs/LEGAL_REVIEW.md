@@ -6,7 +6,7 @@ legal decision. It contains no legal conclusions.
 ## Status
 
 The Turkish privacy notice (`/tr/gizlilik/`), cookies page (`/tr/cerezler/`) and künye (`/tr/kunye/`)
-were published on 30 September 2026. They are translations of the English pages (`/privacy/`, `/cookies/`,
+are dated 30 September 2026. They are translations of the English pages (`/privacy/`, `/cookies/`,
 `/imprint/`), paragraph by paragraph, with nothing added and nothing removed.
 
 **They have NOT yet been reviewed by a lawyer.** A lawyer review follows.
