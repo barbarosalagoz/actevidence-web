@@ -1,17 +1,19 @@
 import { LegalLayout } from '@/components/layout/LegalLayout';
 import { site } from '@/config/site';
+import { useCopy } from '@/i18n';
 
 const mail = <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>;
 
 // Describes the site as deployed: static pages, no form, no API. Update before PUBLIC_ENV__CONTACT_FORM=1.
 export default function Page() {
+  const { ui } = useCopy();
   const a = site.legalEntity.address;
   return (
-    <LegalLayout title="Privacy notice" updated="2026-09-26">
+    <LegalLayout title="Privacy notice" updated="2026-09-30">
       <h2>Who is responsible</h2>
       <p>
-        {site.legalEntity.relationship} The controller is {site.legalEntity.name}, {a.street}, {a.locality}, {a.region},{' '}
-        {a.country}. Contact: {mail}.
+        {ui.footer.brandOf} The controller is {site.legalEntity.name}, {a.street}, {a.locality}, {a.region}, {a.country}
+        . Contact: {mail}.
       </p>
 
       <h2>Visiting this website</h2>
@@ -27,9 +29,9 @@ export default function Page() {
       <h2>If you email us</h2>
       <p>
         If you write to {mail}, we receive your email address, your name if you include it, and whatever you write. We
-        use it only to reply to you. Our email is hosted by mailbox.org (Heinlein Hosting GmbH) in Germany, which
-        processes it on our behalf. We keep your email only as long as we need it to reply and to follow up on your
-        request, then delete it.
+        use it only to reply to you. Our email runs on Google Workspace. Google processes it on our behalf as our
+        processor, and may store and process it on servers outside Türkiye and outside the European Union. We keep your
+        email only as long as we need it to reply and to follow up on your request, then delete it.
       </p>
       <p>We do not sell your data or use it for marketing.</p>
 
