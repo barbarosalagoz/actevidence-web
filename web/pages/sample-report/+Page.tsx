@@ -3,33 +3,12 @@ import { FictionalBadge } from '@/components/report/FictionalBadge';
 import { FindingsTable } from '@/components/report/FindingsTable';
 import { ButtonLink } from '@/components/ui/ButtonLink';
 import { StatusPill } from '@/components/ui/StatusPill';
-import { sampleReport as r } from '@/i18n/en/sample-report';
+import { priceOf } from '@/config/pricing';
+import { useCopy, useLocale, useRoutes } from '@/i18n';
 import type { Status } from '@/lib/status';
 import s from './page.module.css';
 
-const counts = (['missing', 'review', 'done'] as Status[]).map((status) => ({
-  status,
-  count: r.findings.items.filter((f) => f.status === status).length,
-}));
-const h = r.header;
-const summary: [string, string, boolean][] = [
-  ['Report ID', h.reportId, true],
-  ['Client', h.client, false],
-  ['System', h.system, false],
-  ['Channels', h.channels, false],
-  ['Markets', h.markets, false],
-  ['Reviewed', h.reviewed, false],
-  ['Version', h.version, true],
-];
-const toc: [string, string][] = [
-  ['scope', r.scope.title],
-  ['flow', r.flow.title],
-  ['findings', r.findings.title],
-  ['evidence', r.evidence.title],
-  ['actions', r.actions.title],
-  ['call', r.call.title],
-  ['limits', r.limits.title],
-];
+const statuses: Status[] = ['missing', 'review', 'done'];
 
 function SectionTitle({ id, n, children }: { id: string; n: number; children: string }) {
   return (
@@ -40,18 +19,52 @@ function SectionTitle({ id, n, children }: { id: string; n: number; children: st
 }
 
 export default function Page() {
+  const { sampleReport: r } = useCopy();
+  const to = useRoutes();
+  const review = priceOf(useLocale(), 'review');
+  const l = r.labels;
+  const h = r.header;
+  const col = l.evidenceColumns;
+
+  const counts = statuses.map((status) => ({
+    status,
+    count: r.findings.items.filter((f) => f.status === status).length,
+  }));
+  const summary: [string, string, boolean][] = [
+    [l.summary.reportId, h.reportId, true],
+    [l.summary.client, h.client, false],
+    [l.summary.system, h.system, false],
+    [l.summary.channels, h.channels, false],
+    [l.summary.markets, h.markets, false],
+    [l.summary.reviewed, h.reviewed, false],
+    [l.summary.version, h.version, true],
+  ];
+  const toc: [string, string][] = [
+    ['scope', r.scope.title],
+    ['flow', r.flow.title],
+    ['findings', r.findings.title],
+    ['evidence', r.evidence.title],
+    ['actions', r.actions.title],
+    ['call', r.call.title],
+    ['limits', r.limits.title],
+  ];
+  // The amount lives in src/config/pricing.ts only; the copy holds the sentence around it.
+  const priceLine = r.cta.price.replace('{price}', review.price).replace('{unit}', review.unit ?? '');
+
   return (
     <>
       <PageHero eyebrow={r.hero.eyebrow} title={r.hero.title} lede={r.hero.lede} />
       <div className={`container ${s.reportWrap}`}>
         <p className={s.banner} role="note">
-          <strong>Fictional example.</strong> {r.hero.banner}
+          <strong>{l.bannerLead}</strong> {r.hero.banner}
         </p>
 
         <article className={s.report} aria-labelledby="report-title">
           <header className={s.reportHeader}>
             <FictionalBadge />
-            <h2 id="report-title">Article 50 Review: {h.system}</h2>
+            <h2 id="report-title">
+              {l.reportTitlePrefix} {h.system}
+            </h2>
             <dl className={s.reportSummary}>
               {summary.map(([k, v, mono]) => (
                 <div key={k}>
@@ -60,7 +73,7 @@ export default function Page() {
                 </div>
               ))}
             </dl>
-            <div className={s.reportCounts} aria-label="Findings by status">
+            <div className={s.reportCounts} aria-label={l.counts}>
               {counts.map((c) => (
                 <span key={c.status} className={s.reportCount}>
                   <StatusPill status={c.status} /> <span className="mono">×{c.count}</span>
@@ -69,7 +82,7 @@ export default function Page() {
             </div>
           </header>
 
-          <nav className={s.reportToc} aria-label="Report sections">
+          <nav className={s.reportToc} aria-label={l.toc}>
             <ol>
               {toc.map(([id, title]) => (
                 <li key={id}>
@@ -86,7 +99,7 @@ export default function Page() {
             </SectionTitle>
             <div className={s.cols}>
               <div>
-                <h4>In scope</h4>
+                <h4>{l.inScope}</h4>
                 <ul>
                   {r.scope.inScope.map((i) => (
                     <li key={i}>{i}</li>
@@ -94,7 +107,7 @@ export default function Page() {
                 </ul>
               </div>
               <div>
-                <h4>Out of scope</h4>
+                <h4>{l.outOfScope}</h4>
                 <ul>
                   {r.scope.outOfScope.map((i) => (
                     <li key={i}>{i}</li>
@@ -102,7 +115,7 @@ export default function Page() {
                 </ul>
               </div>
             </div>
-            <h4>Role assumptions (to confirm)</h4>
+            <h4>{l.assumptions}</h4>
             <ul>
               {r.scope.assumptions.map((i) => (
                 <li key={i}>{i}</li>
@@ -138,11 +151,11 @@ export default function Page() {
             <SectionTitle id="evidence" n={4}>
               {r.evidence.title}
             </SectionTitle>
-            <div className="table-scroll" tabIndex={0} role="region" aria-label="Evidence notes table">
+            <div className="table-scroll" tabIndex={0} role="region" aria-label={l.evidenceTable}>
               <table className={s.evidence}>
                 <thead>
                   <tr>
-                    {['ID', 'Type', 'Where', 'Captured', 'Note', 'SHA-256'].map((th) => (
+                    {[col.id, col.kind, col.where, col.captured, col.note, col.sha256].map((th) => (
                       <th key={th} scope="col">
                         {th}
                       </th>
@@ -155,13 +168,13 @@ export default function Page() {
                       <th scope="row" className="mono">
                         {e.id}
                       </th>
-                      <td data-label="Type">{e.kind}</td>
-                      <td data-label="Where">{e.where}</td>
-                      <td data-label="Captured" className="mono">
+                      <td data-label={col.kind}>{e.kind}</td>
+                      <td data-label={col.where}>{e.where}</td>
+                      <td data-label={col.captured} className="mono">
                         {e.captured}
                       </td>
-                      <td data-label="Note">{e.note}</td>
-                      <td data-label="SHA-256" className="mono">
+                      <td data-label={col.note}>{e.note}</td>
+                      <td data-label={col.sha256} className="mono">
                         {e.sha256}
                       </td>
                     </tr>
@@ -181,12 +194,14 @@ export default function Page() {
                 <li key={a.id} className={s.action}>
                   <div className={s.actionHead}>
                     <span className="mono">{a.id}</span>
-                    <span className={`mono ${s.actionPrio}`}>Priority: {a.priority}</span>
+                    <span className={`mono ${s.actionPrio}`}>
+                      {l.priority}: {r.priority[a.priority]}
+                    </span>
                   </div>
                   <h4>{a.title}</h4>
                   <p className="muted">{a.detail}</p>
                   <p className={`mono ${s.actionMeta}`}>
-                    Addresses {a.addresses.join(', ')} · Owner: {a.owner}
+                    {l.addresses} {a.addresses.join(', ')} · {l.owner} {a.owner}
                   </p>
                 </li>
               ))}
@@ -211,11 +226,13 @@ export default function Page() {
 
         <div className={s.reportCta}>
           <h2>{r.cta.title}</h2>
-          <p className="lede">{r.cta.text}</p>
+          <p className="lede">
+            {r.cta.lead} {priceLine}
+          </p>
           <div className="btn-row">
-            <ButtonLink href="/contact/?topic=review">{r.cta.button}</ButtonLink>
-            <ButtonLink href="/article-50-review/" variant="secondary">
-              About the review
+            <ButtonLink href={`${to('contact')}?topic=review`}>{r.cta.button}</ButtonLink>
+            <ButtonLink href={to('review')} variant="secondary">
+              {l.aboutReview}
             </ButtonLink>
           </div>
         </div>

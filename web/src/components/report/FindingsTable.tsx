@@ -1,9 +1,11 @@
 import { Fragment } from 'react';
+import { useCopy } from '@/i18n';
 import { StatusPill } from '@/components/ui/StatusPill';
 import type { Finding } from '@/i18n/en/sample-report';
 import s from './FindingsTable.module.css';
 
 export function FindingsTable({ findings }: { findings: Finding[] }) {
+  const { labels, priority } = useCopy().sampleReport;
   return (
     <ol className="plain-list">
       {findings.map((f) => (
@@ -16,11 +18,11 @@ export function FindingsTable({ findings }: { findings: Finding[] }) {
           <p className={s.findingObs}>{f.observation}</p>
           <dl className={s.findingMeta}>
             <div>
-              <dt>Basis</dt>
+              <dt>{labels.basis}</dt>
               <dd>{f.basis}</dd>
             </div>
             <div>
-              <dt>Evidence</dt>
+              <dt>{labels.evidence}</dt>
               <dd>
                 {f.evidence.map((e, i) => (
                   <Fragment key={e}>
@@ -31,8 +33,8 @@ export function FindingsTable({ findings }: { findings: Finding[] }) {
               </dd>
             </div>
             <div>
-              <dt>Priority</dt>
-              <dd>{f.priority === '—' ? 'None' : f.priority}</dd>
+              <dt>{labels.priority}</dt>
+              <dd>{priority[f.priority]}</dd>
             </div>
           </dl>
         </li>
