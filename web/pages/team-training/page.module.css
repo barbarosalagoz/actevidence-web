@@ -55,6 +55,32 @@
     gap: 4rem;
   }
 }
+.price {
+  border-block: 1px solid var(--line);
+  padding-block: 1.25rem;
+  margin-block: 1.5rem;
+}
+.price p {
+  margin: 0;
+}
+.price p + p {
+  margin-top: 0.4rem;
+}
+.price__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+}
+.price__name {
+  font-weight: 500;
+}
+.price__amount {
+  font-family: var(--font-heading);
+  font-size: var(--step-3);
+  font-weight: 600;
+  line-height: 1.12;
+}
 .final-cta {
   margin-top: 2rem;
 }
