@@ -154,7 +154,7 @@ describe('pricing config', () => {
     }
     expect(pricing.tr.items.find((i) => i.id === 'review')).toMatchObject({
       amount: '24.900 TL',
-      label: 'başlayan fiyatlarla · sistem başına',
+      label: 'başlangıç fiyatı · sistem başına',
     });
     expect(pricing.en.items.find((i) => i.id === 'monitoring')).toMatchObject({
       amount: '€149',

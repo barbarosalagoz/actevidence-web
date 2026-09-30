@@ -277,11 +277,11 @@ test('the pricing pages list every price, with the launch offer on the review on
   await page.goto('/tr/fiyatlar/');
   for (const text of [
     '24.900 TL',
-    'başlayan fiyatlarla · sistem başına',
+    'başlangıç fiyatı · sistem başına',
     '+9.900 TL',
     '60.000–120.000 TL',
     '4.900 TL',
-    'başlayan fiyatlarla · aylık',
+    'başlangıç fiyatı · aylık',
     '39.900 TL',
     'KDV',
   ]) {
