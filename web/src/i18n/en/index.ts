@@ -1,8 +1,11 @@
 import { about } from './about';
 import { contact } from './contact';
 import { home } from './home';
+import { pricingPage } from './pricing-page';
+import { resources } from './resources';
 import { review } from './review';
 import { sampleReport } from './sample-report';
 import { training } from './training';
+import { ui } from './ui';
 
-export const en = { home, review, training, sampleReport, about, contact };
+export const en = { ui, home, review, pricingPage, training, sampleReport, about, resources, contact };

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useCopy } from '@/i18n';
 import { formatDate } from '@/lib/dates';
 import s from './LegalLayout.module.css';
 
@@ -14,10 +15,11 @@ export function LegalLayout({
   draft?: boolean;
   children: ReactNode;
 }) {
+  const { legal, dateLocale } = useCopy().ui;
   return (
     <article className={`container ${s.legal}`} aria-labelledby="legal-title">
       <header>
-        <p className="eyebrow">{draft ? 'Legal · Draft' : 'Legal'}</p>
+        <p className="eyebrow">{draft ? legal.draftEyebrow : legal.eyebrow}</p>
         <h1 id="legal-title">{title}</h1>
         {draft && (
           <p className={s.draft} role="note">
@@ -26,7 +28,7 @@ export function LegalLayout({
           </p>
         )}
         <p className={`mono ${s.legalDate}`}>
-          {draft ? 'Draft last edited' : 'Last updated'} {formatDate(updated)}
+          {draft ? legal.draftUpdated : legal.updated} {formatDate(updated, dateLocale)}
         </p>
       </header>
       <div className="prose">{children}</div>

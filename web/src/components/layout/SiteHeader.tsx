@@ -1,49 +1,67 @@
 import { usePageContext } from 'vike-react/usePageContext';
 import { Logo } from '@/components/brand/Logo';
 import { ButtonLink } from '@/components/ui/ButtonLink';
-import { nav } from '@/config/site';
+import { useCopy, useRoutes } from '@/i18n';
+import type { RouteKey } from '@/i18n/routes';
+import { canonicalPath } from '@/lib/meta';
+import { LanguageLink } from './LanguageLink';
 import s from './SiteHeader.module.css';
 
+export const NAV: readonly Exclude<RouteKey, 'home' | 'contact' | 'privacy' | 'cookies' | 'imprint'>[] = [
+  'review',
+  'pricing',
+  'training',
+  'sampleReport',
+  'resources',
+  'about',
+];
+
 export function SiteHeader() {
-  const path = usePageContext().urlPathname;
-  const current = (href: string) => (path === href || (href !== '/' && path.startsWith(href)) ? 'page' : undefined);
-  const links = nav.map((item) => (
-    <li key={item.href}>
-      <a href={item.href} aria-current={current(item.href)}>
-        {item.label}
+  const path = canonicalPath(usePageContext().urlPathname);
+  const { nav, homeLabel } = useCopy().ui;
+  const to = useRoutes();
+  const current = (href: string) => (path.startsWith(href) ? 'page' : undefined);
+  const links = NAV.map((key) => (
+    <li key={key}>
+      <a href={to(key)} aria-current={current(to(key))}>
+        {nav[key]}
       </a>
     </li>
   ));
   return (
     <header className={s.siteHeader}>
       <div className={`container ${s.siteHeaderInner}`}>
-        <a href="/" className={s.siteHeaderHome} aria-label="ActEvidence home">
+        <a href={to('home')} className={s.siteHeaderHome} aria-label={homeLabel}>
           <Logo />
         </a>
-        <nav className={`${s.siteNav} ${s.siteNavWide}`} aria-label="Main">
+        <nav className={`${s.siteNav} ${s.siteNavWide}`} aria-label={nav.main}>
           <ul>{links}</ul>
-          <ButtonLink href="/contact/">Request a review</ButtonLink>
+          <LanguageLink className={s.siteNavLang} />
+          <ButtonLink href={to('contact')}>{nav.cta}</ButtonLink>
         </nav>
         {/* <details> keeps the mobile menu working without JavaScript. */}
         <details className={`${s.siteNav} ${s.siteNavCompact}`}>
-          <summary aria-label="Menu">
+          <summary aria-label={nav.menu}>
             <span className={s.siteNavBurger} aria-hidden="true">
               <span />
               <span />
               <span />
             </span>
-            <span>Menu</span>
+            <span>{nav.menu}</span>
           </summary>
-          <nav aria-label="Main (mobile)">
+          <nav aria-label={nav.mobile}>
             <ul>
               {links}
               <li>
-                <a href="/contact/" aria-current={current('/contact/')}>
-                  Contact
+                <a href={to('contact')} aria-current={current(to('contact'))}>
+                  {nav.contact}
                 </a>
               </li>
+              <li>
+                <LanguageLink />
+              </li>
             </ul>
-            <ButtonLink href="/contact/">Request a review</ButtonLink>
+            <ButtonLink href={to('contact')}>{nav.cta}</ButtonLink>
           </nav>
         </details>
       </div>

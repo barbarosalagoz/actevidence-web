@@ -111,3 +111,8 @@
     display: none;
   }
 }
+/* The language link: a plain link, set apart from the page links by a hairline. */
+.site-nav--wide .site-nav__lang {
+  padding-left: 1.25rem;
+  border-left: 1px solid var(--line);
+}
