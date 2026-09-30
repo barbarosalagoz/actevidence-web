@@ -12,6 +12,19 @@ export const home = {
     secondaryCta: 'Book a team workshop',
     note: 'Educational and technical readiness service. Not legal advice.',
   },
+  // The report preview in the hero. One text per finding, in the order of the rows in SampleReportCard.
+  reportCard: {
+    title: 'Help-centre chat assistant',
+    meta: 'Example Retail (fictional) · Web + iOS · Deployer, possibly provider',
+    rows: [
+      'AI disclosed in the first message',
+      'Disclosure clear and distinguishable',
+      'Consistent on web and in the app',
+      'Emotion recognition: not used',
+    ],
+    caption: 'Illustrative example with fictional data.',
+    captionLink: 'See the full sample report',
+  },
   audiences: {
     eyebrow: 'Who it helps',
     title: 'For the teams who put AI in front of customers.',
@@ -77,6 +90,7 @@ export const home = {
     title: 'A report your team can act on.',
     intro: 'Every review ends with a written report and a call to walk through it.',
     cta: 'See the sample report',
+    pricingCta: 'See pricing',
   },
   applicability: {
     eyebrow: 'Applicability',
@@ -98,7 +112,9 @@ export const home = {
     ],
     timing:
       'Article 50 has applied since 2 August 2026. According to the European Commission, a limited grace period applies only to the machine-readable marking obligation in Article 50(2), for AI systems placed on the market before 2 August 2026: providers of those systems must comply from 2 December 2026.',
-    timingSource: 'European Commission FAQ, page updated 24 July 2026',
+    sourceLabel: 'Source:',
+    // Followed by the date the FAQ page was last updated (officialSources in src/config/site.ts).
+    timingSource: 'European Commission FAQ, page updated',
     link: 'Read: Article 50 in practice',
   },
   training: {
