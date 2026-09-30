@@ -35,6 +35,11 @@ Conventions: *laptop* is your machine (also the engine machine), *server* is the
 
 ## 2. Email: hello@actevidence.tech (mailbox.org) and notifications
 
+> **30 September 2026: email moved to Google Workspace.** The privacy notice says so. The mailbox.org
+> records and steps below describe the previous setup and still need to be rewritten for Google
+> Workspace (MX, SPF, DKIM, the SMTP relay for notifications). Do not re-create mailbox.org records from
+> this section.
+
 1. `hello@actevidence.tech` is a mailbox.org mailbox. **Do not enable Cloudflare Email Routing**: it
    replaces the MX records. After the nameserver move, check that Cloudflare imported the mailbox.org
    records unchanged: MX `mxext1`/`mxext2` (10) and `mxext3` (20) `.mailbox.org`, SPF

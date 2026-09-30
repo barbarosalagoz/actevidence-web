@@ -11,6 +11,20 @@ const PAGES = {
   about: '/about/',
   contact: '/contact/',
   imprint: '/imprint/',
+  pricing: '/pricing/',
+  // Every Turkish page, under docs/screenshots/tr/.
+  'tr/ana-sayfa': '/tr/',
+  'tr/madde-50-incelemesi': '/tr/madde-50-incelemesi/',
+  'tr/fiyatlar': '/tr/fiyatlar/',
+  'tr/ekip-egitimi': '/tr/ekip-egitimi/',
+  'tr/ornek-rapor': '/tr/ornek-rapor/',
+  'tr/hakkimizda': '/tr/hakkimizda/',
+  'tr/kaynaklar': '/tr/kaynaklar/',
+  'tr/uygulamada-madde-50': '/tr/kaynaklar/uygulamada-madde-50/',
+  'tr/iletisim': '/tr/iletisim/',
+  'tr/gizlilik': '/tr/gizlilik/',
+  'tr/cerezler': '/tr/cerezler/',
+  'tr/kunye': '/tr/kunye/',
 } as const;
 const formEnabled = process.env.PUBLIC_ENV__CONTACT_FORM === '1';
 const dir = '../docs/screenshots';
