@@ -71,7 +71,7 @@ Kullanıcının gördüğü bir akış için işe yarar bir pratik test şudur: 
 
 Avrupa Komisyonu’na göre, “Yapay Zekâ Yasası Madde 50, 2 Ağustos 2026’dan itibaren uygulanır.”
 
-Komisyon, tek bir sınırlı ek süreden söz eder: “Sınırlı bir ek süre, yalnızca 2 Ağustos 2026’dan önce piyasaya arz edilmiş yapay zekâ sistemleri için ve yalnızca yapay zekâ ile üretilen içeriğe ilişkin işaretleme ve tespit yükümlülüğü (Yapay Zekâ Yasası Madde 50(2)) bakımından öngörülmüştür. Bu sistemlerin sağlayıcıları, söz konusu yükümlülüklere ancak 2 Aralık 2026’dan itibaren uymak zorundadır.”
+Komisyon, tek bir sınırlı geçiş süresinden söz eder: “Sınırlı bir geçiş süresi, yalnızca 2 Ağustos 2026’dan önce piyasaya arz edilmiş yapay zekâ sistemleri için ve yalnızca yapay zekâ ile üretilen içeriğe ilişkin işaretleme ve tespit yükümlülüğü (Yapay Zekâ Yasası Madde 50(2)) bakımından öngörülmüştür. Bu sistemlerin sağlayıcıları, söz konusu yükümlülüklere ancak 2 Aralık 2026’dan itibaren uymak zorundadır.”
 
 SSS ayrıca şunu belirtir: “2 Ağustos 2026’dan önce üretilen içeriğin geriye dönük olarak etiketlenmesi gerekmez.”
 

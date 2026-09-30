@@ -10,7 +10,7 @@ export default function Page() {
       <p>
         Bu web sitesi çerez yerleştirmez. Yerel depolama, oturum depolaması ya da benzeri teknolojiler kullanmaz.
         Analitik, reklam ya da izleme kullanmaz. Üçüncü taraflardan hiçbir şey yüklemez. Onayınızı gerektiren bir şey
-        olmadığı için çerez bildirimi de yoktur.
+        olmadığı için çerez onay penceresi de yoktur.
       </p>
       <h2>Değişiklikler</h2>
       <p>

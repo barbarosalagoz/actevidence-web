@@ -46,6 +46,12 @@ export const BANNED_TR = [
   'kontenjan',
 ];
 
+/** Turkish role terms: the English term follows in brackets once per page, at the word's first use. */
+export const GLOSSES = [
+  ['uygulayıcı', 'deployer'],
+  ['sağlayıcı', 'provider'],
+];
+
 /** House style for Turkish: no "ve" straight after a comma. */
 const COMMA_VE = /,\s+ve\s/;
 
@@ -73,6 +79,25 @@ export function visibleText(html) {
   return decode(`${body} ${attrs.join(' ')}`)
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+/** Problems with the "uygulayıcı (deployer)" rule in a page's body text. */
+export function glossProblems(text) {
+  const lower = text.toLocaleLowerCase('tr');
+  const problems = [];
+  for (const [word, term] of GLOSSES) {
+    const gloss = `(${term})`;
+    const count = lower.split(gloss).length - 1;
+    const first = lower.indexOf(word);
+    if (first < 0) {
+      if (count) problems.push(`"${gloss}" without "${word}"`);
+      continue;
+    }
+    const rest = lower.slice(first + word.length).replace(/^\p{L}*/u, '');
+    if (!rest.startsWith(` ${gloss}`)) problems.push(`the first "${word}" on the page needs "${gloss}" right after it`);
+    if (count > 1) problems.push(`"${gloss}" appears ${count} times; only the first "${word}" takes it`);
+  }
+  return problems;
 }
 
 export function pageLang(html) {
@@ -104,6 +129,10 @@ export function checkPage({ route, html }) {
   const lower = text.toLocaleLowerCase('tr');
   for (const phrase of BANNED_TR) if (lower.includes(phrase)) problems.push(`banned phrase: "${phrase}"`);
   if (lang === 'tr' && COMMA_VE.test(lower)) problems.push('Turkish style: "ve" straight after a comma');
+  if (lang === 'tr') {
+    const body = html.slice(Math.max(0, html.search(/<body[\s>]/i)));
+    problems.push(...glossProblems(visibleText(body.replace(/\s(?:content|alt|aria-label|title)="[^"]*"/gi, ''))));
+  }
   if (OLD_PRICE.test(text)) problems.push('the old starting price (€490) is back');
   return problems;
 }

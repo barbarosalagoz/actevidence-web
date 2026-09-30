@@ -25,8 +25,8 @@ export default function Page() {
             <Card as="li" key={item.id} className={`${s.item}`}>
               <h3 className={s.name}>{item.name}</h3>
               <div className={s.price}>
-                <p className={s.amount}>{item.price}</p>
-                {item.unit && <p className={s.unit}>{item.unit}</p>}
+                <p className={s.amount}>{item.amount}</p>
+                {item.label && <p className={s.unit}>{item.label}</p>}
               </div>
               <div className={s.body}>
                 <p>{c.descriptions[item.id]}</p>

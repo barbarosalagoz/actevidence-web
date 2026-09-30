@@ -33,8 +33,8 @@ export default function Page() {
             <p className="eyebrow" id="price-title">
               {c.price.label}
             </p>
-            <p className={s.priceAmount}>{price.price}</p>
-            {price.unit && <p className={s.priceUnit}>{price.unit}</p>}
+            <p className={s.priceAmount}>{price.amount}</p>
+            {price.label && <p className={s.priceUnit}>{price.label}</p>}
             {launchOfferEnabled && <p className={s.priceOffer}>{launchOffer}</p>}
             <p className={s.priceExtra}>
               <span>{extra.name}</span>

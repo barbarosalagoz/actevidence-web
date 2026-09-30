@@ -8,15 +8,15 @@ export const home: Copy['home'] = {
   },
   hero: {
     eyebrow: 'AB Yapay Zekâ Yasası · Madde 50 şeffaflığı',
-    title: 'Müşteriyle buluşan yapay zekâ için uygulamalı Madde 50 eğitimi ve şeffaflık incelemeleri.',
-    lede: 'ActEvidence ile ekibiniz, hangi Madde 50 şeffaflık sorularının yapay zekâ sisteminizle ilgili olduğunu anlar. Kullanıcıların gerçekte ne gördüğünü kontrol eder. Neyin incelendiğine, neyin değiştiğine dair açık kanıt tutar.',
+    title: 'Müşteriyle konuşan yapay zekâ için Madde 50 incelemesi ve uygulamalı eğitim.',
+    lede: 'Sohbet botunuzu ve yapay zekâ içeriklerinizi kullanıcının gözünden inceliyoruz. Her bulguyu bir uzman kontrol ediyor. Size bir düzeltme listesi ve tarihli bir kanıt dosyası veriyoruz.',
     primaryCta: 'Madde 50 incelemesi talep edin',
     secondaryCta: 'Ekip atölyesi planlayın',
-    note: 'Eğitim amaçlı, teknik hazırlık hizmeti. Hukuki görüş değildir.',
+    note: 'Teknik hazırlık hizmetidir, hukuki görüş değildir.',
   },
   reportCard: {
     title: 'Yardım merkezi sohbet asistanı',
-    meta: 'Example Retail (kurgusal) · Web + iOS · Uygulayıcı (deployer), muhtemelen sağlayıcı (provider)',
+    meta: 'Örnek Perakende (kurgusal) · Web + iOS · Uygulayıcı (deployer), muhtemelen sağlayıcı (provider)',
     rows: [
       'İlk mesajda yapay zekâ bilgilendirmesi',
       'Bilgilendirme açık ve ayırt edilebilir',
@@ -81,7 +81,7 @@ export const home: Copy['home'] = {
       },
       {
         name: 'Kanıtla',
-        text: 'Elinizde bir bulgu ve kanıt raporu kalır. Kurum içinde paylaşabilir, ürün değiştiğinde yeniden dönebilirsiniz.',
+        text: 'Elinizde bir bulgu ve kanıt raporu kalır. Kurum içinde paylaşabilir, ürün değiştiğinde yeniden bakabilirsiniz.',
       },
     ],
   },

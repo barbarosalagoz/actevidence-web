@@ -24,6 +24,7 @@
   font-weight: 600;
   font-size: var(--step-2);
   line-height: 1.15;
+  white-space: nowrap;
 }
 .unit {
   font-weight: 600;
@@ -51,7 +52,7 @@
 }
 @media (min-width: 48rem) {
   .item {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 16rem);
+    grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
       'name price'
       'body price';

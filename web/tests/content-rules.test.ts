@@ -3,7 +3,14 @@ import { launchOfferEnabled, pricing } from '@/config/pricing';
 import { en } from '@/i18n/en';
 import { routes } from '@/i18n/routes';
 import { tr } from '@/i18n/tr';
-import { APPROVED, REVIEW_ROUTES, checkPage, hasOldPrice, visibleText } from '../scripts/content-rules.mjs';
+import {
+  APPROVED,
+  REVIEW_ROUTES,
+  checkPage,
+  glossProblems,
+  hasOldPrice,
+  visibleText,
+} from '../scripts/content-rules.mjs';
 
 const page = (lang: 'en' | 'tr', body: string, route = lang === 'tr' ? '/tr/' : '/') => ({
   route,
@@ -88,6 +95,23 @@ describe('content rules', () => {
     expect(checkPage(page('tr', '<p>Ürün, tasarım ve destek ekipleri. Veri, verimlilik.</p>'))).toEqual([]);
   });
 
+  it('glosses "uygulayıcı" and "sağlayıcı" once per Turkish page, at their first use', () => {
+    expect(
+      glossProblems('Uygulayıcı (deployer) ve sağlayıcı (provider). Sonra uygulayıcılar ve sağlayıcılar.'),
+    ).toEqual([]);
+    expect(glossProblems('Uygulayıcılara (deployer) düşen yükümlülükler.')).toEqual([]);
+    expect(glossProblems('Metinde bu roller hiç geçmiyor.')).toEqual([]);
+    expect(glossProblems('Uygulayıcı yükümlülükleri. Sonra uygulayıcı (deployer).')).toEqual([
+      'the first "uygulayıcı" on the page needs "(deployer)" right after it',
+    ]);
+    expect(glossProblems('Sağlayıcı (provider) ve yine sağlayıcı (provider).')).toEqual([
+      '"(provider)" appears 2 times; only the first "sağlayıcı" takes it',
+    ]);
+    expect(checkPage(page('tr', '<p>Uygulayıcı rolü.</p>')).join()).toMatch(/needs "\(deployer\)"/);
+    // English pages are not checked for Turkish glosses.
+    expect(checkPage(page('en', '<p>Deployer (deployer) twice (deployer).</p>'))).toEqual([]);
+  });
+
   it('flags a page whose language does not match its address', () => {
     expect(checkPage(page('en', '<p>Hello</p>', '/tr/fiyatlar/')).join()).toMatch(/disagree/);
   });
@@ -119,6 +143,23 @@ describe('pricing config', () => {
       for (const item of pricing[locale].items) expect(typeof item.price).toBe('string');
       expect(hasOldPrice(JSON.stringify(pricing[locale]))).toBe(false);
     }
+  });
+
+  it('the large figure is the amount alone, and the inline price contains it', () => {
+    for (const locale of ['en', 'tr'] as const) {
+      for (const item of pricing[locale].items) {
+        expect(item.price, item.id).toContain(item.amount);
+        expect(item.amount, item.id).not.toMatch(/from|başlayan|başına|aylık|per /);
+      }
+    }
+    expect(pricing.tr.items.find((i) => i.id === 'review')).toMatchObject({
+      amount: '24.900 TL',
+      label: 'başlayan fiyatlarla · sistem başına',
+    });
+    expect(pricing.en.items.find((i) => i.id === 'monitoring')).toMatchObject({
+      amount: '€149',
+      label: 'from · per month',
+    });
   });
 
   it('prices English in euros and Turkish in lira plus KDV', () => {

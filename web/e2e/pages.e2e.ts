@@ -261,15 +261,56 @@ test('the approved disclaimers appear word for word', async ({ page }) => {
 test('the pricing pages list every price, with the launch offer on the review only', async ({ page }) => {
   await page.goto('/pricing/');
   const main = page.locator('main');
-  for (const text of ['from €990', '+€390', '€2,500–4,900', 'from €149', '€1,500', 'excluding VAT']) {
+  for (const text of [
+    '€990',
+    'from · per system',
+    '+€390',
+    '€2,500–4,900',
+    '€149',
+    'from · per month',
+    '€1,500',
+    'excluding VAT',
+  ]) {
     await expect(main).toContainText(text);
   }
   await expect(main.getByText('Launch price for our first 10 clients: €690')).toHaveCount(1);
   await page.goto('/tr/fiyatlar/');
-  for (const text of ['24.900 TL', '+9.900 TL', '60.000–120.000 TL', '4.900 TL', '39.900 TL', 'KDV']) {
+  for (const text of [
+    '24.900 TL',
+    'başlayan fiyatlarla · sistem başına',
+    '+9.900 TL',
+    '60.000–120.000 TL',
+    '4.900 TL',
+    'başlayan fiyatlarla · aylık',
+    '39.900 TL',
+    'KDV',
+  ]) {
     await expect(main).toContainText(text);
   }
   await expect(main.getByText('İlk 10 müşterimize lansman fiyatı: 19.900 TL + KDV')).toHaveCount(1);
+  // The large figure is the amount alone and stays on one line, on a phone too.
+  for (const width of [360, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const route of ['/tr/fiyatlar/', '/tr/madde-50-incelemesi/', '/pricing/']) {
+      await page.goto(route);
+      const figure =
+        route === '/tr/fiyatlar/'
+          ? page.getByText('60.000–120.000 TL', { exact: true })
+          : main.getByText(route === '/pricing/' ? '€2,500–4,900' : '24.900 TL', { exact: true });
+      const box = (await figure.first().boundingBox())!;
+      const lineHeight = await figure.first().evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
+      expect(box.height, `${route} at ${width}px`).toBeLessThan(lineHeight * 1.5);
+      // …and its text stays inside its card (measured on the text itself, not on its box).
+      const overflow = await figure.first().evaluate((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const text = range.getBoundingClientRect();
+        const card = el.closest('li, [class*="card"]')!.getBoundingClientRect();
+        return text.right - (card.right - 16);
+      });
+      expect(overflow, `${route} at ${width}px`).toBeLessThanOrEqual(0);
+    }
+  }
 });
 
 test('the home page and the header link to pricing, in both languages', async ({ page }) => {

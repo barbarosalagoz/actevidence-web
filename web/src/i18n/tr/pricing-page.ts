@@ -17,7 +17,7 @@ export const pricingPage: Copy['pricingPage'] = {
     title: 'Hizmetler ve fiyatlar',
   },
   descriptions: {
-    scan: 'Herkese açık web sitenizdeki yapay zekâ asistanının kendini nasıl tanıttığına ilk bakış. Size göndermeden önce bir kişi kontrol eder.',
+    scan: 'Herkese açık web sitenizdeki yapay zekâ asistanının kendini nasıl tanıttığına ilk bakış. Size göndermeden önce bir uzman kontrol eder.',
     review:
       'Müşteriyle buluşan tek bir yapay zekâ sistemini ya da akışını, kullanıcının gördüğü hâliyle bir kişi inceler. Öncelik sırasına göre adımları içeren bir bulgu ve kanıt raporu alırsınız.',
     additionalSystem: 'Aynı çalışma kapsamında incelenen her ek sistem ya da akış için.',

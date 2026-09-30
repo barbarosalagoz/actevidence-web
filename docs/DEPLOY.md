@@ -33,24 +33,26 @@ Conventions: *laptop* is your machine (also the engine machine), *server* is the
 6. Cloudflare → SSL/TLS: mode **Full (strict)**; *Always Use HTTPS* on; minimum TLS 1.2; HSTS stays in
    the site's own headers (web/), not here.
 
-## 2. Email: hello@actevidence.tech (mailbox.org) and notifications
+## 2. Email: hello@actevidence.tech (Google Workspace) and notifications
 
-> **30 September 2026: email moved to Google Workspace.** The privacy notice says so. The mailbox.org
-> records and steps below describe the previous setup and still need to be rewritten for Google
-> Workspace (MX, SPF, DKIM, the SMTP relay for notifications). Do not re-create mailbox.org records from
-> this section.
+Email runs on Google Workspace (since 30 September 2026; the privacy notice says so).
 
-1. `hello@actevidence.tech` is a mailbox.org mailbox. **Do not enable Cloudflare Email Routing**: it
-   replaces the MX records. After the nameserver move, check that Cloudflare imported the mailbox.org
-   records unchanged: MX `mxext1`/`mxext2` (10) and `mxext3` (20) `.mailbox.org`, SPF
-   `v=spf1 include:mailbox.org ~all`, the DKIM CNAMEs `MBO0001`–`MBO0004._domainkey` →
-   `mbo000N._domainkey.mailbox.org` (DNS only, not proxied) and `_dmarc` `v=DMARC1; p=quarantine;`.
-2. Notifications from the API (`forms@actevidence.tech`, identifiers only) need an SMTP relay (mailbox.org
-   SMTP or an EU relay with a DPA). Add its include to the one SPF record and its DKIM record; the server's
-   `smtp_url` secret is `smtps://<user>:<password>@<host>:465` (step 8).
-3. DMARC: add `rua=mailto:hello@actevidence.tech`, and move to `p=reject` once reports show only
-   mailbox.org and the relay sending.
-4. Test: mail hello@actevidence.tech from another account; it arrives in the mailbox.
+1. `hello@actevidence.tech` is a Google Workspace mailbox. **Do not enable Cloudflare Email Routing**: it
+   replaces the MX records. In Cloudflare DNS (all records *DNS only*, not proxied):
+   - MX: `actevidence.tech` → `smtp.google.com`, priority 1. No other MX records.
+   - SPF, one TXT record on `actevidence.tech`: `v=spf1 include:_spf.google.com ~all`.
+   - DKIM: Google Admin console → Apps → Google Workspace → Gmail → *Authenticate email* → generate a
+     2048-bit key with the selector `google`; add it as TXT `google._domainkey`; then *Start
+     authentication* in the console.
+   - DMARC, unchanged: TXT `_dmarc` `v=DMARC1; p=quarantine;`.
+2. Notifications from the API (`forms@actevidence.tech`, identifiers only) need an SMTP relay (Google
+   Workspace's SMTP relay service or another relay with a DPA). A relay other than Google adds its include
+   to the one SPF record and its own DKIM record; the server's `smtp_url` secret is
+   `smtps://<user>:<password>@<host>:465` (step 8).
+3. DMARC: add `rua=mailto:hello@actevidence.tech`, and move to `p=reject` once reports show only Google
+   and the relay sending.
+4. Test: mail hello@actevidence.tech from another account; it arrives in the mailbox. Send one from it
+   and check the headers show `spf=pass`, `dkim=pass` and `dmarc=pass`.
 
 ## 3. Cloudflare R2 (backups) and Turnstile
 
@@ -225,7 +227,11 @@ The site can launch on its own, before the server (steps 3–12): as a static si
    **Reminder: on or after 3 October 2026**, after one clean week, raise it to
    `max-age=31536000; includeSubDomains` and redeploy. Preload comes later, and only as a deliberate
    decision: it is hard to undo and binds every subdomain to HTTPS.
-5. **When the API is live:** update the privacy notice for the form first, then
+5. **After the first deploy of the Turkish site and /pricing/:** Actions → *live-check* → *Run workflow*
+   with *new_pages* ticked; it checks `/tr/…` and `/pricing/` on the live site. When it passes, remove
+   the `new_pages` switch (in `.github/workflows/live-check.yml` and `web/e2e/live.e2e.ts`) so every run
+   checks them.
+6. **When the API is live:** update the privacy notice for the form first, then
    `PUBLIC_ENV__CONTACT_FORM=1 PUBLIC_ENV__API_BASE=https://api.actevidence.tech npm run build:production`
    and deploy. Submit the contact form and a scan request on the live site; the notification arrives; the
    lead is in the staff API.
@@ -279,7 +285,8 @@ version before releasing. Then send the released report to the client yourself.
        Healthchecks.io).
 3. [ ] Cloudflare zone added and records checked; Hostinger DNSSEC off; nameservers switched; zone
        active; Cloudflare DNSSEC on and DS at Hostinger; SSL Full (strict).
-4. [ ] mailbox.org records intact after the move (no Email Routing); hello@actevidence.tech tested.
+4. [ ] Google Workspace MX, SPF and DKIM in place, DMARC unchanged (no Email Routing);
+       hello@actevidence.tech tested.
        SMTP relay domain verified; SPF, DKIM and DMARC records in place.
 5. [ ] R2 bucket (EU) and bucket-scoped token; Turnstile widget.
 6. [ ] Tailscale policy with tests; one-off tagged auth key.

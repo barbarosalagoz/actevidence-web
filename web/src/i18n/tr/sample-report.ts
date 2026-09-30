@@ -9,7 +9,7 @@ const findings: Finding[] = [
     question: 'Kişilere bir yapay zekâ sistemiyle etkileşimde oldukları en geç ilk etkileşim anında bildiriliyor mu?',
     basis: 'Madde 50(1), 50(5)',
     observation:
-      'Web’de asistan söze şöyle başlıyor: “Merhaba, ben Example Retail’den Robin. Nasıl yardımcı olabilirim?” İlk mesaj, Robin’in bir yapay zekâ sistemi olduğunu söylemiyor.',
+      'Web’de asistan söze şöyle başlıyor: “Merhaba, ben Örnek Perakende’den Robin. Nasıl yardımcı olabilirim?” İlk mesaj, Robin’in bir yapay zekâ sistemi olduğunu söylemiyor.',
     evidence: ['EV-01', 'EV-02'],
     status: 'missing',
     priority: 'high',
@@ -50,7 +50,7 @@ const findings: Finding[] = [
       'Sohbet sisteminin sağlayıcısı kim? Üretilen metin için makine tarafından okunabilir hangi işaretleme uygulanıyor?',
     basis: 'Madde 50(2)',
     observation:
-      'Example Retail, asistanı üçüncü taraf bir model üzerine kurmuş ve kendi adıyla sunuyor. Madde 50 bakımından sohbet sisteminin sağlayıcısı sayılabilir. İncelenen tedarikçi belgeleri, metin çıktılarının işaretlenmesinden söz etmiyor.',
+      'Örnek Perakende, asistanı üçüncü taraf bir model üzerine kurmuş ve kendi adıyla sunuyor. Madde 50 bakımından sohbet sisteminin sağlayıcısı sayılabilir. İncelenen tedarikçi belgeleri, metin çıktılarının işaretlenmesinden söz etmiyor.',
     evidence: ['EV-05'],
     status: 'review',
     priority: 'medium',
@@ -122,7 +122,7 @@ const evidence: EvidenceNote[] = [
   {
     id: 'EV-05',
     kind: 'Belge notları',
-    where: 'Ürün özeti, tedarikçi belgeleri, değişiklik günlüğü (Example Retail paylaştı)',
+    where: 'Ürün özeti, tedarikçi belgeleri, değişiklik günlüğü (Örnek Perakende paylaştı)',
     captured: '2026-09-16',
     note: 'Rol, model tedarikçisi, işlenen veriler, bilgilendirme metninin değişiklik geçmişi.',
     sha256: 'yok (notlar)',
@@ -134,7 +134,7 @@ const actions: Action[] = [
     id: 'A1',
     title: 'İlk mesajda, her kanalda bunun bir yapay zekâ sistemi olduğunu söyleyin',
     detail:
-      'Örneğin: “Merhaba, ben Robin. Example Retail’in yapay zekâ asistanıyım.” Aynı ifadeyi web’de ve uygulamada kullanın.',
+      'Örneğin: “Merhaba, ben Robin. Örnek Perakende’nin yapay zekâ asistanıyım.” Aynı ifadeyi web’de ve uygulamada kullanın.',
     addresses: ['AE-F-01', 'AE-F-03'],
     owner: 'Ürün + Mühendislik',
     priority: 'high',
@@ -186,7 +186,7 @@ export const sampleReport: Copy['sampleReport'] = {
     title: 'Madde 50 inceleme raporu böyle görünür.',
     lede: 'Hayalî bir şirket için hazırlanmış, eksiksiz ve kurgusal bir rapor. Raporun yapısını ve bekleyebileceğiniz ayrıntı düzeyini gösterir. Gerçek bir müşteriyi ya da gerçek bir sonucu yansıtmaz.',
     banner:
-      'Example Retail, “Robin” ve buradaki bütün tarihler, gözlemler, kanıtlar örnek amacıyla kurgulanmıştır. Bu rapor hukuki görüş değildir.',
+      'Örnek Perakende, “Robin” ve buradaki bütün tarihler, gözlemler, kanıtlar örnek amacıyla kurgulanmıştır. Bu rapor hukuki görüş değildir.',
   },
   labels: {
     bannerLead: 'Kurgusal örnek.',
@@ -224,7 +224,7 @@ export const sampleReport: Copy['sampleReport'] = {
   priority: { high: 'Yüksek', medium: 'Orta', low: 'Düşük', none: 'Yok' },
   header: {
     reportId: 'AE-SAMPLE-0001',
-    client: 'Example Retail (kurgusal)',
+    client: 'Örnek Perakende (kurgusal)',
     system: 'Yardım merkezi sohbet asistanı “Robin”',
     channels: 'Web (masaüstü, 390 px mobil görünüm), iOS uygulaması 4.12',
     markets: 'AB',
@@ -242,8 +242,8 @@ export const sampleReport: Copy['sampleReport'] = {
       'Temsilcilerin kullandığı arka ofis araçları',
     ],
     assumptions: [
-      'Example Retail, asistanı uygulayıcı (deployer) olarak müşterilerinin kullanımına sunuyor.',
-      'Example Retail, asistanı üçüncü taraf bir model üzerine kurdu ve kendi adıyla sunuyor. Bu nedenle sohbet sisteminin sağlayıcısı (provider) da olabilir. Hukuk ekibiyle teyit edilecek.',
+      'Örnek Perakende, asistanı uygulayıcı (deployer) olarak müşterilerinin kullanımına sunuyor.',
+      'Örnek Perakende, asistanı üçüncü taraf bir model üzerine kurdu ve kendi adıyla sunuyor. Bu nedenle sohbet sisteminin sağlayıcısı (provider) da olabilir. Hukuk ekibiyle teyit edilecek.',
       'Asistan, AB’deki gerçek kişilerle doğrudan etkileşime giriyor.',
     ],
   },

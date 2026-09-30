@@ -13,6 +13,9 @@ import s from './page.module.css';
 type Faq = Extract<(typeof officialSources)[number], { id: 'faq-art50' }>;
 const faq = officialSources.find((source): source is Faq => source.id === 'faq-art50')!;
 const inPractice = articleSlugs.find((slugs) => slugs.en === 'article-50-in-practice')!;
+// The deliverables are written for the review page, where they are the first place the role terms appear
+// and so carry "(provider)"/"(deployer)". On the home page the report card above has already glossed them.
+const withoutGlosses = (text: string) => text.replace(/ \((?:provider|deployer)\)/g, '');
 
 export default function Page() {
   const { home: c, review, ui } = useCopy();
@@ -92,7 +95,7 @@ export default function Page() {
           {review.deliverables.map((d) => (
             <Card as="li" key={d.title}>
               <h3>{d.title}</h3>
-              <p className="muted">{d.text}</p>
+              <p className="muted">{withoutGlosses(d.text)}</p>
             </Card>
           ))}
         </ul>
