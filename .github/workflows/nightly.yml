@@ -1,0 +1,37 @@
+name: nightly
+
+# Pushes to main run only the light jobs. Once a night, if main changed in the last 24 hours, this starts
+# the heavy jobs of every workflow on main (docs/SECURITY.md §6). workflow_dispatch is the one event a
+# GITHUB_TOKEN may start other workflows with.
+on:
+  schedule:
+    - cron: "23 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write # to dispatch the workflows below
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Heavy jobs on main, if main changed in the last 24 hours
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          since="$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ)"
+          changed="$(gh api "repos/$REPO/commits?sha=main&since=$since&per_page=1" --jq 'length')"
+          if [ "$changed" = "0" ]; then
+            echo "main has not changed since $since: nothing to run."
+            exit 0
+          fi
+          for wf in api.yml engine.yml images.yml security.yml web.yml deploy.yml; do
+            gh workflow run "$wf" --repo "$REPO" --ref main -f heavy_only=true
+          done

@@ -2,6 +2,9 @@ name: api
 
 on:
   pull_request:
+    # Draft PRs and pushes to main run only the light jobs (lint, typecheck, unit tests, guards); marking a
+    # PR ready for review starts the full run, and main gets it nightly (docs/SECURITY.md §6).
+    types: [opened, synchronize, reopened, ready_for_review]
     paths-ignore: # documentation-only changes need no build (guards still run on them)
       - "docs/**"
       - "*.md"
@@ -15,15 +18,25 @@ on:
       - "api/README.md"
       - "engine/README.md"
 
+  # The nightly run (nightly.yml) dispatches this with heavy_only when main changed that day.
+  workflow_dispatch:
+    inputs:
+      heavy_only:
+        description: Skip the light jobs (they already ran on the push)
+        type: boolean
+        default: false
+
 permissions:
   contents: read
 
 concurrency:
-  group: api-${{ github.ref }}
+  group: api-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
   api:
+    # Light: skipped when the nightly run dispatches only the heavy jobs.
+    if: inputs.heavy_only != true
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
@@ -92,6 +105,8 @@ jobs:
           diff -u openapi/staff.json "$RUNNER_TEMP/openapi/staff.json"
 
   compose-e2e:
+    # Heavy: ready PRs, the nightly run, release tags and schedules; not drafts or pushes to main.
+    if: (github.event_name == 'pull_request' && !github.event.pull_request.draft) || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:

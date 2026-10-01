@@ -1,4 +1,5 @@
-# Version updates: monthly, one grouped PR per ecosystem entry (fewer CI runs). Security updates are
+# Version updates: monthly, one grouped PR per ecosystem entry for minor and patch updates (fewer CI runs);
+# each major update comes as its own PR, so one breaking change cannot hold back the rest. Security updates are
 # separate: opened as soon as an advisory appears, one PR per advisory, never grouped (repository
 # settings: Dependabot alerts and Dependabot security updates on; the groups below apply to version
 # updates only). Versions stay pinned exactly; every update is a reviewed PR that runs the full CI.
@@ -8,43 +9,48 @@ updates:
     directory: /
     schedule: { interval: monthly }
     groups:
-      actions: { applies-to: version-updates, patterns: ["*"] }
+      actions: { applies-to: version-updates, patterns: ["*"], update-types: [minor, patch] }
 
   - package-ecosystem: cargo
     directory: /api
     schedule: { interval: monthly }
     groups:
-      rust: { applies-to: version-updates, patterns: ["*"] }
+      rust: { applies-to: version-updates, patterns: ["*"], update-types: [minor, patch] }
 
   - package-ecosystem: npm
     directory: /web
     schedule: { interval: monthly }
     groups:
-      web: { applies-to: version-updates, patterns: ["*"] }
+      web: { applies-to: version-updates, patterns: ["*"], update-types: [minor, patch] }
+    ignore:
+      # typescript-eslint supports TypeScript below 6.1 only (peer dependency); TypeScript 7 breaks lint.
+      # Remove once a typescript-eslint release supports 7.
+      - dependency-name: "typescript"
+        versions: [">=7.0.0"]
 
   - package-ecosystem: npm
     directory: /engine/browser
     schedule: { interval: monthly }
     groups:
-      browser: { applies-to: version-updates, patterns: ["*"] }
+      browser: { applies-to: version-updates, patterns: ["*"], update-types: [minor, patch] }
 
   - package-ecosystem: pip
     directory: /engine
     schedule: { interval: monthly }
     groups:
-      python: { applies-to: version-updates, patterns: ["*"] }
+      python: { applies-to: version-updates, patterns: ["*"], update-types: [minor, patch] }
 
   - package-ecosystem: pip
     directory: /security
     schedule: { interval: monthly }
     groups:
-      security-tools: { applies-to: version-updates, patterns: ["*"] }
+      security-tools: { applies-to: version-updates, patterns: ["*"], update-types: [minor, patch] }
 
   - package-ecosystem: docker
     directories: [/api, /engine, /engine/browser, /infra/postgres]
     schedule: { interval: monthly }
     groups:
-      docker: { applies-to: version-updates, patterns: ["*"] }
+      docker: { applies-to: version-updates, patterns: ["*"], update-types: [minor, patch] }
     ignore:
       # The engine is pinned to Python 3.12 on purpose (engine/pyproject.toml: >=3.12,<3.13). The image
       # tags are 3.12.x, so 3.12 -> 3.14 counts as a minor update: ignore minor and major, keep 3.12
@@ -56,4 +62,4 @@ updates:
     directories: [/infra, /infra/deploy/server, /infra/backup]
     schedule: { interval: monthly }
     groups:
-      compose: { applies-to: version-updates, patterns: ["*"] }
+      compose: { applies-to: version-updates, patterns: ["*"], update-types: [minor, patch] }

@@ -155,6 +155,37 @@ a code change.
 heavy workflows (api, engine, images, security, deploy, web) skip changes that touch only documentation
 (`docs/**`, top-level and component READMEs); guards always run, and release tags always build.
 
+**Light and heavy jobs.** Draft PRs and pushes to main run only the light checks: lint, format and
+typecheck, unit tests (the API's against a real PostgreSQL; the engine's without Chromium,
+`-m "not browser"`), the guards, host-config (shellcheck and the configuration checks), and the security
+workflow's prod-guard and exceptions. The heavy jobs (image builds, compose and engine end-to-end runs,
+the engine's browser tests, the web build with its browser suites, the restore drill, dependency audits,
+Semgrep, CodeQL, the image scans and the SBOM) run:
+
+- on PRs marked ready for review (marking a PR ready starts them);
+- once a night on main, only if main changed in the last 24 hours (`nightly.yml` dispatches every
+  workflow with `heavy_only`, so the light jobs are not repeated);
+- on release tags (images) and on the weekly schedules (security, deploy), whether or not anything
+  changed, so new advisories and expired exceptions still fail.
+
+A push to main can therefore break a heavy check that only shows the next morning; the ready-PR run
+before the merge is the main defence. Dependabot's PRs are never drafts, so they get the full run.
+Concurrency groups include the event, so a push to main never cancels the nightly run.
+
+Estimated billed minutes a month, from the job times of 25 to 29 September 2026 (a busy week: about 11
+pushes a day to draft PRs and 3 to main, 20 working days; jobs are billed in whole minutes):
+
+| | Before | Ready-for-review split | Plus nightly main |
+|---|---|---|---|
+| Draft PR pushes (~230 × 13) | 20,000 | 3,000 | 3,000 |
+| Pushes to main (~55) | 4,900 (× 89) | 4,900 (× 89) | 700 (× 13) |
+| Nightly heavy runs (~20 × 78, plus the 1-minute check every night) | — | — | 1,600 |
+| Pushes to ready PRs (~10 × 89) | — | 900 | 900 |
+| Weekly schedules | 200 | 200 | 200 |
+| **Total** | **~25,000** | **~9,000** | **~6,400** |
+
+Draft pushes are now the largest part: pushing in batches, not after every commit, cuts them directly.
+
 ## 7. Accepted exceptions
 
 `security/exceptions.yml` is the single register. Each entry has a reason, an owner and an expiry at most
