@@ -25,7 +25,7 @@ RUN python -m venv /venv \
  && /venv/bin/pip install --no-cache-dir --require-hashes --only-binary=:all: --no-deps -r /tmp/requirements.lock \
  && rm -rf /venv/lib/python3.12/site-packages/pip* /venv/bin/pip* /venv/bin/activate*
 
-FROM gcr.io/distroless/cc-debian13:nonroot@sha256:54df941ed0d06a1bd95ef5e0ce391fd8d9f94b64782dc9a60062727849ee3f97
+FROM gcr.io/distroless/cc-debian13:nonroot@sha256:e792ab3d241a468a4fd7519ddbbebe66b49b5f365771716ea688ad40b6c6f1c2
 COPY --from=python /usr/local /usr/local
 COPY --from=python /runtime-libs/ /usr/local/lib/
 COPY --from=deps /venv /venv
