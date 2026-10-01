@@ -2,9 +2,9 @@ import type { Copy } from '..';
 
 export const home: Copy['home'] = {
   meta: {
-    title: 'ActEvidence · Madde 50 eğitimi ve şeffaflık incelemeleri',
+    title: 'ActEvidence · Madde 50 incelemesi ve uygulamalı eğitim',
     description:
-      'Müşteriyle buluşan yapay zekâ için uygulamalı AB Yapay Zekâ Yasası Madde 50 eğitimi ve insan eliyle yapılan şeffaflık incelemeleri. Eğitim amaçlı, teknik hazırlık hizmeti. Hukuki görüş değildir.',
+      'Müşteriyle buluşan yapay zekâ için insan eliyle yapılan AB Yapay Zekâ Yasası Madde 50 incelemesi ve uygulamalı eğitim. Eğitim amaçlı, teknik hazırlık hizmeti. Hukuki görüş değildir.',
   },
   hero: {
     eyebrow: 'AB Yapay Zekâ Yasası · Madde 50 şeffaflığı',

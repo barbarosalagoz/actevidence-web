@@ -217,9 +217,22 @@ Rotate the key every 90 days (register the new one, switch, revoke the old one).
 The site can launch on its own, before the server (steps 3–12): as a static site, `/contact/` is an
 "Email us" block and nothing talks to the API.
 
+**How wrangler authenticates.** Never use `wrangler login`: we use a scoped API token deliberately, not
+the OAuth session, which can do everything the account can. The token lives in
+`~/.config/actevidence/cloudflare-api-token` (mode 600) on the deploying machine and nowhere else. Load it
+into `CLOUDFLARE_API_TOKEN` for one command at a time, so it stays out of the shell, history and files:
+
+```sh
+CLOUDFLARE_API_TOKEN="$(cat ~/.config/actevidence/cloudflare-api-token)" npx wrangler whoami
+CLOUDFLARE_API_TOKEN="$(cat ~/.config/actevidence/cloudflare-api-token)" npx wrangler deploy
+```
+
+Run `whoami` first. If a deploy fails on a missing permission, add that permission to the token in the
+Cloudflare dashboard (My Profile → API Tokens); don't fall back to `wrangler login`.
+
 1. In `web/`: `npm run build:production` (fails on any placeholder outside `/terms/`, which stays an
-   unlisted draft until reviewed), then `npx wrangler deploy` (Workers static assets,
-   `web/wrangler.jsonc`, which attaches the custom domain `actevidence.tech`).
+   unlisted draft until reviewed), then `npx wrangler deploy` with the token as above (Workers static
+   assets, `web/wrangler.jsonc`, which attaches the custom domain `actevidence.tech`).
 2. Cloudflare → SSL/TLS → Edge Certificates: *Always Use HTTPS* on.
 3. www → apex: DNS → `AAAA www 100::`, **proxied**; Rules → Redirect Rules → template *Redirect from WWW to
    Root* (301, preserve path and query).
