@@ -65,3 +65,30 @@ exceptions:
       library the rule suggests) would break the healthcheck.
     owner: engine
     expires: 2027-03-01
+
+  - id: openssl-cve-2026-75804
+    tool: trivy
+    rule: CVE-2026-75804
+    paths: [libssl3t64]
+    reason: >-
+      OpenSSL QUIC stack does not enforce connection-level flow control (libssl3t64 in the
+      gcr.io/distroless/cc-debian13 runtime of the api, engine and egress images). Debian fixed it in
+      3.5.7-1~deb13u3 (DSA-6531-1, 29 Sep 2026), but on 1 Oct 2026 the nonroot tag still points to the digest
+      we pin, so no rebuilt image exists yet. Temporary: when this expires, CI fails again; pin a rebuilt
+      distroless digest with OpenSSL 3.5.7-1~deb13u3 or later and delete this entry.
+    owner: infra
+    expires: 2026-10-15
+
+  - id: openssl-cve-2026-84782
+    tool: trivy
+    rule: CVE-2026-84782
+    paths: [libssl3t64, openssl]
+    reason: >-
+      OpenSSL DTLS retransmission out-of-bounds read. In libssl3t64 of the gcr.io/distroless/cc-debian13
+      runtime (api, engine, egress): Debian fixed it in 3.5.7-1~deb13u3 (DSA-6531-1, 29 Sep 2026), but on
+      1 Oct 2026 the nonroot tag still points to the digest we pin, so no rebuilt image exists yet. In
+      openssl and libssl3t64 of the Playwright noble image (the engine's test-only browser container): no
+      fixed Playwright image yet. Temporary: when this expires, CI fails again; pin rebuilt digests with the
+      fixed OpenSSL and delete this entry.
+    owner: infra
+    expires: 2026-10-15
