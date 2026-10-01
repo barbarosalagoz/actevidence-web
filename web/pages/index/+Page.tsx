@@ -3,12 +3,24 @@ import { ButtonLink } from '@/components/ui/ButtonLink';
 import { Card } from '@/components/ui/Card';
 import { Section } from '@/components/ui/Section';
 import { SectionHeading } from '@/components/ui/SectionHeading';
-import { site } from '@/config/site';
-import { home as c } from '@/i18n/en/home';
-import { deliverables } from '@/i18n/en/review';
+import { officialSources, site } from '@/config/site';
+import { useCopy, useLocale, useRoutes } from '@/i18n';
+import { articlePath, articleSlugs } from '@/i18n/routes';
+import { formatDate } from '@/lib/dates';
 import s from './page.module.css';
 
+// The Commission FAQ behind the timing paragraph, and the article the paragraph links to.
+type Faq = Extract<(typeof officialSources)[number], { id: 'faq-art50' }>;
+const faq = officialSources.find((source): source is Faq => source.id === 'faq-art50')!;
+const inPractice = articleSlugs.find((slugs) => slugs.en === 'article-50-in-practice')!;
+// The deliverables are written for the review page, where they are the first place the role terms appear
+// and so carry "(provider)"/"(deployer)". On the home page the report card above has already glossed them.
+const withoutGlosses = (text: string) => text.replace(/ \((?:provider|deployer)\)/g, '');
+
 export default function Page() {
+  const { home: c, review, ui } = useCopy();
+  const locale = useLocale();
+  const to = useRoutes();
   return (
     <>
       <section className={s.hero} aria-labelledby="hero-title">
@@ -18,8 +30,8 @@ export default function Page() {
             <h1 id="hero-title">{c.hero.title}</h1>
             <p className="lede">{c.hero.lede}</p>
             <div className="btn-row">
-              <ButtonLink href="/contact/?topic=review">{c.hero.primaryCta}</ButtonLink>
-              <ButtonLink href="/contact/?topic=workshop" variant="secondary">
+              <ButtonLink href={`${to('contact')}?topic=review`}>{c.hero.primaryCta}</ButtonLink>
+              <ButtonLink href={`${to('contact')}?topic=workshop`} variant="secondary">
                 {c.hero.secondaryCta}
               </ButtonLink>
             </div>
@@ -80,15 +92,16 @@ export default function Page() {
           intro={c.receive.intro}
         />
         <ul className="grid grid-3 plain-list">
-          {deliverables.map((d) => (
+          {review.deliverables.map((d) => (
             <Card as="li" key={d.title}>
               <h3>{d.title}</h3>
-              <p className="muted">{d.text}</p>
+              <p className="muted">{withoutGlosses(d.text)}</p>
             </Card>
           ))}
         </ul>
         <p className={s.afterGrid}>
-          <a href="/sample-report/">{c.receive.cta} →</a>
+          <a href={to('sampleReport')}>{c.receive.cta} →</a>
+          <a href={to('pricing')}>{c.receive.pricingCta} →</a>
         </p>
       </Section>
 
@@ -111,13 +124,11 @@ export default function Page() {
         <div className={s.timing}>
           <p>{c.applicability.timing}</p>
           <p className={`mono ${s.timingSource}`}>
-            Source:{' '}
-            <a href="https://digital-strategy.ec.europa.eu/en/faqs/transparency-obligations-under-article-50-ai-act">
-              {c.applicability.timingSource}
-            </a>
+            {c.applicability.sourceLabel}{' '}
+            <a href={faq.url}>{`${c.applicability.timingSource} ${formatDate(faq.updated, ui.dateLocale)}`}</a>
           </p>
           <p>
-            <a href="/resources/article-50-in-practice/">{c.applicability.link} →</a>
+            <a href={articlePath(inPractice[locale], locale)}>{c.applicability.link} →</a>
           </p>
         </div>
       </Section>
@@ -129,7 +140,7 @@ export default function Page() {
             <h2 id="training-title">{c.training.title}</h2>
             <p className="lede">{c.training.text}</p>
           </div>
-          <ButtonLink href="/team-training/" variant="secondary">
+          <ButtonLink href={to('training')} variant="secondary">
             {c.training.cta}
           </ButtonLink>
         </div>
@@ -140,15 +151,15 @@ export default function Page() {
           <h2 id="final-title">{c.final.title}</h2>
           <p className="lede">{c.final.text}</p>
           <div className="btn-row">
-            <ButtonLink href="/contact/?topic=review" onDark>
+            <ButtonLink href={`${to('contact')}?topic=review`} onDark>
               {c.final.primaryCta}
             </ButtonLink>
-            <ButtonLink href="/contact/?topic=workshop" variant="secondary" onDark>
+            <ButtonLink href={`${to('contact')}?topic=workshop`} variant="secondary" onDark>
               {c.final.secondaryCta}
             </ButtonLink>
           </div>
           <p className={s.finalMail}>
-            Or email <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>
+            {ui.orEmail} <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>
           </p>
         </div>
       </Section>

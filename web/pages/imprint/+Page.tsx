@@ -1,13 +1,15 @@
 import { LegalLayout } from '@/components/layout/LegalLayout';
 import { site } from '@/config/site';
+import { useCopy } from '@/i18n';
 import s from './page.module.css';
 
 export default function Page() {
+  const { ui } = useCopy();
   const e = site.legalEntity;
   const a = e.address;
   return (
     <LegalLayout title="Imprint" updated="2026-09-26">
-      <p>{e.relationship}</p>
+      <p>{ui.footer.brandOf}</p>
       <dl className={s.facts}>
         <dt>Legal entity</dt>
         <dd>{e.name}</dd>

@@ -37,11 +37,15 @@
 .site-nav--wide {
   display: none;
   align-items: center;
-  gap: 2rem;
+  gap: 1.25rem;
+  white-space: nowrap;
 }
 .site-nav--wide ul {
   display: flex;
-  gap: 1.5rem;
+  gap: 1.15rem;
+}
+.site-nav--wide a:not(:global(.btn)) {
+  font-size: 0.925rem;
 }
 .site-nav--wide :global(.btn) {
   min-height: 2.6rem;
@@ -103,11 +107,18 @@
   width: 100%;
 }
 
-@media (min-width: 64rem) {
+/* Six page links, the language link and the button fit on one line from 75rem, in Turkish too.
+   Below that, the menu. */
+@media (min-width: 75rem) {
   .site-nav--wide {
     display: flex;
   }
   .site-nav--compact {
     display: none;
   }
+}
+/* The language link: a plain link, set apart from the page links by a hairline. */
+.site-nav--wide .site-nav__lang {
+  padding-left: 1.15rem;
+  border-left: 1px solid var(--line);
 }

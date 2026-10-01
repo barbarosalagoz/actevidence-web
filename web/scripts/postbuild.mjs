@@ -1,13 +1,17 @@
 // Runs after `vike build` on dist/client:
 //  1. fails if any page needs inline code (keeps the CSP at 'self' with no hashes),
 //  2. trims font preloads,
-//  3. writes sitemap.xml,
-//  4. placeholder guard: production builds (DEPLOY_ENV=production) fail on placeholders
+//  3. wording rules: banned phrases, the approved disclaimers, and the old price (content-rules.mjs),
+//  4. language links: every hreflang pair is reciprocal and points to a built page (hreflang.mjs),
+//  5. writes sitemap.xml, with the translation of each page,
+//  6. placeholder guard: production builds (DEPLOY_ENV=production) fail on placeholders
 //     outside the legal draft pages (only Terms, which is unlisted until reviewed); other builds only warn.
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkPage, hasOldPrice } from './content-rules.mjs';
 import { apiOrigin, contactCsp } from './csp.mjs';
+import { checkHreflang } from './hreflang.mjs';
 import { auditHtml, trimFontPreloads } from './html-audit.mjs';
 import { fileToRoute, scanPlaceholders } from './placeholder-scan.mjs';
 
@@ -34,15 +38,41 @@ if (cspProblems.length) {
   process.exit(1);
 }
 
+const wording = pages.flatMap((p) => checkPage(p).map((problem) => `${p.route}: ${problem}`));
+// Scripts, styles and data files are not pages, but the old price must not hide in them either.
+const TEXT_ASSET = /\.(?:js|mjs|css|json|xml|txt|webmanifest|svg)$/;
+for (const e of await readdir(root, { recursive: true, withFileTypes: true })) {
+  if (!e.isFile() || !TEXT_ASSET.test(e.name)) continue;
+  const file = join(e.parentPath, e.name);
+  if (hasOldPrice(await readFile(file, 'utf8'))) {
+    wording.push(`/${relative(root, file)}: the old starting price (€490) is back`);
+  }
+}
+if (wording.length) {
+  console.error(`Content rules failed (scripts/content-rules.mjs):\n  ${wording.join('\n  ')}`);
+  process.exit(1);
+}
+
+const hreflang = checkHreflang(pages, SITE);
+if (hreflang.problems.length) {
+  console.error(`Language links failed (scripts/hreflang.mjs):\n  ${hreflang.problems.join('\n  ')}`);
+  process.exit(1);
+}
+
 const urls = pages
   .map((p) => p.route)
   .filter((r) => !NOT_IN_SITEMAP.includes(r))
   .sort()
-  .map((r) => `  <url><loc>${SITE}${r}</loc></url>`)
+  .map((r) => {
+    const links = Object.entries(hreflang.pairs.get(r) ?? {})
+      .map(([lang, href]) => `<xhtml:link rel="alternate" hreflang="${lang}" href="${href}"/>`)
+      .join('');
+    return `  <url><loc>${SITE}${r}</loc>${links}</url>`;
+  })
   .join('\n');
 await writeFile(
   join(root, 'sitemap.xml'),
-  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls}\n</urlset>\n`,
 );
 
 // With the form (PUBLIC_ENV__CONTACT_FORM=1) the contact page talks to the API and may load Turnstile;
@@ -73,7 +103,9 @@ if (formEnabled && apiBase) {
 }
 
 const { blocking, allowed } = scanPlaceholders(pages, LEGAL_DRAFTS);
-console.log(`postbuild: ${pages.length} pages CSP-clean; ${allowed.length} placeholder(s) on legal drafts (allowed).`);
+console.log(
+  `postbuild: ${pages.length} pages CSP-clean and within the content rules; ${hreflang.pairs.size} with a translation; ${allowed.length} placeholder(s) on legal drafts (allowed).`,
+);
 if (blocking.length) {
   const list = blocking.map((p) => `  ${p.route}  ${p.label}`).join('\n');
   if (production) {

@@ -1,10 +1,11 @@
 import { PageHero } from '@/components/layout/PageHero';
 import { Section } from '@/components/ui/Section';
 import { site } from '@/config/site';
-import { about as c } from '@/i18n/en/about';
+import { useCopy } from '@/i18n';
 import s from './page.module.css';
 
 export default function Page() {
+  const { about: c, ui } = useCopy();
   const a = site.legalEntity.address;
   return (
     <>
@@ -44,10 +45,10 @@ export default function Page() {
             <dl className={s.founderFacts}>
               <div>
                 <dt>{c.founder.languagesLabel}</dt>
-                <dd>{site.founder.languages.join(', ')}</dd>
+                <dd>{c.founder.languages}</dd>
               </div>
               <div>
-                <dt>Open source</dt>
+                <dt>{c.founder.openSourceLabel}</dt>
                 <dd>
                   <a href={site.founder.barkeepUrl} rel="noopener">
                     {c.founder.barkeepLabel}
@@ -64,12 +65,12 @@ export default function Page() {
           {c.entity.title}
         </h2>
         <p>
-          {site.legalEntity.relationship}
+          {ui.footer.brandOf}
           <br />
           {a.street}, {a.locality}, {a.region}, {a.country}
         </p>
         <p>
-          Contact: <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>
+          {ui.contactLabel} <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>
         </p>
       </Section>
     </>

@@ -1,4 +1,5 @@
 // Single source for brand, legal and business facts. Anything not confirmed stays a Placeholder in the UI.
+// Prices are in ./pricing.ts; page addresses and the navigation are in src/i18n/routes.ts.
 
 export const site = {
   name: 'ActEvidence',
@@ -22,11 +23,7 @@ export const site = {
   founder: {
     name: 'Barbaros Emre Alagöz',
     role: 'Forward Deployed AI Engineer',
-    languages: ['English', 'Turkish', 'French'],
     barkeepUrl: 'https://github.com/barbarosalagoz/barkeep-arc',
-  },
-  review: {
-    startingPriceEur: 490,
   },
 } as const;
 
@@ -57,11 +54,3 @@ export const officialSources = [
 ] as const;
 
 export type OfficialSourceId = (typeof officialSources)[number]['id'];
-
-export const nav = [
-  { href: '/article-50-review/', label: 'Article 50 Review' },
-  { href: '/team-training/', label: 'Team Training' },
-  { href: '/sample-report/', label: 'Sample Report' },
-  { href: '/resources/', label: 'Resources' },
-  { href: '/about/', label: 'About' },
-] as const;

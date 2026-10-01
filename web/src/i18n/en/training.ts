@@ -48,12 +48,14 @@ export const training = {
     title: 'Format',
     items: [
       'Delivered in English or Turkish',
-      'Length, group size and format are agreed with you in advance',
+      'The date and the format are agreed with you in advance',
       'Examples are illustrative; your own flows can be used as the scenario if agreed',
     ],
     literacy:
       'General AI literacy can be included as optional supporting context where it helps the group, but the focus stays on Article 50 transparency.',
+    allPrices: 'All prices',
   },
+  limitsTitle: 'Education, not legal advice',
   limits:
     'The workshop is education, not legal advice. It helps teams ask the right questions and prepare for a conversation with their legal counsel.',
   final: {

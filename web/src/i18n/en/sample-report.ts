@@ -1,6 +1,9 @@
 // A fictional report. Every name, date, observation and hash below is invented for illustration.
 import type { Status } from '@/lib/status';
 
+/** Language-neutral keys; the words shown for them are `sampleReport.priority`. */
+export type Priority = 'high' | 'medium' | 'low' | 'none';
+
 export interface Finding {
   id: string;
   question: string;
@@ -8,7 +11,7 @@ export interface Finding {
   observation: string;
   evidence: string[];
   status: Status;
-  priority: 'High' | 'Medium' | 'Low' | '—';
+  priority: Priority;
 }
 
 export interface EvidenceNote {
@@ -26,7 +29,7 @@ export interface Action {
   detail: string;
   addresses: string[];
   owner: string;
-  priority: 'High' | 'Medium' | 'Low';
+  priority: Exclude<Priority, 'none'>;
 }
 
 const findings: Finding[] = [
@@ -39,7 +42,7 @@ const findings: Finding[] = [
       'On web, the assistant opens with “Hi, I’m Robin from Example Retail. How can I help?” The first message does not say that Robin is an AI system.',
     evidence: ['EV-01', 'EV-02'],
     status: 'missing',
-    priority: 'High',
+    priority: 'high',
   },
   {
     id: 'AE-F-02',
@@ -49,7 +52,7 @@ const findings: Finding[] = [
       'An “About our assistant” link in the chat footer explains that answers are AI-generated. It is small, low in the panel, and only visible after scrolling on smaller screens.',
     evidence: ['EV-02'],
     status: 'review',
-    priority: 'High',
+    priority: 'high',
   },
   {
     id: 'AE-F-03',
@@ -58,7 +61,7 @@ const findings: Finding[] = [
     observation: 'The mobile app widget shows neither the footer link nor any other statement about AI.',
     evidence: ['EV-03'],
     status: 'missing',
-    priority: 'High',
+    priority: 'high',
   },
   {
     id: 'AE-F-04',
@@ -68,7 +71,7 @@ const findings: Finding[] = [
       'The product team assumed the robot avatar makes the AI nature obvious. The assumption is not documented, and the avatar is not shown in the mobile widget.',
     evidence: ['EV-03', 'EV-05'],
     status: 'review',
-    priority: 'Medium',
+    priority: 'medium',
   },
   {
     id: 'AE-F-05',
@@ -79,7 +82,7 @@ const findings: Finding[] = [
       'Example Retail built the assistant on a third-party model and offers it under its own name. It may be the provider of the chat system for Article 50 purposes. The vendor documentation reviewed does not describe marking of text outputs.',
     evidence: ['EV-05'],
     status: 'review',
-    priority: 'Medium',
+    priority: 'medium',
   },
   {
     id: 'AE-F-06',
@@ -89,7 +92,7 @@ const findings: Finding[] = [
       'No. The assistant processes typed text only and does not use biometric data. Recorded to show the question was considered.',
     evidence: ['EV-05'],
     status: 'done',
-    priority: '—',
+    priority: 'none',
   },
   {
     id: 'AE-F-07',
@@ -98,7 +101,7 @@ const findings: Finding[] = [
     observation: 'Yes. The panel shows “You are now chatting with Sam from our support team” with a distinct style.',
     evidence: ['EV-04'],
     status: 'done',
-    priority: '—',
+    priority: 'none',
   },
   {
     id: 'AE-F-08',
@@ -107,7 +110,7 @@ const findings: Finding[] = [
     observation: 'Yes. Disclosure wording changes are tracked in the product changelog with dates.',
     evidence: ['EV-05'],
     status: 'done',
-    priority: '—',
+    priority: 'none',
   },
 ];
 
@@ -162,7 +165,7 @@ const actions: Action[] = [
       'For example: “Hi, I’m Robin, Example Retail’s AI assistant.” Apply the same wording on web and in the app.',
     addresses: ['AE-F-01', 'AE-F-03'],
     owner: 'Product + Engineering',
-    priority: 'High',
+    priority: 'high',
   },
   {
     id: 'A2',
@@ -170,7 +173,7 @@ const actions: Action[] = [
     detail: 'Move a short AI label into the chat header, and keep the “About our assistant” link as detail.',
     addresses: ['AE-F-02'],
     owner: 'UX',
-    priority: 'High',
+    priority: 'high',
   },
   {
     id: 'A3',
@@ -179,7 +182,7 @@ const actions: Action[] = [
       'Ask the model vendor what machine-readable marking is applied to outputs, and confirm the role assumption with legal counsel.',
     addresses: ['AE-F-05'],
     owner: 'Compliance + Engineering',
-    priority: 'Medium',
+    priority: 'medium',
   },
   {
     id: 'A4',
@@ -187,7 +190,7 @@ const actions: Action[] = [
     detail: 'Once A1 ships, note that the exception is no longer relied on, with the date.',
     addresses: ['AE-F-04'],
     owner: 'Compliance',
-    priority: 'Medium',
+    priority: 'medium',
   },
   {
     id: 'A5',
@@ -195,7 +198,7 @@ const actions: Action[] = [
     detail: 'Capture new evidence for web and app and update this report.',
     addresses: ['AE-F-01', 'AE-F-02', 'AE-F-03'],
     owner: 'Product',
-    priority: 'Low',
+    priority: 'low',
   },
 ];
 
@@ -212,6 +215,40 @@ export const sampleReport = {
     banner:
       'Example Retail, “Robin”, all dates, observations and evidence are invented for illustration. This is not legal advice.',
   },
+  labels: {
+    bannerLead: 'Fictional example.',
+    reportTitlePrefix: 'Article 50 Review:',
+    summary: {
+      reportId: 'Report ID',
+      client: 'Client',
+      system: 'System',
+      channels: 'Channels',
+      markets: 'Markets',
+      reviewed: 'Reviewed',
+      version: 'Version',
+    },
+    counts: 'Findings by status',
+    toc: 'Report sections',
+    inScope: 'In scope',
+    outOfScope: 'Out of scope',
+    assumptions: 'Role assumptions (to confirm)',
+    basis: 'Basis',
+    evidence: 'Evidence',
+    priority: 'Priority',
+    evidenceTable: 'Evidence notes table',
+    evidenceColumns: {
+      id: 'ID',
+      kind: 'Type',
+      where: 'Where',
+      captured: 'Captured',
+      note: 'Note',
+      sha256: 'SHA-256',
+    },
+    addresses: 'Addresses',
+    owner: 'Owner:',
+    aboutReview: 'About the review',
+  },
+  priority: { high: 'High', medium: 'Medium', low: 'Low', none: 'None' } satisfies Record<Priority, string>,
   header: {
     reportId: 'AE-SAMPLE-0001',
     client: 'Example Retail (fictional)',
@@ -257,7 +294,9 @@ export const sampleReport = {
   },
   cta: {
     title: 'Want a report like this for your system?',
-    text: 'Start with a scope check. The price starts at €490 for one system or flow, subject to scope confirmation.',
+    lead: 'Start with a scope check.',
+    // The amount is never typed here: {price} and {unit} come from src/config/pricing.ts.
+    price: 'The Article 50 Review is {price} {unit}, excluding VAT.',
     button: 'Request a scope check',
   },
 };

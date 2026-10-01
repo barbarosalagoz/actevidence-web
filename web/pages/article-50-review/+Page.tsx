@@ -5,17 +5,24 @@ import { Card } from '@/components/ui/Card';
 import { IllustrativeLabel } from '@/components/ui/IllustrativeLabel';
 import { Section } from '@/components/ui/Section';
 import { SectionHeading } from '@/components/ui/SectionHeading';
-import { deliverables, review as c } from '@/i18n/en/review';
+import { launchOfferEnabled, priceOf } from '@/config/pricing';
+import { useCopy, useLocale, usePricing, useRoutes } from '@/i18n';
 import s from './page.module.css';
 
 export default function Page() {
+  const { review: c, ui } = useCopy();
+  const locale = useLocale();
+  const to = useRoutes();
+  const { taxNote, launchOffer } = usePricing();
+  const price = priceOf(locale, 'review');
+  const extra = priceOf(locale, 'additionalSystem');
   return (
     <>
       <PageHero eyebrow={c.hero.eyebrow} title={c.hero.title} lede={c.hero.lede}>
         <div className="btn-row">
-          <ButtonLink href="/contact/?topic=review">{c.hero.cta}</ButtonLink>
-          <ButtonLink href="/sample-report/" variant="secondary">
-            See the sample report
+          <ButtonLink href={`${to('contact')}?topic=review`}>{c.hero.cta}</ButtonLink>
+          <ButtonLink href={to('sampleReport')} variant="secondary">
+            {c.hero.sampleCta}
           </ButtonLink>
         </div>
       </PageHero>
@@ -26,9 +33,18 @@ export default function Page() {
             <p className="eyebrow" id="price-title">
               {c.price.label}
             </p>
-            <p className={s.priceAmount}>{c.price.amount}</p>
-            <p className={s.priceUnit}>{c.price.unit}</p>
+            <p className={s.priceAmount}>{price.amount}</p>
+            {price.label && <p className={s.priceUnit}>{price.label}</p>}
+            {launchOfferEnabled && <p className={s.priceOffer}>{launchOffer}</p>}
+            <p className={s.priceExtra}>
+              <span>{extra.name}</span>
+              <span className={s.priceExtraValue}>{extra.price}</span>
+            </p>
             <p className="muted">{c.price.note}</p>
+            <p className={s.priceTax}>{taxNote}</p>
+            <p className={s.priceLink}>
+              <a href={to('pricing')}>{c.price.allPrices} →</a>
+            </p>
           </Card>
           <div>
             <div className={s.examplesHead}>
@@ -47,7 +63,7 @@ export default function Page() {
       <Section tone="white" labelledby="deliverables-title">
         <SectionHeading id="deliverables-title" title={c.deliverablesTitle} />
         <ol className={`grid grid-3 plain-list ${s.deliverables}`}>
-          {deliverables.map((d, i) => (
+          {c.deliverables.map((d, i) => (
             <li key={d.title}>
               <span className={`mono ${s.deliverablesN}`}>{String(i + 1).padStart(2, '0')}</span>
               <h3>{d.title}</h3>
@@ -62,7 +78,7 @@ export default function Page() {
         <ol className={`grid grid-4 plain-list ${s.process}`}>
           {c.process.steps.map((step, i) => (
             <li key={step.title}>
-              <span className={`mono ${s.processN}`}>Step {i + 1}</span>
+              <span className={`mono ${s.processN}`}>{`${c.process.stepLabel} ${i + 1}`}</span>
               <h3>{step.title}</h3>
               <p className="muted">{step.text}</p>
             </li>
@@ -83,7 +99,7 @@ export default function Page() {
           </div>
           <div className="stack">
             <Callout title={c.limits.title} tone="limits" headingLevel={2}>
-              <p>{c.limits.text}</p>
+              <p>{`${ui.reviewDisclaimer} ${c.limits.text}`}</p>
             </Callout>
             <Callout title={c.support.title} headingLevel={2}>
               <p>{c.support.text}</p>
@@ -96,7 +112,7 @@ export default function Page() {
         <h2 id="final-title">{c.final.title}</h2>
         <p className="lede">{c.final.text}</p>
         <div className={`btn-row ${s.finalCta}`}>
-          <ButtonLink href="/contact/?topic=review" onDark>
+          <ButtonLink href={`${to('contact')}?topic=review`} onDark>
             {c.final.cta}
           </ButtonLink>
         </div>

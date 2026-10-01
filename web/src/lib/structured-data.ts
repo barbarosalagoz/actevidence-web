@@ -33,6 +33,8 @@ export function articleSchema(input: {
   published: Date;
   modified: Date;
   authors: string[];
+  /** BCP 47 tag of the article's language. */
+  inLanguage: string;
 }) {
   return {
     '@context': 'https://schema.org',
@@ -46,6 +48,6 @@ export function articleSchema(input: {
       name === site.name ? { '@type': 'Organization', name, url: site.url } : { '@type': 'Person', name },
     ),
     publisher: { '@type': 'Organization', name: site.name, url: site.url },
-    inLanguage: 'en',
+    inLanguage: input.inLanguage,
   };
 }

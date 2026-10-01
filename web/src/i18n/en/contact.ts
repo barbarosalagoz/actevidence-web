@@ -110,5 +110,6 @@ export const contact = {
     ],
     privacy: 'How we handle your details:',
     privacyLink: 'privacy notice',
+    preferEmail: 'Prefer email?',
   },
 } as const;

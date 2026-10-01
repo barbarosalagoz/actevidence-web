@@ -1,47 +1,22 @@
-export const deliverables = [
-  {
-    title: 'Scope and role assumptions',
-    text: 'The system, the flow, the markets and whether you act as provider, deployer or both, written down as assumptions to confirm.',
-  },
-  {
-    title: 'Reviewed user-facing flow',
-    text: 'The journey a user takes, step by step, as it was reviewed on the stated dates and channels.',
-  },
-  {
-    title: 'Evidence notes',
-    text: 'What was observed at each step, with references to the screenshots, messages or metadata that support it.',
-  },
-  {
-    title: 'Relevant Article 50 questions',
-    text: 'The transparency questions that apply to this system and role, and the ones considered and set aside, with the reason.',
-  },
-  {
-    title: 'Prioritised actions',
-    text: 'Practical next steps, ordered by priority, each linked to the finding it addresses and a suggested owner.',
-  },
-  {
-    title: 'Review call',
-    text: 'A call to walk through the findings with your team and answer questions about the report.',
-  },
-] as const;
-
 export const review = {
   meta: {
     title: 'Article 50 Review',
+    // {Price} and {unit} are filled from src/config/pricing.ts (pages/article-50-review/description.ts).
     description:
-      'A scoped, human-reviewed Article 50 transparency review of one customer-facing AI system or flow. From €490, subject to scope confirmation. Not legal advice.',
+      'A scoped, human-reviewed Article 50 transparency review of one customer-facing AI system or flow. {Price} {unit}, excl. VAT. Not legal advice.',
   },
   hero: {
     eyebrow: 'Article 50 Review',
     title: 'A scoped review of one customer-facing AI system.',
     lede: 'A person, not a tool, reviews what your users actually see. You get the relevant Article 50 questions, the evidence behind each observation, and a prioritised list of what to do next.',
     cta: 'Request a scope check',
+    sampleCta: 'See the sample report',
   },
+  // The amounts are in src/config/pricing.ts; only the words around them live here.
   price: {
-    label: 'Starting price',
-    amount: '€490',
-    unit: 'for one system or flow',
+    label: 'Price',
     note: 'Subject to scope confirmation. The scope check confirms the system, the flow, the channels and the final price.',
+    allPrices: 'All prices',
   },
   examples: {
     title: 'What a single system or flow can look like',
@@ -54,8 +29,37 @@ export const review = {
     ],
   },
   deliverablesTitle: 'What you receive',
+  // Also shown on the home page.
+  deliverables: [
+    {
+      title: 'Scope and role assumptions',
+      text: 'The system, the flow, the markets and whether you act as provider, deployer or both, written down as assumptions to confirm.',
+    },
+    {
+      title: 'Reviewed user-facing flow',
+      text: 'The journey a user takes, step by step, as it was reviewed on the stated dates and channels.',
+    },
+    {
+      title: 'Evidence notes',
+      text: 'What was observed at each step, with references to the screenshots, messages or metadata that support it.',
+    },
+    {
+      title: 'Relevant Article 50 questions',
+      text: 'The transparency questions that apply to this system and role, and the ones considered and set aside, with the reason.',
+    },
+    {
+      title: 'Prioritised actions',
+      text: 'Practical next steps, ordered by priority, each linked to the finding it addresses and a suggested owner.',
+    },
+    {
+      title: 'Review call',
+      text: 'A call to walk through the findings with your team and answer questions about the report.',
+    },
+  ],
   process: {
     title: 'How the review runs',
+    // Followed by the step number: "Step 1".
+    stepLabel: 'Step',
     steps: [
       {
         title: 'Scope check',
@@ -86,7 +90,8 @@ export const review = {
   },
   limits: {
     title: 'What this review is and is not',
-    text: 'The Article 50 Review is an educational and technical readiness review. It is not legal advice, not a formal audit and not a compliance certificate, and it does not determine whether your organisation complies with the AI Act. For legal conclusions, consult qualified legal counsel.',
+    // Shown after the approved sentence ui.reviewDisclaimer, so it does not repeat it.
+    text: 'It is not a formal audit or a compliance certificate, and it does not determine whether your organisation complies with the AI Act. For legal conclusions, consult qualified legal counsel.',
   },
   support: {
     title: 'Optional implementation support',

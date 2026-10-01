@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { ROUTES } from './routes';
+import { ENGLISH_ONLY, PAIRS, ROUTES, TURKISH_ROUTES } from './routes';
 
 const formEnabled = process.env.PUBLIC_ENV__CONTACT_FORM === '1';
 const HYDRATED = new Set(formEnabled ? ['/contact/'] : []);
@@ -26,7 +26,10 @@ async function watch(page: Page) {
 
 for (const route of ROUTES) {
   test.describe(route, () => {
-    test('renders with metadata, no errors, no third-party requests', async ({ page }) => {
+    test('renders with metadata, no errors, no third-party requests, no cookies, no storage', async ({
+      page,
+      context,
+    }) => {
       const { problems, scripts } = await watch(page);
       const res = await page.goto(route, { waitUntil: 'networkidle' });
       expect(res?.status()).toBe(200);
@@ -40,6 +43,9 @@ for (const route of ROUTES) {
       expect(problems).toEqual([]);
       // HTML-only pages ship no JavaScript at all.
       if (!HYDRATED.has(route)) expect(scripts).toEqual([]);
+      expect(await context.cookies()).toEqual([]);
+      expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0);
+      await expect(page.locator('html')).toHaveAttribute('lang', route.startsWith('/tr/') ? 'tr' : 'en');
     });
 
     test('has no WCAG 2.2 A/AA violations', async ({ page }) => {
@@ -113,7 +119,7 @@ test('unknown routes return a real 404 page', async ({ page }) => {
 });
 
 test('security headers and a strict CSP without unsafe-inline', async ({ request }) => {
-  for (const path of ['/', '/contact/', '/sample-report/']) {
+  for (const path of ['/', '/contact/', '/sample-report/', '/pricing/', '/tr/', '/tr/fiyatlar/', '/tr/gizlilik/']) {
     const h = (await request.get(path)).headers();
     const csp = h['content-security-policy'] ?? '';
     expect(csp).toContain("script-src 'self'");
@@ -141,6 +147,9 @@ test('security.txt, robots.txt and sitemap.xml are published', async ({ request 
   expect(sitemap).not.toContain('/contact/thanks/');
   expect(sitemap).not.toContain('/terms/');
   expect(sitemap).toContain('<loc>https://actevidence.tech/imprint/</loc>');
+  expect(sitemap).toContain('<loc>https://actevidence.tech/pricing/</loc>');
+  for (const route of TURKISH_ROUTES) expect(sitemap).toContain(`<loc>https://actevidence.tech${route}</loc>`);
+  expect(sitemap).toContain('<xhtml:link rel="alternate" hreflang="tr" href="https://actevidence.tech/tr/fiyatlar/"/>');
 });
 
 test('the illustrative sample card is labelled on the home page', async ({ page }) => {
@@ -173,4 +182,202 @@ test('mobile menu opens with the keyboard and needs no JavaScript', async ({ bro
     page.getByRole('navigation', { name: 'Main (mobile)' }).getByRole('link', { name: 'Sample Report' }),
   ).toBeVisible();
   await context.close();
+});
+
+const SITE = 'https://actevidence.tech';
+const alternate = (page: Page, lang: string) => page.locator(`link[rel="alternate"][hreflang="${lang}"]`);
+
+for (const [en, tr] of PAIRS) {
+  test(`${en} and ${tr} name each other with hreflang, and x-default is English`, async ({ page }) => {
+    for (const route of [en, tr]) {
+      await page.goto(route);
+      await expect(alternate(page, 'en')).toHaveAttribute('href', `${SITE}${en}`);
+      await expect(alternate(page, 'tr')).toHaveAttribute('href', `${SITE}${tr}`);
+      await expect(alternate(page, 'x-default')).toHaveAttribute('href', `${SITE}${en}`);
+      await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute(
+        'content',
+        route === tr ? 'tr_TR' : 'en_GB',
+      );
+    }
+  });
+}
+
+test('English-only pages carry no hreflang and link to the Turkish home page', async ({ page }) => {
+  for (const route of ENGLISH_ONLY) {
+    await page.goto(route);
+    await expect(page.locator('link[rel="alternate"][hreflang]')).toHaveCount(0);
+    await expect(page.locator('footer').getByRole('link', { name: 'Türkçe' })).toHaveAttribute('href', '/tr/');
+  }
+});
+
+test('the language switch is a plain link: no JavaScript, no cookie, no redirect', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, locale: 'tr-TR' });
+  const page = await context.newPage();
+  // A Turkish browser still gets English at the English address: the address alone decides the language.
+  const res = await page.goto('/pricing/');
+  expect(res?.status()).toBe(200);
+  expect(res?.request().redirectedFrom()).toBeNull();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  const toTurkish = page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name: 'Türkçe' });
+  await expect(toTurkish).toHaveAttribute('href', '/tr/fiyatlar/');
+  await expect(toTurkish).toHaveAttribute('lang', 'tr');
+  await toTurkish.click();
+  await expect(page).toHaveURL(/\/tr\/fiyatlar\/$/);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'tr');
+  await page.getByRole('navigation', { name: 'Ana menü', exact: true }).getByRole('link', { name: 'English' }).click();
+  await expect(page).toHaveURL(/\/pricing\/$/);
+  // Coming back to the English home page shows English again: nothing remembered the choice.
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  expect(await context.cookies()).toEqual([]);
+  await context.close();
+});
+
+test('Turkish pages link only to Turkish pages, apart from the language link', async ({ page }) => {
+  const englishPaths = new Set<string>([...PAIRS.map(([en]) => en), ...ENGLISH_ONLY]);
+  for (const route of TURKISH_ROUTES) {
+    await page.goto(route);
+    const hrefs = await page
+      .locator('a[href^="/"]:not([hreflang="en"])')
+      .evaluateAll((as) => as.map((a) => a.getAttribute('href')!.split(/[?#]/)[0]!));
+    expect(
+      hrefs.filter((href) => englishPaths.has(href)),
+      route,
+    ).toEqual([]);
+  }
+});
+
+test('the approved disclaimers appear word for word', async ({ page }) => {
+  await page.goto('/article-50-review/');
+  await expect(page.locator('footer')).toContainText(
+    'Not a legal opinion, a formal audit or a compliance certificate.',
+  );
+  await expect(page.locator('main')).toContainText('This is a technical readiness review, not legal advice.');
+  await page.goto('/tr/madde-50-incelemesi/');
+  await expect(page.locator('footer')).toContainText('Hukuki görüş, resmî denetim ya da uyum sertifikası değildir.');
+  await expect(page.locator('main')).toContainText('Bu bir teknik hazırlık incelemesidir, hukuki görüş değildir.');
+});
+
+test('the pricing pages list every price, with the launch offer on the review only', async ({ page }) => {
+  await page.goto('/pricing/');
+  const main = page.locator('main');
+  for (const text of [
+    '€990',
+    'from · per system',
+    '+€390',
+    '€2,500–4,900',
+    '€149',
+    'from · per month',
+    '€1,500',
+    'excluding VAT',
+  ]) {
+    await expect(main).toContainText(text);
+  }
+  await expect(main.getByText('Launch price for our first 10 clients: €690')).toHaveCount(1);
+  await page.goto('/tr/fiyatlar/');
+  for (const text of [
+    '24.900 TL',
+    'başlangıç fiyatı · sistem başına',
+    '+9.900 TL',
+    '60.000–120.000 TL',
+    '4.900 TL',
+    'başlangıç fiyatı · aylık',
+    '39.900 TL',
+    'KDV',
+  ]) {
+    await expect(main).toContainText(text);
+  }
+  await expect(main.getByText('İlk 10 müşterimize lansman fiyatı: 19.900 TL + KDV')).toHaveCount(1);
+  // The large figure is the amount alone and stays on one line, on a phone too.
+  for (const width of [360, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const route of ['/tr/fiyatlar/', '/tr/madde-50-incelemesi/', '/pricing/']) {
+      await page.goto(route);
+      const figure =
+        route === '/tr/fiyatlar/'
+          ? page.getByText('60.000–120.000 TL', { exact: true })
+          : main.getByText(route === '/pricing/' ? '€2,500–4,900' : '24.900 TL', { exact: true });
+      const box = (await figure.first().boundingBox())!;
+      const lineHeight = await figure.first().evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
+      expect(box.height, `${route} at ${width}px`).toBeLessThan(lineHeight * 1.5);
+      // …and its text stays inside its card (measured on the text itself, not on its box).
+      const overflow = await figure.first().evaluate((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const text = range.getBoundingClientRect();
+        const card = el.closest('li, [class*="card"]')!.getBoundingClientRect();
+        return text.right - (card.right - 16);
+      });
+      expect(overflow, `${route} at ${width}px`).toBeLessThanOrEqual(0);
+    }
+  }
+});
+
+test('the home page and the header link to pricing, in both languages', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('main a[href="/pricing/"]').first()).toBeVisible();
+  await expect(
+    page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name: 'Pricing' }),
+  ).toHaveAttribute('href', '/pricing/');
+  await page.goto('/tr/');
+  await expect(page.locator('main a[href="/tr/fiyatlar/"]').first()).toBeVisible();
+  await expect(
+    page.getByRole('navigation', { name: 'Ana menü', exact: true }).getByRole('link', { name: 'Fiyatlar' }),
+  ).toHaveAttribute('href', '/tr/fiyatlar/');
+});
+
+test('the old starting price is gone from every page', async ({ page }) => {
+  for (const route of ROUTES) {
+    await page.goto(route);
+    expect(await page.locator('body').innerText(), route).not.toMatch(/€\s?490\b/);
+  }
+});
+
+test('the header stays on one line at every width, in both languages', async ({ page }) => {
+  for (const width of [360, 768, 1024, 1199, 1200, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const [route, main] of [
+      ['/', 'Main'],
+      ['/tr/', 'Ana menü'],
+    ] as const) {
+      const at = `${route} at ${width}px`;
+      await page.goto(route);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+        at,
+      ).toBeLessThanOrEqual(0);
+      expect((await page.getByRole('banner').boundingBox())!.height, at).toBeLessThan(80);
+      const nav = page.getByRole('navigation', { name: main, exact: true });
+      // The full navigation from 1200px, the menu button below; never both, never neither.
+      await expect(nav).toBeVisible({ visible: width >= 1200 });
+      await expect(page.locator('header details summary')).toBeVisible({ visible: width < 1200 });
+      if (width < 1200) continue;
+      // No label wraps onto a second line and nothing is pushed outside the header.
+      for (const link of await nav.getByRole('link').all()) {
+        const box = (await link.boundingBox())!;
+        expect(box.height, `${at}: "${await link.innerText()}"`).toBeLessThan(50);
+        expect(box.x + box.width, `${at}: "${await link.innerText()}"`).toBeLessThanOrEqual(width);
+      }
+      const heights = await nav.locator('li a').evaluateAll((as) => as.map((a) => a.getBoundingClientRect().height));
+      expect(Math.max(...heights), at).toBeLessThan(30);
+    }
+  }
+});
+
+test('the Turkish mobile menu opens with the keyboard and needs no JavaScript', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 800 } });
+  const page = await context.newPage();
+  await page.goto('/tr/');
+  await page.locator('details summary').focus();
+  await page.keyboard.press('Enter');
+  const menu = page.getByRole('navigation', { name: 'Ana menü (mobil)' });
+  await expect(menu.getByRole('link', { name: 'Örnek Rapor' })).toBeVisible();
+  await expect(menu.getByRole('link', { name: 'English' })).toHaveAttribute('href', '/');
+  await context.close();
+});
+
+test('the Turkish skip link moves focus to main content', async ({ page }) => {
+  await page.goto('/tr/');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'İçeriğe geç' })).toBeFocused();
 });

@@ -1,0 +1,77 @@
+.tax-note {
+  font-size: var(--step--1);
+  color: var(--muted);
+  margin: 0 0 1.5rem;
+}
+.list {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+}
+.item {
+  display: grid;
+  gap: 0.75rem;
+}
+.item .name {
+  font-size: var(--step-2);
+  margin: 0;
+}
+.price p {
+  margin: 0;
+}
+.amount {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: var(--step-2);
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.unit {
+  font-weight: 600;
+  font-size: var(--step--1);
+  color: var(--muted);
+}
+.body {
+  max-width: 40rem;
+}
+.body p {
+  margin: 0;
+}
+.body p + p {
+  margin-top: 0.5rem;
+}
+.body .offer {
+  display: inline-block;
+  margin-top: 1rem;
+  padding: 0.5rem 0.875rem;
+  border-radius: var(--radius-sm);
+  background: var(--done-bg);
+  color: var(--done-fg);
+  font-weight: 600;
+  font-size: var(--step--1);
+}
+@media (min-width: 48rem) {
+  .item {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'name price'
+      'body price';
+    column-gap: 2.5rem;
+  }
+  .name {
+    grid-area: name;
+  }
+  .price {
+    grid-area: price;
+    text-align: right;
+  }
+  .body {
+    grid-area: body;
+  }
+}
+.how {
+  max-width: 44rem;
+}
+.final-cta {
+  margin-top: 2rem;
+}

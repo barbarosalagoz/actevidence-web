@@ -3,15 +3,21 @@ import { ButtonLink } from '@/components/ui/ButtonLink';
 import { Callout } from '@/components/ui/Callout';
 import { Section } from '@/components/ui/Section';
 import { SectionHeading } from '@/components/ui/SectionHeading';
-import { training as c } from '@/i18n/en/training';
+import { priceOf } from '@/config/pricing';
+import { useCopy, useLocale, usePricing, useRoutes } from '@/i18n';
 import s from './page.module.css';
 
 export default function Page() {
+  const { training: c } = useCopy();
+  const to = useRoutes();
+  const price = priceOf(useLocale(), 'training');
+  const { taxNote } = usePricing();
+  const bookHref = `${to('contact')}?topic=workshop`;
   return (
     <>
       <PageHero eyebrow={c.hero.eyebrow} title={c.hero.title} lede={c.hero.lede}>
         <div className="btn-row">
-          <ButtonLink href="/contact/?topic=workshop">{c.hero.cta}</ButtonLink>
+          <ButtonLink href={bookHref}>{c.hero.cta}</ButtonLink>
         </div>
       </PageHero>
 
@@ -45,6 +51,18 @@ export default function Page() {
         <div className={s.twoCol}>
           <div>
             <h2 id="format-title">{c.format.title}</h2>
+            <div className={s.price}>
+              <p className={s.priceLine}>
+                <span className={s.priceName}>{price.name}</span>
+                <strong className={s.priceAmount}>{price.price}</strong>
+              </p>
+              <p className="muted">
+                {price.note} {taxNote}
+              </p>
+              <p>
+                <a href={to('pricing')}>{c.format.allPrices}</a>
+              </p>
+            </div>
             <ul className="check-list">
               {c.format.items.map((item) => (
                 <li key={item}>{item}</li>
@@ -52,7 +70,7 @@ export default function Page() {
             </ul>
             <p className="muted">{c.format.literacy}</p>
           </div>
-          <Callout title="Education, not legal advice" tone="limits" headingLevel={2}>
+          <Callout title={c.limitsTitle} tone="limits" headingLevel={2}>
             <p>{c.limits}</p>
           </Callout>
         </div>
@@ -62,7 +80,7 @@ export default function Page() {
         <h2 id="final-title">{c.final.title}</h2>
         <p className="lede">{c.final.text}</p>
         <div className={`btn-row ${s.finalCta}`}>
-          <ButtonLink href="/contact/?topic=workshop" onDark>
+          <ButtonLink href={bookHref} onDark>
             {c.final.cta}
           </ButtonLink>
         </div>

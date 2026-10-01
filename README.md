@@ -5,12 +5,12 @@ Monorepo for **ActEvidence** (actevidence.tech): EU AI Act Article 50 education 
 | Folder | What | Status |
 |---|---|---|
 | `brand/` | Official marks (source of truth, never redrawn) | ✅ |
-| `web/` | Marketing site: Vike + React 19 + TypeScript, prerendered, HTML-only pages | ✅ P1 |
+| `web/` | Marketing site in English and Turkish (`/tr/`): Vike + React 19 + TypeScript, prerendered, HTML-only pages | ✅ P1 |
 | `api/` | Rust API (axum, sqlx, OpenAPI), see [api/README.md](api/README.md) | ✅ P2 |
 | `db/` | PostgreSQL 18 bootstrap roles and sqlx migrations | ✅ P2 |
 | `engine/` | ActEvidence Engine (Python): art50 scanner, queue worker, sandboxed browser, SSRF egress proxy, see [engine/README.md](engine/README.md) | ✅ P3 |
 | `infra/` | Local compose (PostgreSQL with TLS, API, Mailpit; engine in `compose.engine.yml`), production server stack and host baseline (`infra/deploy/`), backup restore drill (`infra/backup/`) | ✅ P4 |
-| `docs/` | [Architecture](docs/ARCHITECTURE.md), [Hosting](docs/HOSTING.md), [Deploy runbook](docs/DEPLOY.md), [Security](docs/SECURITY.md), [art50-scan](docs/ART50_SCAN.md) | |
+| `docs/` | [Architecture](docs/ARCHITECTURE.md), [Hosting](docs/HOSTING.md), [Deploy runbook](docs/DEPLOY.md), [Security](docs/SECURITY.md), [art50-scan](docs/ART50_SCAN.md), [Legal review notes](docs/LEGAL_REVIEW.md) | |
 
 ## Web
 
@@ -18,7 +18,7 @@ Monorepo for **ActEvidence** (actevidence.tech): EU AI Act Article 50 education 
 cd web
 npm ci
 npm run dev                # local dev server
-npm run build              # prerender + CSP audit + sitemap; placeholders warn
+npm run build              # prerender + CSP audit + content rules + hreflang check + sitemap; placeholders warn
 npm run build:production   # same, but fails on placeholders outside /privacy/, /cookies/, /terms/
 npm run preview            # serves dist/client with Cloudflare's static-asset rules (wrangler)
 npm run lint && npm run check && npm test
@@ -27,6 +27,27 @@ npm run brand              # regenerate lockups, favicons and OG image from ../b
 ```
 
 Pages ship **no JavaScript** except `/contact/`. The build fails if any page needs inline scripts or styles, which keeps the CSP at `'self'`.
+
+### Two languages
+
+English lives at the root and Turkish under `/tr/`, with Turkish addresses (`/tr/fiyatlar/`, `/tr/hakkimizda/`). The address alone decides the language: the switch is a plain link, with no JavaScript, no cookie and no redirect by browser language.
+
+- `web/src/i18n/routes.ts`: every page that exists in both languages, with both addresses. The header, the footer, the language link, the hreflang tags (`en`, `tr`, `x-default` = English) and the sitemap all follow it.
+- `web/src/i18n/en/` and `web/src/i18n/tr/`: one copy module per page, same shape in both (the `Copy` type enforces it). A Turkish page re-uses the English page component, which reads its copy from the address.
+- Legal pages (`/tr/gizlilik/`, `/tr/cerezler/`, `/tr/kunye/`) are written out per language. See [docs/LEGAL_REVIEW.md](docs/LEGAL_REVIEW.md): the Turkish texts are translations, and a lawyer review follows.
+
+### Prices
+
+`web/src/config/pricing.ts` is the only place prices live, stored as text for each language (EUR excluding VAT, TL plus KDV). `launchOfferEnabled` in the same file switches the launch offer on the Article 50 Review on or off everywhere.
+
+### Content rules
+
+`web/scripts/content-rules.mjs` runs on every built page and fails the build on:
+
+- a banned phrase, even negated. English: certified, fully compliant, full compliance, guarantee(d), tamper-proof, immutable, "places left". Turkish: sertifikalı, tam uyum, garanti, değiştirilemez, hukuki danışmanlık, yer kaldı, kontenjan;
+- a missing approved sentence. Footer, every page: "Not a legal opinion, a formal audit or a compliance certificate." / "Hukuki görüş, resmî denetim ya da uyum sertifikası değildir." Review page: "This is a technical readiness review, not legal advice." / "Bu bir teknik hazırlık incelemesidir, hukuki görüş değildir." These exact sentences are the allowlist: they are exempt from the phrase scan;
+- "ve" straight after a comma on a Turkish page;
+- the old starting price, €490, anywhere in the output.
 
 ## Local stack (API + PostgreSQL + Mailpit)
 

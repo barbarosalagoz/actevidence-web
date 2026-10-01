@@ -3,6 +3,7 @@
 import { marked } from 'marked';
 import { parse as parseYaml } from 'yaml';
 import { z } from 'zod';
+import type { Locale } from '@/i18n/routes';
 
 const isoDate = z.union([z.string(), z.date()]).transform((v) => (v instanceof Date ? v : new Date(`${v}T00:00:00Z`)));
 
@@ -17,7 +18,7 @@ const source = z.strictObject({
 export const frontMatterSchema = z.strictObject({
   title: z.string().max(120),
   description: z.string().max(200),
-  lang: z.enum(['en']),
+  lang: z.enum(['en', 'tr']),
   translationKey: z.string(),
   status: z.enum(['draft', 'published']),
   published: isoDate,
@@ -47,8 +48,9 @@ export function parseArticle(path: string, raw: string): Article {
   return { slug, meta, html: marked.parse(m[2]!, { async: false }) };
 }
 
-/** Published articles for a locale, newest first. Drafts are never returned. */
-export function publishedArticles(lang: 'en' = 'en'): Article[] {
+/** Published articles in one language, newest first. Drafts are never returned. An article lives in the
+ * folder of its language (src/content/resources/<lang>/), and its file name is its slug. */
+export function publishedArticles(lang: Locale = 'en'): Article[] {
   return Object.entries(files)
     .map(([path, raw]) => parseArticle(path, raw))
     .filter((a) => a.meta.status === 'published' && a.meta.lang === lang)

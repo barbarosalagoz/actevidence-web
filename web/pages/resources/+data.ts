@@ -1,11 +1,6 @@
-import { publishedArticles } from '@/lib/resources';
+import { type ArticleListData, articleList } from '@/lib/resource-data';
 
 export function data() {
-  return publishedArticles('en').map((a) => ({
-    slug: a.slug,
-    title: a.meta.title,
-    description: a.meta.description,
-    lastReviewed: a.meta.lastReviewed.toISOString().slice(0, 10),
-  }));
+  return articleList('en');
 }
-export type Data = ReturnType<typeof data>;
+export type Data = ArticleListData;

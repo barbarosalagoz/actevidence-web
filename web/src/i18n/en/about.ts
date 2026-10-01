@@ -34,6 +34,8 @@ export const about = {
       'Barbaros trained Rise In’s first Stellar developer cohort and an Internet Computer developer cohort, and built Barkeep Arc, an open-source on-chain spending cap for AI agents on Arc mainnet.',
     ],
     languagesLabel: 'Languages',
+    languages: 'English, Turkish, French',
+    openSourceLabel: 'Open source',
     barkeepLabel: 'Barkeep Arc on GitHub',
   },
   entity: {
