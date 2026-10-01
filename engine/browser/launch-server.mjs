@@ -6,7 +6,7 @@
 // script opens a page and checks, from /proc, that the renderer really runs in its own PID and user
 // namespaces; if not, it exits and the container never becomes healthy.
 
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright-core";
 
 const log = (event, fields = {}) => console.log(JSON.stringify({ event, ...fields }));
@@ -111,7 +111,11 @@ if (!report.ok) {
   process.exit(1);
 }
 log("browser.ready", { sandbox: report, proxy: proxy.replace(/\/\/.*@/, "//") });
-writeFileSync("/tmp/ready", "ok\n");
+// The healthcheck's marker (Dockerfile HEALTHCHECK). /tmp is this container's own tmpfs and only uid 1001
+// runs here. A leftover entry (a restart without a fresh tmpfs) is removed first, a symlink as a link, never
+// its target; "wx" then refuses to write through anything that appears in between.
+rmSync("/tmp/ready", { force: true });
+writeFileSync("/tmp/ready", "ok\n", { flag: "wx", mode: 0o644 });
 
 for (const signal of ["SIGTERM", "SIGINT"]) {
   process.on(signal, async () => {
