@@ -23,10 +23,10 @@ exceptions:
   - id: py37-compat-not-applicable
     tool: semgrep
     rule: python.lang.compatibility.python37.python37-compatibility-importlib2
-    paths: [engine/**]
+    paths: [engine/**, report/**]
     reason: >-
-      A compatibility rule for Python 3.7. The engine requires Python 3.12 (pyproject.toml,
-      requires-python = ">=3.12,<3.13"), where importlib.resources.files exists.
+      A compatibility rule for Python 3.7. The engine and the report renderer require Python 3.12
+      (their pyproject.toml, requires-python = ">=3.12,<3.13"), where importlib.resources.files exists.
     owner: engine
     expires: 2027-03-01
 
