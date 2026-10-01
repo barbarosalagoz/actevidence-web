@@ -23,7 +23,7 @@ RUN rustup target add "$(cat /rust-target)" \
  && cp "target/$(cat /rust-target)/release/actevidence-api" /actevidence-api
 
 # Distroless: no shell, no package manager; runs as the unprivileged "nonroot" user (65532).
-FROM gcr.io/distroless/cc-debian13:nonroot@sha256:54df941ed0d06a1bd95ef5e0ce391fd8d9f94b64782dc9a60062727849ee3f97
+FROM gcr.io/distroless/cc-debian13:nonroot@sha256:e792ab3d241a468a4fd7519ddbbebe66b49b5f365771716ea688ad40b6c6f1c2
 COPY --from=build /actevidence-api /usr/local/bin/actevidence-api
 USER 65532:65532
 EXPOSE 8080 8081
