@@ -432,7 +432,8 @@ fn prepare(body: &CompleteBody) -> Result<(Value, Value), &'static str> {
     }
     let ids: Vec<Uuid> = body.findings.iter().map(|_| Uuid::now_v7()).collect();
     let mut screenshot_for = vec![false; body.findings.len()];
-    let mut evidence = Vec::with_capacity(body.evidence.len());
+    // No preallocation from the caller's lengths (bounded above anyway): at most 10 and 5 items.
+    let mut evidence = Vec::new();
     for e in &body.evidence {
         let finding_id = match e.finding {
             Some(i) => Some(*ids.get(i).ok_or("evidence refers to a missing finding")?),
@@ -492,7 +493,7 @@ fn prepare(body: &CompleteBody) -> Result<(Value, Value), &'static str> {
             "content_type": content_type, "content": content, "masked": masked, "metadata": metadata,
         }));
     }
-    let mut findings = Vec::with_capacity(body.findings.len());
+    let mut findings = Vec::new();
     for (i, f) in body.findings.iter().enumerate() {
         if !slug_ok(&f.control_id, 32)
             || !matches!(f.ai_likely.as_str(), "yes" | "no" | "unknown")

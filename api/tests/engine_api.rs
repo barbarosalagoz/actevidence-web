@@ -618,6 +618,26 @@ async fn completions_are_validated(opts: PgPoolOptions, conn: PgConnectOptions) 
             with(&|b| b["evidence"][1]["metadata"] = json!({ "url": "file:///etc/passwd" })),
         ),
         (
+            "more than five findings",
+            with(&|b| {
+                // Otherwise valid: each extra finding has its own screenshot (8 evidence items, under 10).
+                let f = b["findings"][0].clone();
+                b["findings"] = json!(vec![f; 6]);
+                for i in 1..6 {
+                    let mut shot = b["evidence"][0].clone();
+                    shot["finding"] = json!(i);
+                    b["evidence"].as_array_mut().unwrap().push(shot);
+                }
+            }),
+        ),
+        (
+            "more than ten evidence items",
+            with(&|b| {
+                let e = b["evidence"][0].clone();
+                b["evidence"] = json!(vec![e; 11]);
+            }),
+        ),
+        (
             "control characters",
             with(&|b| b["findings"][0]["greetingRedacted"] = json!("Hi\u{0007}")),
         ),

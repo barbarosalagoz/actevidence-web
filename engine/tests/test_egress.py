@@ -14,6 +14,7 @@ import asyncio
 import http.client
 import http.server
 import json
+import os
 import socket
 import threading
 import time
@@ -132,7 +133,16 @@ class Recorder(http.server.BaseHTTPRequestHandler):
         elif u.path == "/ssrf-page":
             self._send(200, SSRF_PAGE.encode(), {"Content-Type": "text/html"})
         else:
-            f = FIXTURES / u.path.lstrip("/")
+            # Only files inside the fixtures: a path like /../../x must not escape them.
+            root = os.path.realpath(FIXTURES)
+            target = os.path.realpath(os.path.join(root, u.path.lstrip("/")))
+            if target.startswith(root + os.sep):
+                f = Path(target)
+            elif target == root:
+                f = FIXTURES
+            else:
+                self._send(404, b"not a fixture")
+                return
             if f.is_dir():
                 f = f / "index.html"
             if f.is_file():
@@ -254,6 +264,19 @@ def h():
     harness = Harness()
     yield harness
     harness.close()
+
+
+def test_fixture_server_serves_only_the_fixtures():
+    httpd, _ = _server("127.0.0.1")
+    try:
+        for path in ("/../../test_egress.py", "/%2e%2e/%2e%2e/test_egress.py"):
+            conn = http.client.HTTPConnection("127.0.0.1", httpd.server_address[1], timeout=5)
+            conn.request("GET", path)
+            body = conn.getresponse().read()
+            conn.close()
+            assert b"class Recorder" not in body, path
+    finally:
+        httpd.shutdown()
 
 
 # ---- the proxy -------------------------------------------------------------------------------
