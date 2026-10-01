@@ -65,17 +65,3 @@ exceptions:
       library the rule suggests) would break the healthcheck.
     owner: engine
     expires: 2027-03-01
-
-  - id: openssl-cve-2026-84782
-    tool: trivy
-    rule: CVE-2026-84782
-    paths: [libssl3t64, openssl]
-    reason: >-
-      OpenSSL DTLS retransmission out-of-bounds read, now only in openssl and libssl3t64 of the Playwright
-      noble image (the engine's test-only browser container). Ubuntu fixed it in 3.0.13-0ubuntu3.16
-      (USN-8847-1, 29 Sep 2026), but mcr.microsoft.com/playwright:v1.63.0-noble was built on 4 Sep 2026 and
-      has not been rebuilt. The distroless runtime is fixed (digest pinned with OpenSSL 3.5.7-1~deb13u3,
-      DSA-6531-1). Temporary: when this expires, CI fails again; pin a Playwright image with the fixed
-      OpenSSL and delete this entry.
-    owner: engine
-    expires: 2026-10-15

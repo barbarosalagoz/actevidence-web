@@ -234,3 +234,4 @@ not.
 - **Legal texts** (privacy, cookies, terms) still have placeholders pending legal review; the SMTP relay is not chosen yet.
 - **npm install scripts** are allowed only for `esbuild` and `workerd` (build tools, `allowScripts` in `web/package.json`).
 - **Browser image size:** about 3.5 GB (the official Playwright base, which also ships Firefox and WebKit binaries).
+- **Browser image OpenSSL (tracking):** the production scanning browser (`engine/browser/Dockerfile`) upgrades `openssl` and `libssl3t64` to exactly `3.0.13-0ubuntu3.16` (CVE-2026-84782, USN-8847-1), because `mcr.microsoft.com/playwright:v1.63.0-noble` was built before the fix. When a Playwright image built with that version or later ships, pin its digest and drop the manual upgrade.
