@@ -33,6 +33,7 @@ MINT = colors.HexColor("#34D399")
 MARGIN = 20 * mm
 FOOTER_Y = 12 * mm
 MAX_EVIDENCE_BYTES = 2 * 1024 * 1024  # the database stores at most this much per screenshot
+MAX_IMAGE_HEIGHT = 150 * mm  # an embedded screenshot always fits on a page with room for its caption
 
 
 def esc(text: str) -> str:
@@ -66,8 +67,11 @@ def _styles() -> dict[str, ParagraphStyle]:
     return {
         "body": body,
         "muted": ParagraphStyle("Muted", parent=body, fontSize=8.5, leading=12, textColor=MUTED),
-        "h1": ParagraphStyle("H1", parent=body, fontName="Inter-SemiBold", fontSize=17, leading=22, spaceAfter=6 * mm, textColor=INK),
-        "h2": ParagraphStyle("H2", parent=body, fontName="Inter-SemiBold", fontSize=11.5, leading=15, spaceBefore=5 * mm, spaceAfter=2 * mm, textColor=ACCENT),
+        # Headings keep with what follows them, so none sits alone at the foot of a page.
+        "h1": ParagraphStyle("H1", parent=body, fontName="Inter-SemiBold", fontSize=17, leading=22, spaceAfter=6 * mm, textColor=INK, keepWithNext=1),
+        "h2": ParagraphStyle(
+            "H2", parent=body, fontName="Inter-SemiBold", fontSize=11.5, leading=15, spaceBefore=5 * mm, spaceAfter=2 * mm, textColor=ACCENT, keepWithNext=1
+        ),
         "key": ParagraphStyle("Key", parent=body, fontName="Inter-Medium", fontSize=8.5, leading=12, textColor=MUTED),
         "mono": ParagraphStyle("Mono", parent=body, fontName="Courier", fontSize=8, leading=11, textColor=INK),
         "callout": ParagraphStyle("Callout", parent=body, fontSize=9, leading=13, leftIndent=4 * mm),
@@ -219,9 +223,10 @@ def _findings(report: Report, t: dict, s: dict, evidence_dir: Path | None, width
             (t["label_greeting"], esc(f.greeting_redacted or t["none"])),
             (t["label_reviewed"], esc(_date(f.reviewed_at))),
         ]
+        # The title stays with its table; the evidence list and screenshots flow on, so a tall screenshot
+        # never pushes a whole finding (and the heading before it) to the next page.
         block = [
-            Paragraph(esc(t["finding_title"].format(n=n, control=f.control_id)), s["h2"]),
-            _table(rows, s),
+            KeepTogether([Paragraph(esc(t["finding_title"].format(n=n, control=f.control_id)), s["h2"]), _table(rows, s)]),
             Spacer(1, 2 * mm),
             Paragraph(esc(t["evidence_heading"]), s["key"]),
         ]
@@ -233,10 +238,10 @@ def _findings(report: Report, t: dict, s: dict, evidence_dir: Path | None, width
             else:
                 reader = ImageReader(str(path))
                 iw, ih = reader.getSize()
-                w = min(width, 120 * mm)
+                w = min(width, 120 * mm, MAX_IMAGE_HEIGHT * iw / ih)  # never taller than MAX_IMAGE_HEIGHT
                 block.append(Paragraph(f"{esc(kind)} — {esc(t['evidence_embedded'].format(sha=e.sha256))}", s["muted"]))
                 block.append(Image(str(path), width=w, height=w * ih / iw))
-        out.append(KeepTogether(block))
+        out += block
         out.append(Spacer(1, 4 * mm))
     return out
 

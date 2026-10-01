@@ -83,8 +83,8 @@ def test_markup_in_report_text_is_shown_literally_not_interpreted(tmp_path):
     assert "<b>Hi</b>" in page and "<script>" in page
 
 
-def _png(path: Path) -> bytes:
-    Image.new("RGB", (120, 80), "#336699").save(path, "PNG")
+def _png(path: Path, size=(120, 80)) -> bytes:
+    Image.new("RGB", size, "#336699").save(path, "PNG")
     return path.read_bytes()
 
 
@@ -126,3 +126,16 @@ def test_released_report_states_release_on_the_cover(released_json, tmp_path):
 def test_unknown_language_is_refused(approved_json, tmp_path):
     with pytest.raises(ValueError, match="language"):
         render_pdf(load_report(approved_json), "fr", tmp_path / "r.pdf")
+
+
+def test_findings_heading_and_first_finding_share_a_page_even_with_a_screenshot(tmp_path):
+    evidence_dir = tmp_path / "evidence"
+    evidence_dir.mkdir()
+    png = _png(evidence_dir / f"{SCREENSHOT_ID}.png", size=(390, 520))  # a real widget screenshot is this tall
+    good = finding()
+    good["evidence"][0]["sha256"] = hashlib.sha256(png).hexdigest()
+    out = tmp_path / "r.pdf"
+    render_pdf(load_report(json.dumps(report("approved", body=content(findings=[good])))), "en", out, evidence_dir=evidence_dir)
+    third = squash(pages(out)[2])
+    assert "Findings" in third and "Finding 1" in third, "the heading must not sit alone on a page"
+    assert sum(_images_on(out, i) for i in range(len(pages(out)))) == 1, "the screenshot must still be embedded"
