@@ -3,17 +3,8 @@ name: live-check
 # Read-only checks against the deployed site from a clean network: status codes, redirects, security
 # headers, third-party requests and CSP violations, plus screenshots. Manual; also runs on PRs that
 # change this file.
-#
-# The Turkish pages (/tr/) and /pricing/ are checked only when `new_pages` is ticked: until their first
-# deploy they are not live, and a PR must not fail on them. After that deploy, run this workflow by hand
-# with `new_pages` ticked, then make them part of every run (docs/DEPLOY.md, step 13).
 on:
   workflow_dispatch:
-    inputs:
-      new_pages:
-        description: Also check /tr/ and /pricing/ (only once they have been deployed)
-        type: boolean
-        default: false
   pull_request:
     paths: [.github/workflows/live-check.yml, web/e2e/live.e2e.ts]
 
@@ -34,8 +25,6 @@ jobs:
     timeout-minutes: 15
     env:
       LIVE_BASE: https://actevidence.tech
-      # "1" only on a manual run with the box ticked; empty on pull requests.
-      LIVE_NEW_PAGES: ${{ inputs.new_pages && '1' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -47,12 +36,9 @@ jobs:
           fail=0
           paths="/ /article-50-review/ /team-training/ /sample-report/ /about/ /resources/
             /resources/article-50-in-practice/ /contact/ /privacy/ /cookies/ /imprint/ /terms/
-            /sitemap.xml /robots.txt /.well-known/security.txt"
-          if [ "$LIVE_NEW_PAGES" = 1 ]; then
-            paths="$paths /pricing/ /tr/ /tr/madde-50-incelemesi/ /tr/fiyatlar/ /tr/ekip-egitimi/ /tr/ornek-rapor/
-              /tr/hakkimizda/ /tr/kaynaklar/ /tr/kaynaklar/uygulamada-madde-50/ /tr/iletisim/ /tr/gizlilik/
-              /tr/cerezler/ /tr/kunye/"
-          fi
+            /pricing/ /tr/ /tr/madde-50-incelemesi/ /tr/fiyatlar/ /tr/ekip-egitimi/ /tr/ornek-rapor/
+            /tr/hakkimizda/ /tr/kaynaklar/ /tr/kaynaklar/uygulamada-madde-50/ /tr/iletisim/ /tr/gizlilik/
+            /tr/cerezler/ /tr/kunye/ /sitemap.xml /robots.txt /.well-known/security.txt"
           for p in $paths; do
             code=$(curl -s -o /dev/null -w '%{http_code}' "$LIVE_BASE$p")
             echo "$code $p"; [ "$code" = 200 ] || fail=1

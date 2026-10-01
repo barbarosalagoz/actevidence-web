@@ -1,14 +1,12 @@
 // Runs only with LIVE_BASE set (the live-check workflow): the deployed site in a real browser.
 import { expect, test } from '@playwright/test';
-import { NEW_AT_TR_LAUNCH, ROUTES } from './routes';
+import { ROUTES } from './routes';
 
 const BASE = process.env.LIVE_BASE ?? '';
 const HOST = BASE && new URL(BASE).hostname;
 test.skip(!BASE, 'Set LIVE_BASE to check the deployed site');
-// Until the Turkish launch is deployed, its pages are not live; LIVE_NEW_PAGES=1 includes them.
-const LIVE_ROUTES = process.env.LIVE_NEW_PAGES === '1' ? ROUTES : ROUTES.filter((r) => !NEW_AT_TR_LAUNCH.includes(r));
 
-for (const route of LIVE_ROUTES) {
+for (const route of ROUTES) {
   test(`live ${route}: 200, no third-party requests, no CSP violations, no storage`, async ({ page, context }) => {
     const problems: string[] = [];
     await page.addInitScript(() => {

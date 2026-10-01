@@ -240,10 +240,9 @@ Cloudflare dashboard (My Profile → API Tokens); don't fall back to `wrangler l
    **Reminder: on or after 3 October 2026**, after one clean week, raise it to
    `max-age=31536000; includeSubDomains` and redeploy. Preload comes later, and only as a deliberate
    decision: it is hard to undo and binds every subdomain to HTTPS.
-5. **After the first deploy of the Turkish site and /pricing/:** Actions → *live-check* → *Run workflow*
-   with *new_pages* ticked; it checks `/tr/…` and `/pricing/` on the live site. When it passes, remove
-   the `new_pages` switch (in `.github/workflows/live-check.yml` and `web/e2e/live.e2e.ts`) so every run
-   checks them.
+5. **After every deploy:** Actions → *live-check* → *Run workflow*. It checks every page in both
+   languages, `/pricing/` included, on the live site. (The Turkish site and `/pricing/` were first deployed
+   on 1 October 2026; the temporary `new_pages` switch is gone.)
 6. **When the API is live:** update the privacy notice for the form first, then
    `PUBLIC_ENV__CONTACT_FORM=1 PUBLIC_ENV__API_BASE=https://api.actevidence.tech npm run build:production`
    and deploy. Submit the contact form and a scan request on the live site; the notification arrives; the
