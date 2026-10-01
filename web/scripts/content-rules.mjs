@@ -72,9 +72,9 @@ function decode(text) {
 export function visibleText(html) {
   const attrs = [...html.matchAll(/\s(?:content|alt|aria-label|title)="([^"]*)"/gi)].map((m) => m[1]);
   const body = html
-    .replace(/<script\b[\s\S]*?<\/script>/gi, ' ')
-    .replace(/<style\b[\s\S]*?<\/style>/gi, ' ')
-    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<script\b[\s\S]*?<\/script\b[^>]*>/gi, ' ')
+    .replace(/<style\b[\s\S]*?<\/style\b[^>]*>/gi, ' ')
+    .replace(/<!--(?:-?>|[\s\S]*?--!?>)/g, ' ')
     .replace(/<[^>]+>/g, ' ');
   return decode(`${body} ${attrs.join(' ')}`)
     .replace(/\s+/g, ' ')

@@ -86,6 +86,7 @@ describe('content rules', () => {
     expect(checkPage(page('tr', '<p>Tam&nbsp;uyum</p>')).join()).toMatch(/tam uyum/);
     expect(checkPage(page('en', '<script type="application/json">{"x":"certified"}</script>'))).toEqual([]);
     expect(visibleText('<p>Madde 50&#x27;nin <b>kapsamı</b></p>')).toBe("Madde 50'nin kapsamı");
+    expect(visibleText('a<script>x</script >b<style>y</style\n>c<!-- z --!>d<!-->e<!--->f')).toBe('a b c d e f');
   });
 
   it('enforces the Turkish house style: no "ve" straight after a comma', () => {
