@@ -239,8 +239,8 @@ def _findings(report: Report, t: dict, s: dict, evidence_dir: Path | None, width
                 reader = ImageReader(str(path))
                 iw, ih = reader.getSize()
                 w = min(width, 120 * mm, MAX_IMAGE_HEIGHT * iw / ih)  # never taller than MAX_IMAGE_HEIGHT
-                block.append(Paragraph(f"{esc(kind)} — {esc(t['evidence_embedded'].format(sha=e.sha256))}", s["muted"]))
-                block.append(Image(str(path), width=w, height=w * ih / iw))
+                caption = Paragraph(f"{esc(kind)} — {esc(t['evidence_embedded'].format(sha=e.sha256))}", s["muted"])
+                block.append(KeepTogether([caption, Image(str(path), width=w, height=w * ih / iw)]))
         out += block
         out.append(Spacer(1, 4 * mm))
     return out

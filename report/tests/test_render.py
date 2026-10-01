@@ -138,4 +138,11 @@ def test_findings_heading_and_first_finding_share_a_page_even_with_a_screenshot(
     render_pdf(load_report(json.dumps(report("approved", body=content(findings=[good])))), "en", out, evidence_dir=evidence_dir)
     third = squash(pages(out)[2])
     assert "Findings" in third and "Finding 1" in third, "the heading must not sit alone on a page"
-    assert sum(_images_on(out, i) for i in range(len(pages(out)))) == 1, "the screenshot must still be embedded"
+    # pages after the cover (the cover carries the logo image)
+    assert sum(_images_on(out, i) for i in range(1, len(pages(out)))) == 1, "the screenshot must still be embedded"
+    caption_page = next(
+        i
+        for i, p in enumerate(pages(out))
+        if "SHA-256 " + good["evidence"][0]["sha256"][:12] in squash(p).replace(" ", "")[-2000:] or good["evidence"][0]["sha256"] in squash(p).replace(" ", "")
+    )
+    assert _images_on(out, caption_page) == 1, "the screenshot stays on the same page as its caption"

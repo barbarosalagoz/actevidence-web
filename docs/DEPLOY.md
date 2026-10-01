@@ -266,7 +266,16 @@ curl -fsS -X POST -H "$H" -H 'Content-Type: application/json' $S/staff/v1/report
 ```
 
 Each step writes an audit-log entry. A request can have one released report; to change it, build a new
-version before releasing. Then send the released report to the client yourself.
+version before releasing. Then render the PDF on the laptop and send it to the client yourself:
+
+```sh
+curl -fsS -H "$H" $S/staff/v1/reports/<report id> > report.json
+curl -fsS -H "$H" $S/staff/v1/evidence/<evidence id>/content -o evidence/<evidence id>.png   # each masked screenshot
+report/.venv/bin/actevidence-report render report.json --lang tr --out report-tr.pdf --evidence-dir evidence/
+```
+
+The renderer (report/README.md) refuses a draft and any content that does not hash to `contentSha256`; the
+hash is printed on every page.
 
 ## Releases and rollbacks
 
