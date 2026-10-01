@@ -18,7 +18,7 @@ services:
     image: actevidence-egress:e2e
     build: { context: ../engine, dockerfile: Dockerfile.egress, target: e2e }
     environment:
-      EGRESS_TEST_ALLOW_HOSTS: shop.test,hostile.test
+      EGRESS_TEST_ALLOW_HOSTS: shop.test,hostile.test,demo.test
 
   fixture-site:
     <<: *hardening
@@ -28,7 +28,9 @@ services:
       - ../engine/tests/fixtures:/site:ro
     networks:
       egress:
-        aliases: [shop.test, hostile.test]
+        # The vendor CDN names the fixtures' script tags point at resolve here, to a private address, so
+        # the proxy refuses them and no request leaves the machine; detection reads the markup, not the CDN.
+        aliases: [shop.test, hostile.test, demo.test, widget.intercom.io, js.intercomcdn.com]
 
   canary:
     <<: *hardening

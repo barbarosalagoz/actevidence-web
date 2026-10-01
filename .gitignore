@@ -14,3 +14,4 @@ __pycache__/
 *.key
 .DS_Store
 graphify-out/
+demo-out/
