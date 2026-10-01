@@ -132,6 +132,9 @@ jobs:
       - name: Engine end to end (masking, SSRF, isolation, review gate)
         run: ./infra/engine-e2e.sh
 
+      - name: The demo (approval, isolated scan, masking, review, release; docs/DEMO.md)
+        run: DEMO_OUT="$RUNNER_TEMP/demo-out" ./infra/demo.sh
+
       - name: Stack logs on failure
         if: failure()
         run: $COMPOSE logs --no-color | tail -400
