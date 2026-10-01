@@ -19,7 +19,3 @@ export const ENGLISH_ONLY = ['/contact/thanks/', '/terms/'] as const;
 
 export const TURKISH_ROUTES = PAIRS.map(([, tr]) => tr);
 export const ROUTES = [...PAIRS.map(([en]) => en), ...ENGLISH_ONLY, ...TURKISH_ROUTES];
-
-/** Pages added with the Turkish launch. The live check (e2e/live.e2e.ts) skips them until their first
- * deploy, unless LIVE_NEW_PAGES=1; see .github/workflows/live-check.yml. */
-export const NEW_AT_TR_LAUNCH: readonly string[] = ['/pricing/', ...TURKISH_ROUTES];

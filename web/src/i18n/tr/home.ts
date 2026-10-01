@@ -4,7 +4,7 @@ export const home: Copy['home'] = {
   meta: {
     title: 'ActEvidence · Madde 50 incelemesi ve uygulamalı eğitim',
     description:
-      'Müşteriyle buluşan yapay zekâ için insan eliyle yapılan AB Yapay Zekâ Yasası Madde 50 incelemesi ve uygulamalı eğitim. Eğitim amaçlı, teknik hazırlık hizmeti. Hukuki görüş değildir.',
+      'Müşteriyle konuşan yapay zekâ için Madde 50 incelemesi ve uygulamalı eğitim. Her bulguyu bir uzman kontrol eder. Hukuki görüş değildir.',
   },
   hero: {
     eyebrow: 'AB Yapay Zekâ Yasası · Madde 50 şeffaflığı',
