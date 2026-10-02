@@ -1,4 +1,4 @@
-// Single source for brand, legal and business facts. Anything not confirmed stays a Placeholder in the UI.
+// Single source for brand, legal and business facts. Anything not confirmed stays a [TO COMPLETE] marker (Placeholder) in the UI.
 // Prices are in ./pricing.ts; page addresses and the navigation are in src/i18n/routes.ts.
 
 export const site = {

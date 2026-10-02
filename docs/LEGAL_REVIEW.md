@@ -38,6 +38,29 @@ for the lawyer to decide (see below).
 The "Last updated" date is 30 September 2026 on the English privacy notice and on the three Turkish pages.
 The English cookies page and imprint keep 26 September 2026: their wording did not change.
 
+## 2 October 2026: draft notice for the lead-forms phase
+
+`docs/legal/PRIVACY_NOTICE_DRAFT_EN.md` is the English privacy notice the site will need when the contact
+form and the website-scan request go live. It is a review document, not a page: nothing on the live site
+changed, and it does not block deployments. It was drafted on the `site-trust` branch (PR #10) and carried
+over with these changes: the AI assistant purpose and the Anthropic processor are left out (the assistant
+is a separate decision, PR #17); email is Google Workspace, listed as a processor and under international
+transfers; `/legal/` was not added, the künye/imprint stays as it is.
+
+It adds what the published notice does not have: an Article 27 EU-representative section, one section per
+purpose (review requests, scan requests, findings and reports, security logging) with data, lawful basis,
+retention and recipients, backups, the processor list (Hetzner, Cloudflare, Google, Tailscale,
+Healthchecks.io, GitHub), international transfers including remote access from Türkiye, a KVKK section,
+automated decisions, and the right to complain.
+
+Every open decision is a `[TO COMPLETE · counsel]` or `[TO COMPLETE · owner]` marker: 13 in total, 9 for
+counsel and 4 for the owner, listed at the end of the draft with a note in Turkish per marker. Open
+questions 1 and 2 above (the Google entity, the transfer mechanism) are markers 8 and 11 there. The
+Turkish twin (`/tr/gizlilik/`) is written once the English text is approved.
+
+**Standing rule, unchanged:** the published notice (English and Turkish) must be replaced by the approved
+version of this draft **before** `PUBLIC_ENV__CONTACT_FORM=1` is deployed.
+
 ## Open questions for the lawyer
 
 1. **Google as processor.** Which Google entity is our contracting party for Google Workspace, and how
@@ -64,6 +87,7 @@ text (English and Turkish) must be updated **before** the contact form is switch
 | Privacy notice | `web/pages/privacy/+Page.tsx` | `web/pages/tr/gizlilik/+Page.tsx` |
 | Cookies | `web/pages/cookies/+Page.tsx` | `web/pages/tr/cerezler/+Page.tsx` |
 | Imprint / Künye | `web/pages/imprint/+Page.tsx` | `web/pages/tr/kunye/+Page.tsx` |
+| Privacy notice, draft for the lead-forms phase (not published) | `docs/legal/PRIVACY_NOTICE_DRAFT_EN.md` | not yet written |
 
 Each Turkish page is a separate file, so a change to one language must be made in the other as well.
 Company facts (name, address, MERSİS number, email) come from `web/src/config/site.ts`.

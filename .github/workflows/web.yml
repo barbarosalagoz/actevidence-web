@@ -62,7 +62,23 @@ jobs:
         run: npm test
       # Drafts and pushes to main stop here (lint, typecheck, unit tests); the build and the browser suites run
       # on ready PRs and in the nightly run on main.
-      # Preview build: placeholders outside legal pages only warn here. Deploys use build:production.
+      # Nothing launches while a [TO COMPLETE] marker remains outside the legal drafts under review
+      # (LEGAL_DRAFTS in scripts/postbuild.mjs): while such markers remain, the production build must fail
+      # and say so; once none remain, it must succeed and report zero blocking markers.
+      - name: Production build is blocked while [TO COMPLETE] markers remain
+        if: (github.event_name == 'pull_request' && !github.event.pull_request.draft) || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
+        run: |
+          if npm run build:production > "$RUNNER_TEMP/prod-build.log" 2>&1; then
+            grep -q " 0 blocking marker(s)\." "$RUNNER_TEMP/prod-build.log" \
+              || { cat "$RUNNER_TEMP/prod-build.log"; echo "::error::production build passed without reporting zero blocking markers"; exit 1; }
+            echo "No blocking markers: the production build passes."
+            grep -A50 "marker(s) on the legal drafts under review" "$RUNNER_TEMP/prod-build.log" || true
+          else
+            grep -q "Production build blocked" "$RUNNER_TEMP/prod-build.log" \
+              || { cat "$RUNNER_TEMP/prod-build.log"; echo "::error::production build failed for another reason"; exit 1; }
+            grep -A200 "Production build blocked" "$RUNNER_TEMP/prod-build.log"
+          fi
+      # Preview build: markers only warn here. Deploys use build:production (above).
       - name: Build (includes CSP audit)
         if: (github.event_name == 'pull_request' && !github.event.pull_request.draft) || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
         run: npm run build
