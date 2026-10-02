@@ -103,10 +103,12 @@ jobs:
         with:
           python-version-file: engine/.python-version
       - run: "python -m pip install --require-hashes --only-binary=:all: --no-deps -r security/requirements-tools.lock"
-      - name: pip-audit (engine runtime and development locks)
+      - name: pip-audit (engine and report runtime and development locks)
         run: |
           pip-audit --progress-spinner off --require-hashes --disable-pip -r engine/requirements.lock
           pip-audit --progress-spinner off --require-hashes --disable-pip -r engine/requirements-dev.lock
+          pip-audit --progress-spinner off --require-hashes --disable-pip -r report/requirements.lock
+          pip-audit --progress-spinner off --require-hashes --disable-pip -r report/requirements-dev.lock
           pip-audit --progress-spinner off --require-hashes --disable-pip -r security/requirements-tools.lock
 
   npm:

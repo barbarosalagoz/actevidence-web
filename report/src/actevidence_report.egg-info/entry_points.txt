@@ -1,0 +1,2 @@
+[console_scripts]
+actevidence-report = actevidence_report.cli:main

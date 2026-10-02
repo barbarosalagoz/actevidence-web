@@ -18,7 +18,8 @@ cd "$(dirname "$0")"
 C=(docker compose -f compose.yml -f compose.engine.yml -f compose.e2e.yml)
 OUT=$(realpath -m "${DEMO_OUT:-../demo-out}")
 STAFF=http://127.0.0.1:8081
-since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+# Nanoseconds: engine-e2e.sh ends with a deliberate request to the canary, and CI starts the demo within the same second.
+since=$(date -u +%Y-%m-%dT%H:%M:%S.%NZ)
 step_no=0
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
