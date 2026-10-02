@@ -11,7 +11,7 @@ export default function Page() {
         workshops are provided under a separate written agreement.
       </p>
       <p>
-        <Placeholder label="Service agreement template reference and order of precedence" />
+        <Placeholder owner="counsel" label="Service agreement template reference and order of precedence" />
       </p>
       <h2>Nature of the services</h2>
       <p>
@@ -31,15 +31,15 @@ export default function Page() {
         engagement is confirmed in writing before work begins.
       </p>
       <p>
-        <Placeholder label="VAT / tax treatment of prices and invoicing terms" />
+        <Placeholder owner="counsel" label="VAT / tax treatment of prices and invoicing terms" />
       </p>
       <h2>Liability</h2>
       <p>
-        <Placeholder label="Limitation of liability wording (requires legal review)" />
+        <Placeholder owner="counsel" label="Limitation of liability wording (requires legal review)" />
       </p>
       <h2>Governing law</h2>
       <p>
-        <Placeholder label="Governing law and jurisdiction" />
+        <Placeholder owner="counsel" label="Governing law and jurisdiction" />
       </p>
       <h2>Contact</h2>
       <p>

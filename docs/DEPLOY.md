@@ -230,8 +230,9 @@ CLOUDFLARE_API_TOKEN="$(cat ~/.config/actevidence/cloudflare-api-token)" npx wra
 Run `whoami` first. If a deploy fails on a missing permission, add that permission to the token in the
 Cloudflare dashboard (My Profile → API Tokens); don't fall back to `wrangler login`.
 
-1. In `web/`: `npm run build:production` (fails on any placeholder outside `/terms/`, which stays an
-   unlisted draft until reviewed), then `npx wrangler deploy` with the token as above (Workers static
+1. In `web/`: `npm run build:production` (fails on any `[TO COMPLETE]` marker outside `/terms/`, which
+   stays an unlisted draft until counsel approves it; the build log lists every marker by who must
+   resolve it, owner or counsel), then `npx wrangler deploy` with the token as above (Workers static
    assets, `web/wrangler.jsonc`, which attaches the custom domain `actevidence.tech`).
 2. Cloudflare → SSL/TLS → Edge Certificates: *Always Use HTTPS* on.
 3. www → apex: DNS → `AAAA www 100::`, **proxied**; Rules → Redirect Rules → template *Redirect from WWW to
@@ -321,7 +322,8 @@ hash is printed on every page.
 13. [ ] First restore drill against R2 (quarterly afterwards).
 14. [ ] Engine on the laptop: key, credential, `browser.ready` with the sandbox verified; one approved
         scan of a site you own end to end (finding in the review queue, evidence visible to staff).
-15. [ ] Legal pages final (privacy with the retention periods, cookies, terms), placeholders gone,
+15. [ ] Legal pages final (privacy with the retention periods, cookies, terms), every `[TO COMPLETE]`
+        marker resolved and `/terms/` taken out of `LEGAL_DRAFTS` in `web/scripts/postbuild.mjs`,
         `build:production` passes; site deployed; custom domains attached.
 16. [ ] Live test: contact form and scan request, notification received, lead and request visible on the
         staff listener; `https://actevidence.tech/.well-known/security.txt` correct.

@@ -24,7 +24,7 @@ export function LegalLayout({
         {draft && (
           <p className={s.draft} role="note">
             <strong>Draft pending legal review.</strong> This text is an editable draft. It has not been approved by a
-            lawyer and must not be relied on as final. Items marked “Placeholder” must be completed before launch.
+            lawyer and must not be relied on as final. Items marked “To complete” must be resolved before launch.
           </p>
         )}
         <p className={`mono ${s.legalDate}`}>
