@@ -4,7 +4,7 @@
 # image, as in engine/Dockerfile. The default target is the production image. The `e2e` target adds the
 # marker that lets EGRESS_TEST_ALLOW_HOSTS work; only infra/compose.e2e.yml builds it
 # (see egress/__main__.py).
-FROM docker.io/library/python:3.12.14-slim-trixie@sha256:2f17fc044b579bab302c2e8054d3a686e2cb9a83de48e70534b94cd8ebbe06a9 AS python
+FROM docker.io/library/python:3.12.14-slim-trixie@sha256:f77ac9e44ae96ef2c90b8053ea08c31f8be030f824196b0ae4db6d462c84e51f AS python
 RUN set -eu; \
     d=/usr/local/lib/python3.12; \
     rm -rf "$d"/ensurepip "$d"/idlelib "$d"/tkinter "$d"/turtledemo "$d"/test "$d"/lib2to3 "$d"/sqlite3 "$d"/curses "$d"/dbm \
