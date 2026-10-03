@@ -12,7 +12,7 @@
   color: var(--muted);
 }
 :global(.on-dark) .sources__meta {
-  color: var(--paper);
+  color: var(--inverse-fg);
 }
 :global(.on-dark) .sources__item {
   border-color: var(--muted);

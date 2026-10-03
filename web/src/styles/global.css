@@ -1,4 +1,8 @@
-/* ActEvidence design system. Colours are the brand palette only; contrast pairs are checked in tests/tokens.test.ts. */
+/* ActEvidence design system. Colours are the brand palette only; contrast pairs are checked in tests/tokens.test.ts.
+   Two colour schemes, chosen by the system setting (prefers-color-scheme) in CSS alone: no JavaScript, no storage,
+   no toggle. Every component reads these tokens, so the dark scheme is this file's second block and nothing else.
+   Roles: --ink is text and --paper the page; --white a raised surface (cards, inputs); --inverse-bg/--inverse-fg the
+   surfaces that are dark in both schemes (footer, ink sections), where --accent-on-dark is the accent. */
 :root {
   --ink: #0e1726;
   --paper: #f5f3ec;
@@ -6,7 +10,10 @@
   --line: #dad6ca;
   --muted: #3b4658;
   --accent: #0f7b5f;
+  --on-accent: #ffffff;
   --accent-on-dark: #34d399;
+  --inverse-bg: #0e1726;
+  --inverse-fg: #f5f3ec;
 
   --missing-bg: #fde8c8;
   --missing-fg: #8a3f07;
@@ -18,6 +25,7 @@
   /* Form controls need 3:1 against their background (WCAG 1.4.11); the hairline colour does not reach that. */
   --control-border: var(--muted);
   --focus: var(--accent);
+  --shadow: rgb(14 23 38 / 0.35);
 
   --radius-sm: 12px;
   --radius-md: 16px;
@@ -39,6 +47,35 @@
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 
   color-scheme: light;
+}
+
+/* Dark scheme: the brand ink becomes the page, the paper becomes the text, the mint accent carries links and
+   buttons. Semantic tints are rebuilt for dark grounds. Each pair is checked in tests/tokens.test.ts and by axe in
+   e2e/pages.e2e.ts. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #e9e6dd;
+    --paper: #0e1726;
+    --white: #182438;
+    --line: #2e3c54;
+    --muted: #aeb8c8;
+    --accent: #34d399;
+    --on-accent: #0e1726;
+    --accent-on-dark: #34d399;
+    --inverse-bg: #070d18;
+    --inverse-fg: #e9e6dd;
+
+    --missing-bg: #3b2306;
+    --missing-fg: #f5b86b;
+    --review-bg: #1b2a52;
+    --review-fg: #b4c6f5;
+    --done-bg: #11372c;
+    --done-fg: #7fe0b8;
+
+    --shadow: rgb(0 0 0 / 0.6);
+
+    color-scheme: dark;
+  }
 }
 
 *,
@@ -151,8 +188,8 @@ hr {
   left: 1rem;
   top: -4rem;
   z-index: 100;
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--inverse-bg);
+  color: var(--inverse-fg);
   padding: 0.75rem 1rem;
   border-radius: var(--radius-sm);
   font-weight: 600;
@@ -342,7 +379,7 @@ hr {
 }
 .btn--primary {
   background: var(--accent);
-  color: var(--white);
+  color: var(--on-accent);
 }
 .btn--primary:hover {
   background: var(--ink);
@@ -357,21 +394,22 @@ hr {
   background: var(--ink);
   color: var(--paper);
 }
+/* On the inverse surfaces (footer, ink sections), which stay dark in both schemes. */
 .btn--primary.btn--on-dark {
   background: var(--accent-on-dark);
-  color: var(--ink);
+  color: var(--inverse-bg);
 }
 .btn--primary.btn--on-dark:hover {
-  background: var(--paper);
-  color: var(--ink);
+  background: var(--inverse-fg);
+  color: var(--inverse-bg);
 }
 .btn--secondary.btn--on-dark {
-  color: var(--paper);
-  border-color: var(--paper);
+  color: var(--inverse-fg);
+  border-color: var(--inverse-fg);
 }
 .btn--secondary.btn--on-dark:hover {
-  background: var(--paper);
-  color: var(--ink);
+  background: var(--inverse-fg);
+  color: var(--inverse-bg);
 }
 .btn-row {
   display: flex;

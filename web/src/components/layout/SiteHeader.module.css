@@ -94,7 +94,7 @@
   background: var(--paper);
   border-bottom: 1px solid var(--line);
   padding: 0.5rem var(--gutter) 1.5rem;
-  box-shadow: 0 12px 24px -18px rgb(14 23 38 / 0.35);
+  box-shadow: 0 12px 24px -18px var(--shadow);
 }
 .site-nav--compact li a {
   display: block;
