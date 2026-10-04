@@ -6,7 +6,7 @@ export const site = {
   tagline: 'Make AI transparency visible.',
   url: 'https://actevidence.tech',
   domain: 'actevidence.tech',
-  contactEmail: 'hello@actevidence.tech',
+  contactEmail: 'barbaros@actevidence.tech',
   locale: 'en',
   legalEntity: {
     name: 'Blockforge Akademi Eğitim Ltd. Şti.',
