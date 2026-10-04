@@ -133,18 +133,22 @@ expiry for `actevidence-api` (tagged nodes may already have it off).
 
 ## 8. Secrets and settings on the server
 
-From the workstation, copy the files the server runs:
+The settings file comes first, because `sync.sh` reads the image digests from it before it copies anything.
+On the workstation, make `actevidence.env` from `infra/deploy/server/env.example`: the two verified digests
+from step 7, the Turnstile site key (step 3) and the rest. Then:
 
 ```sh
-infra/deploy/sync.sh deploy@actevidence-api      # compose, tunnel ingress, PostgreSQL bootstrap files
+scp -i ~/.ssh/actevidence_prod actevidence.env deploy@actevidence-api:/tmp/actevidence.env
+ssh -i ~/.ssh/actevidence_prod deploy@actevidence-api \
+  'sudo install -m 0640 -o root -g actevidence /tmp/actevidence.env /etc/actevidence/actevidence.env && rm /tmp/actevidence.env'
+infra/deploy/sync.sh deploy@actevidence-api      # verifies the digests, copies compose, tunnel ingress, PostgreSQL bootstrap files
 ```
 
 (The first run's restart fails until the steps below are done; that is expected.)
 
 On the server:
 
-1. `sudo install -m 0640 -g actevidence /opt/actevidence/infra/deploy/server/env.example /etc/actevidence/actevidence.env`,
-   then fill in the two image digests from step 7, the Turnstile site key and the rest.
+1. The settings file is in place (above); re-check it: `sudo cat /etc/actevidence/actevidence.env`.
 2. `sudo actevidence-secrets`: creates the database passwords and URLs, the form signing and IP-hash
    keys, and the staff token (**printed once**: store it now). It lists what is still missing.
 3. The four files you provide, in `/etc/actevidence/secrets/` (then run `sudo actevidence-secrets` again
@@ -153,7 +157,8 @@ On the server:
      (step 3) and a new 64-character passphrase (password manager **and** offline copy).
    - `tunnel_credentials.json`: step 9.
    - `turnstile_secret_key`: step 3.
-   - `smtp_url`: step 2.
+   - `smtp_url`: step 2. **At launch it is empty**, which the API reads as unset (notifications stay in
+     the outbox): `sudo install -o 65532 -g 65532 -m 0400 /dev/null /etc/actevidence/secrets/smtp_url`.
 4. `/etc/actevidence/alerts.env` (step 11): `HC_HOST_URL=…` and `HC_BACKUP_URL=…`.
 
 ## 9. Cloudflare Tunnel (locally managed; ingress in the repository)

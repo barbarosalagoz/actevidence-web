@@ -37,7 +37,7 @@ Every secret can be given directly, or as `NAME_FILE` pointing to a file (Docker
 | `TURNSTILE_MODE` | no | `enforce` (default). `disabled` is refused in production |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | when enforcing | |
 | `TURNSTILE_ALLOWED_HOSTNAMES` | no | Defaults to the hosts of `ALLOWED_ORIGINS` |
-| `SMTP_URL`, `NOTIFY_TO`, `NOTIFY_FROM` | for notifications | Notifications carry identifiers only |
+| `SMTP_URL`, `NOTIFY_TO`, `NOTIFY_FROM` | for notifications | Notifications carry identifiers only. An empty `SMTP_URL` (or an empty `SMTP_URL_FILE`) means unset: notifications stay in the outbox |
 | `STAFF_QUEUE_URL` | no | Link in notifications |
 | `RETENTION_INTERVAL_SECS`, `OUTBOX_INTERVAL_SECS` | no | Defaults 86400 and 30 |
 
