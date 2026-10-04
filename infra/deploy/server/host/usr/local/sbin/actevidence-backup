@@ -9,7 +9,12 @@ HC_BACKUP_URL=
 # shellcheck source=/dev/null
 [[ -r /etc/actevidence/alerts.env ]] && . /etc/actevidence/alerts.env
 [[ -n $HC_BACKUP_URL ]] || echo "no HC_BACKUP_URL in /etc/actevidence/alerts.env: backup runs without the heartbeat ping (step 11)"
-ping() { [[ -n $HC_BACKUP_URL ]] && curl -fsS -m 10 --retry 3 -o /dev/null "$@" "$HC_BACKUP_URL$1" || true; }
+ping() { # ping <suffix> [curl options]: the heartbeat, only when a URL is set; never fails the backup
+  local suffix=$1
+  shift
+  [[ -n $HC_BACKUP_URL ]] || return 0
+  curl -fsS -m 10 --retry 3 -o /dev/null "$@" "$HC_BACKUP_URL$suffix" || true
+}
 cd /opt/actevidence
 compose=(docker compose --env-file /etc/actevidence/actevidence.env -f infra/deploy/server/compose.yml)
 if out=$("${compose[@]}" exec -T -u postgres postgres pgbackrest --stanza=actevidence backup --type="$type" 2>&1); then
