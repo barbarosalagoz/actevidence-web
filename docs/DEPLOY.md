@@ -9,6 +9,11 @@ Conventions: *workstation* is your PC (`odeux` on the tailnet; it deploys, verif
 engine; the former laptop is decommissioned and keeps nothing), *server* is the Hetzner CX23
 (`actevidence-api` on the tailnet). Secrets go into the password manager as they are created.
 
+**State (4 October 2026):** steps 1 to 13 are done and release v1.0.1 is live; see the launch checklist for
+the dates. Open: the end-to-end production scan (item 14, waits for the lead-forms phase), the legal pages
+and the live form test (items 15 and 16) and the repository security settings (item 17). Recurring dates
+are under "Dates to keep".
+
 ## 0. Before you start
 
 - A password manager entry per secret below, and one for the pgBackRest passphrase **offline** as well.
@@ -217,14 +222,30 @@ curl -fsS -X POST http://actevidence-api:8081/staff/v1/engine-credentials \
   -d '{"label":"odeux","publicKey":"k4.public.…","validDays":90}' # prints the credential id
 echo '<credential id>' > ~/.config/actevidence-engine/engine_credential_id
 head -c 48 /dev/urandom | base64 | tr -d '/+=\n' > ~/.config/actevidence-engine/browser_ws_path
+chmod 0644 ~/.config/actevidence-engine/engine_credential_id ~/.config/actevidence-engine/browser_ws_path
 sudo chown 65532 ~/.config/actevidence-engine/engine_key            # the worker's user; stays 0600
 ENGINE_API_BASE=https://api.actevidence.tech ENGINE_SECRETS=~/.config/actevidence-engine \
   docker compose -f infra/compose.engine.yml up -d --wait
 docker compose -f infra/compose.engine.yml logs browser | grep browser.ready   # "ok":true
 ```
 
+File modes, and why: the directory is `0700` (Docker mounts the files as root, so that is no obstacle).
+`engine_key` is `0600`, owned by 65532, because the worker refuses a key others can write and runs as that
+uid. `engine_credential_id` and `browser_ws_path` are `0644`: the worker (uid 65532) and the browser
+(uid 1001) both read `browser_ws_path`, and `head … > file` under a strict umask would leave them `0600`.
+
+To print the public key of an existing key again, run `public-key` **as the uid that owns the file**: the
+image's default user is 65532, so before the `chown` add `--user "$(id -u):$(id -g)"`, after it nothing:
+
+```sh
+docker run --rm --read-only -v ~/.config/actevidence-engine/engine_key:/key:ro actevidence-engine:local public-key /key
+```
+
 The worker makes only outbound HTTPS requests to the API; scans go out through the egress proxy.
-Rotate the key every 90 days (register the new one, switch, revoke the old one).
+Rotate the key every 90 days (register the new one, switch, revoke the old one). Done on 4 October 2026
+with the label `odeux` and `validDays: 90`: the credential **expires on 2 January 2027**. Check that the
+sandbox is on (`browser.ready` with `"ok":true`) and that the worker authenticated (the credential's
+`lastUsedAt` on the staff listener).
 
 ## 13. The website
 
@@ -305,40 +326,74 @@ hash is printed on every page.
 
 ## Quarterly restore drill against R2
 
-1. On the workstation, with the server's `pgbackrest.conf` (from the password manager) as `/tmp/pgbr.conf`:
-   `docker run --rm -it -v /tmp/pgbr.conf:/etc/pgbackrest/pgbackrest.conf:ro -v drill:/var/lib/postgresql
-   --user 70:70 ghcr.io/…/actevidence-postgres@sha256:… sh -c 'mkdir -p -m 0700 /var/lib/postgresql/18/docker && pgbackrest --stanza=actevidence restore'`
-2. Start it (`docker run -d --user 70:70 -v drill:/var/lib/postgresql …`), wait for recovery to end, and
-   compare row counts with production (`SELECT count(*) FROM app.leads`, …).
-3. Delete the volume and `/tmp/pgbr.conf`. Record the date and the result in your notes.
+On the workstation: `infra/backup/restore-drill-r2.sh`. It needs the release file with the PostgreSQL image
+digest (`RELEASE_ENV`, default the newest `~/.config/actevidence/release-*.env`), the `actevidence-api` SSH
+host, and the R2 token and the pgBackRest passphrase in the GNOME keyring (`secret-tool`: service
+`r2-pgbackrest` with the fields `endpoint`, `access_key`, `secret_key`; service `pgbackrest-cipher` with
+`passphrase`). The script:
+
+1. renders `pgbackrest.conf` from `infra/deploy/server/pgbackrest.conf.example` and the keyring into
+   `/dev/shm` (shredded on exit) and runs `pgbackrest info` against R2;
+2. restores the latest backup into a throwaway volume and starts PostgreSQL on it with `archive_mode=off`
+   (WAL is replayed with `archive-get`, which only reads: the drill never pushes to R2);
+3. compares the row count of every `app` table with production over the tailnet and prints the diff
+   (rows written since the backup are expected; anything else is a finding);
+4. removes the container, the volume and the configuration.
+
+Record the date and the result under "Dates to keep". A failed drill is an incident: the backups are
+not restorable until it passes again.
+
+## Dates to keep
+
+| What | When | Where it is written |
+|---|---|---|
+| Launch (v1.0.1 live) | 4 October 2026 | this file, launch checklist |
+| First full backup in R2 (`20261004-120631F`) | 4 October 2026 12:06 UTC | Healthchecks.io backup check pings from the first differential at 02:33 UTC |
+| Restore drill against R2 | passed 4 October 2026 12:57 UTC; next by **4 January 2027**, then quarterly | this table |
+| Engine credential `odeux` | expires **2 January 2027**; register a new key, switch, revoke the old one before then | step 12 |
+| Hetzner backup add-on | review on **4 January 2027** (three months after launch); off once an R2 restore has been needed for real | HOSTING.md |
+| Dependabot / `images` / nightly CI | continuous | GitHub Actions |
 
 ## Launch checklist (in order)
 
-1. [ ] Merge the PRs in order (#2 → #3 → #4 → #5, then the launch-gaps PR) and tag `v1.0.0`; images
-       published and signed; digests verified with `verify-images.sh` (step 7).
-2. [ ] Password manager ready; DPAs accepted (Hetzner, Cloudflare, Tailscale, GitHub, SMTP relay,
-       Healthchecks.io).
-3. [ ] Cloudflare zone added and records checked; Hostinger DNSSEC off; nameservers switched; zone
-       active; Cloudflare DNSSEC on and DS at Hostinger; SSL Full (strict).
-4. [ ] Google Workspace MX, SPF and DKIM in place, DMARC unchanged (no Email Routing);
-       barbaros@actevidence.tech tested.
-       SMTP relay domain verified; SPF, DKIM and DMARC records in place.
-5. [ ] R2 bucket (EU) and bucket-scoped token; Turnstile widget.
-6. [ ] Tailscale policy with tests; one-off tagged auth key.
-7. [ ] Hetzner firewall with no inbound rules; CX23 created with the cloud config (or CAX11).
-8. [ ] Server checks from step 6 pass; port 22 closed from the internet.
-9. [ ] GHCR login; `sync.sh`; `actevidence.env`; `actevidence-secrets`; staff token stored.
-10. [ ] Tunnel created, DNS routed, credentials on the server.
-11. [ ] pgbackrest.conf with the passphrase (stored twice); stack healthy; stanza created; first full
-        backup taken; `tailscale serve` for the staff listener.
-12. [ ] Alerts: Healthchecks.io (host, backup), UptimeRobot; one deliberate failure seen by email.
-13. [ ] First restore drill against R2 (quarterly afterwards).
-14. [ ] Engine on the workstation: key, credential, `browser.ready` with the sandbox verified; one approved
-        scan of a site you own end to end (finding in the review queue, evidence visible to staff).
+Dates are the day the item was checked, all in 2026.
+
+1. [x] **4 Oct** — PRs merged; `v1.0.0` tagged (main `6f73fb9`), then `v1.0.1` the same day (main
+       `5c161e7`: an empty secret file means unset, launch without `SMTP_URL`); images published and
+       signed; digests verified with `verify-images.sh` (step 7), kept in `~/.config/actevidence/release-v1.0.1.env`.
+2. [x] **by 4 Oct** — Password manager and keyring ready; DPAs accepted and filed (Hetzner, Cloudflare,
+       Tailscale, GitHub, Healthchecks.io, UptimeRobot). SMTP relay: deferred to the lead-forms phase.
+3. [x] **before 4 Oct** — Cloudflare zone active (nameservers at Cloudflare), DNSSEC on, SSL Full (strict).
+4. [x] **30 Sep** — Google Workspace MX, SPF and DKIM in place, DMARC unchanged (no Email Routing);
+       barbaros@actevidence.tech tested. SMTP relay records: with the relay, lead-forms phase.
+5. [x] **by 4 Oct** — R2 bucket `actevidence-backups` (EU) and bucket-scoped token; Turnstile widget (keys in
+       the keyring).
+6. [x] **4 Oct** — Tailscale policy saved, its tests pass; one-off tagged auth key used by the cloud config.
+7. [x] **4 Oct** — Hetzner firewall with no inbound rules; CX23 `actevidence-api` created in Falkenstein with
+       the cloud config, Ubuntu 26.04.1 (a first server created without the config was deleted and
+       recreated).
+8. [x] **4 Oct** — Server checks from step 6 pass; port 22 closed from the internet; first-boot security
+       updates and the reboot onto the new kernel seen.
+9. [x] **4 Oct** — GHCR login; `sync.sh`; `actevidence.env` (v1.0.1 digests); `actevidence-secrets` (18 files,
+       `smtp_url` empty); staff token stored. Two runbook fixes on the way: file modes in `sync.sh` (#48),
+       alerts file optional before step 11 (#49).
+10. [x] **4 Oct** — Tunnel `actevidence-api` created, `api.actevidence.tech` routed, credentials on the
+        server; local copies shredded.
+11. [x] **4 Oct 12:06 UTC** — pgbackrest.conf with the passphrase (stored twice); stack healthy; stanza
+        created; WAL archiving to R2 works; first full backup `20261004-120631F` (3.7 MB, aes-256-cbc);
+        `tailscale serve` for the staff listener (200 with the token, 401 without, 404 with Cloudflare's headers).
+12. [x] **4 Oct** — Alerts: Healthchecks.io (host, backup), UptimeRobot; one deliberate failure (API stopped)
+        emailed by both; host check green again after the restart and after the reboot.
+13. [x] **4 Oct 12:57 UTC** — First restore drill against R2 passed on the workstation (15 tables, counts
+        identical); quarterly afterwards, next by 4 January 2027.
+14. [~] **4 Oct 13:03 UTC** — Engine on the workstation: key, credential (`odeux`, expires 2 January 2027),
+        `browser.ready` with the sandbox verified, worker authenticated. **Open:** one approved scan of a
+        site you own end to end (finding in the review queue, evidence visible to staff): needs the
+        lead-forms phase (Turnstile on the public route, or a staff route to create a request).
 15. [ ] Legal pages final (privacy with the retention periods, cookies, terms), every `[TO COMPLETE]`
         marker resolved and `/terms/` taken out of `LEGAL_DRAFTS` in `web/scripts/postbuild.mjs`,
         `build:production` passes; site deployed; custom domains attached.
-16. [ ] Live test: contact form and scan request, notification received, lead and request visible on the
-        staff listener; `https://actevidence.tech/.well-known/security.txt` correct.
+16. [ ] Live test: contact form and scan request, notification received (needs the SMTP relay), lead and
+        request visible on the staff listener; `https://actevidence.tech/.well-known/security.txt` correct.
 17. [ ] Enable Dependabot security updates and secret scanning in the repository settings (and GitHub
         Code Security, if you want CodeQL results in the Security tab).

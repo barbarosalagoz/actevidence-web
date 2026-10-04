@@ -1,7 +1,9 @@
 # Security
 
-**Target:** OWASP ASVS 5.0.0, Level 2. **Status:** P4 (final before launch): everything built and tested
-in CI; nothing provisioned yet. Deployment steps: [DEPLOY.md](DEPLOY.md).
+**Target:** OWASP ASVS 5.0.0, Level 2. **Status:** in production since 4 October 2026 (release v1.0.1):
+the server, tunnel, tailnet-only staff access, encrypted backups to R2, alerts and the workstation engine
+are running and were each checked by hand on launch day (DEPLOY.md, launch checklist). The public forms,
+the legal pages and the SMTP relay are not live yet (§8).
 
 This document records what is implemented, what is tested and what remains. It is not a claim that the
 system is "secure". §8 lists every known gap; §7 the accepted exceptions process.
@@ -219,8 +221,12 @@ not.
 - **Report delivery** is manual by design: releasing marks a report final and completes the request, but nothing is emailed or published. Staff send the released report themselves. Report content is a JSON snapshot; there is no client-facing PDF or portal yet.
 - **Name detection** is rule-based: a name with no introduction cue is not detected (docs/ART50_SCAN.md). The review gate is what stops a missed name from leaving the system.
 - **Egress proxy DNS** uses the container's resolver; answers are checked and pinned per connection, but not DNSSEC-validated.
-- **Not provisioned yet:** the tunnel, Tailscale ACLs, the firewall, alerts and R2 backups are configured and checked (syntax, rendering, drill against an S3 stand-in), not yet run on the real server. DEPLOY.md's launch checklist covers each.
-- **Turnstile widget:** its browser side is exercised against Cloudflare only after deployment; server-side verification is tested with a mock.
+- **Verified on launch day, not continuously:** the firewall (no inbound rules; port 22 only on the tailnet), the tunnel ingress, the staff listener's 401/404 behaviour, WAL archiving and the first full backup, the alert path (one deliberate failure emailed by both Healthchecks.io and UptimeRobot) and the restore from R2 were each checked by hand on 4 October 2026. The host check and the backup check keep watching; nothing re-tests the firewall, the SSH policy or the restore except the quarterly drill and the CI drill against the S3 stand-in.
+- **No end-to-end production scan yet:** the engine on the workstation authenticates against the production API (credential last used on 4 October 2026), but no scan request has gone through production from a public form to a released report. The public route needs Turnstile and there is no staff route to create a request; both come with the lead-forms phase.
+- **Turnstile widget:** its browser side has not been exercised against Cloudflare in production yet (the forms go live with the lead-forms phase); server-side verification is tested with a mock.
+- **Notifications are not sent:** the API runs without `SMTP_URL` (launch decision of 4 October 2026). The public forms are not connected to the API yet (`PUBLIC_ENV__API_BASE` unset on the site); once they are, submissions are stored and their notifications wait in the outbox, and staff read the staff listener until the lead-forms phase chooses a relay with a DPA.
+- **Engine credential expiry:** the workstation's credential (label `odeux`, 90 days) expires on 2 January 2027. Nothing alerts on it; DEPLOY.md's "Dates to keep" is the reminder. An expired credential stops scans, it does not expose anything.
+- **Hetzner's server backups** (on for the first three months, until early January 2027) are disk images held by Hetzner, encrypted by Hetzner, not by us. They contain the server's secret files and the pgBackRest passphrase. Our own backups (R2) are encrypted client-side; the add-on goes off once a restore from R2 has been needed for real.
 - **Server hardening trade-offs:** Docker is rootful (the `docker` group and the `deploy` user's passwordless sudo are root-equivalent; the tailnet, the key and the ACL are the gate). Secrets are files on the server's disk (0400, per-container owner), not a vault; the backup passphrase is on the server by necessity.
 - **Image signing:**
   - Verification runs on the workstation (`sync.sh`, or `verify-images.sh` by hand) before the server pulls. The server itself has no cosign, so a digest edited directly on the server and then restarted would not be checked. The runbook forbids that.
@@ -231,7 +237,7 @@ not.
 - **No DAST or penetration test** against the deployed system yet; no Cloudflare WAF or edge rate-limit rules beyond the free defaults (the API enforces its own limits).
 - **Availability:** one server, no failover. RPO about 5 minutes (WAL archiving); RTO a manual rebuild (hours: cloud-init, secrets, restore).
 - **The engine machine** is your workstation (`odeux`): its key and its security (disk encryption, updates, screen lock) are outside what this repository can enforce.
-- **Legal texts** (privacy, cookies, terms) still have placeholders pending legal review; the SMTP relay is not chosen yet.
+- **Legal texts** (privacy, cookies, terms) still have placeholders pending legal review (`/terms/` stays in `LEGAL_DRAFTS`); the SMTP relay is not chosen yet (deferred to the lead-forms phase).
 - **npm install scripts** are allowed only for `esbuild` and `workerd` (build tools, `allowScripts` in `web/package.json`).
 - **Browser image size:** about 3.5 GB (the official Playwright base, which also ships Firefox and WebKit binaries).
 - **Browser image OpenSSL (tracking):** the production scanning browser (`engine/browser/Dockerfile`) upgrades `openssl` and `libssl3t64` to exactly `3.0.13-0ubuntu3.16` (CVE-2026-84782, USN-8847-1), because `mcr.microsoft.com/playwright:v1.63.0-noble` was built before the fix. When a Playwright image built with that version or later ships, pin its digest and drop the manual upgrade.

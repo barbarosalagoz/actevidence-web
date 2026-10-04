@@ -1,6 +1,12 @@
 # Hosting
 
-**Status:** approved topology; the configuration, runbook and restore drill are in the repository (P4). Nothing has been provisioned yet: [DEPLOY.md](DEPLOY.md) is the step-by-step runbook and launch checklist.
+**Status:** in production since 4 October 2026. The server `actevidence-api` (CX23, Falkenstein, Ubuntu
+26.04.1) runs release v1.0.1 behind the Cloudflare Tunnel at `api.actevidence.tech`; the staff listener is on
+the tailnet; pgBackRest archives WAL to R2 and took its first full backup the same day; the host and backup
+checks report to Healthchecks.io and UptimeRobot watches the public health endpoint; the engine runs on the
+workstation `odeux`. The first restore drill against R2 passed on 4 October 2026. [DEPLOY.md](DEPLOY.md) is
+the runbook, with the launch checklist and its dates; what is still open (public forms, legal pages, the
+SMTP relay) is listed there and in [SECURITY.md](SECURITY.md) §8.
 
 **Budget:** about €6 per month. Security must stay at least as strong as the approved plan.
 
@@ -9,7 +15,7 @@
 | Piece | Where | Exposure |
 |---|---|---|
 | Static website | Cloudflare static assets (Workers free tier) | Public, via Cloudflare CDN |
-| Rust API | Hetzner Cloud CX23 (Germany or Finland), docker compose | Only via Cloudflare Tunnel (`api.actevidence.tech`). No open inbound ports |
+| Rust API | Hetzner Cloud CX23 (Falkenstein, Germany), docker compose | Only via Cloudflare Tunnel (`api.actevidence.tech`). No open inbound ports |
 | Staff endpoints | Same API process, separate listener | Only on the tailnet (Tailscale) |
 | PostgreSQL 18 | Same server, private docker network | Not published. API and backup only, TLS |
 | Backups | pgBackRest to Cloudflare R2 | Encrypted on the server before upload |
@@ -70,7 +76,9 @@ runbook: [DEPLOY.md](DEPLOY.md).
   3. restores a fresh server to the target time and checks that exactly the rows up to it exist;
   4. searches every repository file for a plaintext marker from the table (none may contain it), checks the cipher, and checks that a wrong passphrase cannot read the repository.
 
-  The quarterly manual drill does the same against R2 itself (DEPLOY.md, "Quarterly restore drill").
+  The quarterly manual drill, `infra/backup/restore-drill-r2.sh`, restores the latest real backup from R2
+  on the workstation and compares table counts with production (DEPLOY.md, "Quarterly restore drill against
+  R2"). First run: 4 October 2026, passed.
 
 ## Engine on your machine (launch)
 
@@ -79,7 +87,8 @@ runbook: [DEPLOY.md](DEPLOY.md).
   - `browser`: Chromium with its own sandbox, non-root, read-only, tmpfs for `/tmp`, `cap_drop: ALL`, `no-new-privileges`, `infra/engine/seccomp-chromium.json`, CPU/memory/PID limits. It sits on the `browser` network, which is `internal: true`: its only reachable service is the egress proxy. It refuses to start if its renderers are not sandboxed.
   - `egress-proxy`: SSRF protection. It resolves and pins DNS per connection, blocks private, loopback, link-local, CGNAT, multicast, reserved and cloud-metadata ranges (IPv4 and IPv6) and internal names, allows only ports 80 and 443, checks every connection (so every redirect and subresource), and caps connection time, idle time and response size. It is the only container on the `egress` network, which has a route out.
 - **Start it:** `ENGINE_API_BASE=https://api.actevidence.tech ENGINE_SECRETS=/path/outside/the/repo docker compose -f infra/compose.engine.yml up -d --build --wait`. `ENGINE_SECRETS` holds three files: `engine_key`, `engine_credential_id` and `browser_ws_path` (a random string of at least 24 URL-safe characters: the browser serves only on that path).
-- **Credentials:** create the key on the engine machine with `docker run --rm --user "$(id -u):$(id -g)" -v "$ENGINE_SECRETS:/out" actevidence-engine:local keygen --out /out/engine_key`, register the printed public key with `POST /staff/v1/engine-credentials` (tailnet), and save the returned id as `engine_credential_id`. The key file is `0600`; the worker runs as uid 65532, so `chown 65532` the file (or run the worker as your own uid with `user:`). Only the public key leaves the machine. Tokens are minted per request; see `docs/ARCHITECTURE.md`.
+- **Credentials:** create the key on the engine machine with `docker run --rm --user "$(id -u):$(id -g)" -v "$ENGINE_SECRETS:/out" actevidence-engine:local keygen --out /out/engine_key`, register the printed public key with `POST /staff/v1/engine-credentials` (tailnet), and save the returned id as `engine_credential_id`. The `public-key` command prints the public key of an existing key file again; it must run as the uid that owns the file (`--user`). Only the public key leaves the machine. Tokens are minted per request; see `docs/ARCHITECTURE.md`.
+- **File modes:** the secrets directory is `0700`. `engine_key` is `0600` and owned by uid 65532 (the worker's user; `chown 65532` it after keygen). `engine_credential_id` and `browser_ws_path` are `0644`: the browser container runs as uid 1001 and the worker as 65532, and both read `browser_ws_path`. Docker mounts the files from the `0700` directory as root, so the directory mode does not get in the way. The workstation's credential (label `odeux`) expires on **2 January 2027**; rotate before then (DEPLOY.md, "Dates to keep").
 - **Host requirements:** Docker with BuildKit (the `docker-buildx` package on Ubuntu and Mint, for multi-arch builds), and unprivileged user namespaces for the browser container's sandbox. Inside containers this works under Docker's default AppArmor profile; check the browser container's log for `"event":"browser.ready"` with `"ok":true`.
 - **Inbound:** nothing listens for inbound connections on your machine.
 - **When it runs:** only while your machine is on. Approved jobs wait in the queue until a worker claims them, and nothing times out for the requester because releases are manual anyway.
