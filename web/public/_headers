@@ -1,10 +1,11 @@
 # Cloudflare static assets. scripts/postbuild.mjs fails the build if any page needs inline
 # scripts or styles, so the CSP below needs no hashes, nonces or 'unsafe-inline'.
 # With PUBLIC_ENV__CONTACT_FORM=1, postbuild adds the API origin and Turnstile to /contact/ only.
-# HSTS starts at one day, without preload; raise it after a week without problems (docs/DEPLOY.md).
+# HSTS: one year with includeSubDomains, raised on 4 October 2026 after a clean week at one day. No preload:
+# that is a separate, deliberate decision (docs/DEPLOY.md).
 /*
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; manifest-src 'self'; form-action 'self'; frame-ancestors 'none'; frame-src 'none'; base-uri 'self'; object-src 'none'; upgrade-insecure-requests
-  Strict-Transport-Security: max-age=86400; includeSubDomains
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
