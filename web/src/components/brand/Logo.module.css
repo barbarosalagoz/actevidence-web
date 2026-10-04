@@ -20,7 +20,7 @@
   color: var(--accent);
 }
 .logo-dark .logo-act {
-  color: var(--paper);
+  color: var(--inverse-fg);
 }
 .logo-dark .logo-evidence {
   color: var(--accent-on-dark);

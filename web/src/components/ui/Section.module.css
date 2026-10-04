@@ -8,14 +8,15 @@
   background: var(--white);
   border-block: 1px solid var(--line);
 }
+/* Dark in both colour schemes. */
 .section--ink {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--inverse-bg);
+  color: var(--inverse-fg);
 }
 .section--ink :global(a:not(.btn)) {
   color: var(--accent-on-dark);
 }
 .section--ink :global(.muted),
 .section--ink :global(.lede) {
-  color: var(--paper);
+  color: var(--inverse-fg);
 }

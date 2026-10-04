@@ -48,13 +48,18 @@ for (const route of ROUTES) {
       await expect(page.locator('html')).toHaveAttribute('lang', route.startsWith('/tr/') ? 'tr' : 'en');
     });
 
-    test('has no WCAG 2.2 A/AA violations', async ({ page }) => {
-      await page.goto(route);
-      const results = await new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-        .analyze();
-      expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(', ')}`)).toEqual([]);
-    });
+    // Both colour schemes: the dark one is a token layer under prefers-color-scheme, so axe's colour-contrast
+    // check on the real page is the proof that every pair holds there too.
+    for (const colorScheme of ['light', 'dark'] as const) {
+      test(`has no WCAG 2.2 A/AA violations (${colorScheme} scheme)`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme });
+        await page.goto(route);
+        const results = await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+          .analyze();
+        expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(', ')}`)).toEqual([]);
+      });
+    }
 
     test('fits a 360px screen without horizontal scrolling', async ({ page }) => {
       await page.setViewportSize({ width: 360, height: 800 });
@@ -77,6 +82,19 @@ test('header, footer and favicon use the official mark files', async ({ page, re
     '/brand/actevidence-mark-on-dark.svg',
   );
   await expect(page.locator('link[rel="icon"][type="image/svg+xml"]')).toHaveAttribute('href', '/favicon.svg');
+  // In the dark scheme the header sits on the ink, so it shows the light tile; the footer is dark in both
+  // schemes and keeps its mark. The switch is a <picture> source: no script, no storage.
+  const rendered = (scope: string) =>
+    page
+      .locator(`${scope} img[data-official-mark]`)
+      .evaluate((img: HTMLImageElement) => new URL(img.currentSrc).pathname);
+  expect(await rendered('header')).toBe('/brand/actevidence-mark.svg');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect.poll(() => rendered('header')).toBe('/brand/actevidence-mark-on-dark.svg');
+  expect(await rendered('footer')).toBe('/brand/actevidence-mark-on-dark.svg');
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe('dark');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect.poll(() => rendered('header')).toBe('/brand/actevidence-mark.svg');
   const pairs: [string, string][] = [
     ['/brand/actevidence-mark.svg', 'actevidence-mark.svg'],
     ['/brand/actevidence-mark-on-dark.svg', 'actevidence-mark-on-dark.svg'],

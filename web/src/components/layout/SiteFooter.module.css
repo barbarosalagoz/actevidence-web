@@ -1,11 +1,12 @@
+/* Dark in both colour schemes. */
 .site-footer {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--inverse-bg);
+  color: var(--inverse-fg);
   padding-top: clamp(3rem, 7vw, 5rem);
   font-size: 0.95rem;
 }
 .site-footer a {
-  color: var(--paper);
+  color: var(--inverse-fg);
   text-decoration-color: var(--accent-on-dark);
 }
 .site-footer__grid {
