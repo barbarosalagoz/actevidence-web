@@ -4,8 +4,16 @@
 # is down) alerts too. The external uptime check on https://api.actevidence.tech/healthz covers the path
 # through Cloudflare (docs/DEPLOY.md, "Alerts").
 set -uo pipefail
+HC_HOST_URL=
 # shellcheck source=/dev/null
-. /etc/actevidence/alerts.env
+[ -r /etc/actevidence/alerts.env ] && . /etc/actevidence/alerts.env
+[ -n "$HC_HOST_URL" ] || echo "no HC_HOST_URL in /etc/actevidence/alerts.env: checks run without the heartbeat ping (docs/DEPLOY.md, step 11)"
+ping() { # ping <suffix> [curl options]: the heartbeat, only when a URL is set; never fails the checks
+  local suffix=$1
+  shift
+  [ -n "$HC_HOST_URL" ] || return 0
+  curl -fsS -m 10 --retry 3 -o /dev/null "$@" "$HC_HOST_URL$suffix" || true
+}
 cd /opt/actevidence || exit 1
 compose=(docker compose --env-file /etc/actevidence/actevidence.env -f infra/deploy/server/compose.yml)
 problems=()
@@ -35,9 +43,9 @@ fi
 [ -f /var/run/reboot-required ] && [ "$(date +%H)" -gt 6 ] && problems+=("reboot pending since the 04:30 window")
 
 if [ ${#problems[@]} -eq 0 ]; then
-  curl -fsS -m 10 --retry 3 -o /dev/null "$HC_HOST_URL"
+  ping ""
 else
-  printf '%s\n' "${problems[@]}" | curl -fsS -m 10 --retry 3 -o /dev/null --data-binary @- "$HC_HOST_URL/fail"
+  printf '%s\n' "${problems[@]}" | ping /fail --data-binary @-
   printf '%s\n' "${problems[@]}" >&2
   exit 1
 fi
