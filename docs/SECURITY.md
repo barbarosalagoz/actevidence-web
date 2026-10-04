@@ -6,7 +6,7 @@ in CI; nothing provisioned yet. Deployment steps: [DEPLOY.md](DEPLOY.md).
 This document records what is implemented, what is tested and what remains. It is not a claim that the
 system is "secure". §8 lists every known gap; §7 the accepted exceptions process.
 
-**Reporting:** send security reports to `hello@actevidence.tech` (see `/.well-known/security.txt`).
+**Reporting:** send security reports to `barbaros@actevidence.tech` (see `/.well-known/security.txt`).
 
 ## 1. Threat model
 

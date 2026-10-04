@@ -157,7 +157,7 @@ test('security headers and a strict CSP without unsafe-inline', async ({ request
 
 test('security.txt, robots.txt and sitemap.xml are published', async ({ request }) => {
   const sec = await (await request.get('/.well-known/security.txt')).text();
-  expect(sec).toMatch(/^Contact: mailto:hello@actevidence\.tech$/m);
+  expect(sec).toMatch(/^Contact: mailto:barbaros@actevidence\.tech$/m);
   expect(sec).toMatch(/^Expires: /m);
   expect(await (await request.get('/robots.txt')).text()).toContain('Sitemap: https://actevidence.tech/sitemap.xml');
   const sitemap = await (await request.get('/sitemap.xml')).text();

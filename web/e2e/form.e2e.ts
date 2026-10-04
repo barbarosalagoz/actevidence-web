@@ -58,7 +58,7 @@ test.describe('review request form (P1: API not connected)', () => {
     await expect(status).toBeFocused();
     await expect(status).toContainText('This form is not connected yet');
     await expect(status).toContainText('nothing was sent');
-    await expect(status.getByRole('link', { name: 'hello@actevidence.tech' })).toBeVisible();
+    await expect(status.getByRole('link', { name: 'barbaros@actevidence.tech' })).toBeVisible();
     expect(requests).toEqual([]);
   });
 
