@@ -356,7 +356,8 @@ write_files:
       # Creates the server's generated secrets in /etc/actevidence/secrets (never overwrites one), with the
       # owner and mode each container needs: 70 = postgres in the PostgreSQL image, 65532 = the API and
       # cloudflared. Files you provide yourself (docs/DEPLOY.md, step 8) are checked, not created:
-      # pgbackrest.conf, tunnel_credentials.json, turnstile_secret_key, smtp_url.
+      # pgbackrest.conf, tunnel_credentials.json, turnstile_secret_key, smtp_url. An empty smtp_url is accepted:
+      # the API then keeps notifications in its outbox (the launch decision of 4 October 2026).
       # The staff token is printed once, for your password manager; only its SHA-256 is stored.
       set -euo pipefail
       [ "$(id -u)" -eq 0 ] || { echo "run with sudo" >&2; exit 1; }
@@ -388,6 +389,9 @@ write_files:
       for f in pgbackrest.conf:70 tunnel_credentials.json:65532 turnstile_secret_key:65532 smtp_url:65532; do
         name=${f%%:*} owner=${f#*:}
         if [ -s "$name" ]; then chown "$owner:$owner" "$name"; chmod 0400 "$name"
+        elif [ "$name" = smtp_url ] && [ -e "$name" ]; then
+          chown "$owner:$owner" "$name"; chmod 0400 "$name"
+          echo "smtp_url is empty: notifications stay in the outbox until a relay is chosen (docs/DEPLOY.md, step 8)"
         else echo "still missing: /etc/actevidence/secrets/$name (docs/DEPLOY.md, step 8)"; missing=1; fi
       done
       exit "$missing"

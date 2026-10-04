@@ -59,7 +59,9 @@ fn var(name: &str) -> Option<String> {
     env::var(name).ok().filter(|v| !v.trim().is_empty())
 }
 
-/// Reads `NAME`, or the contents of the file named by `NAME_FILE`.
+/// Reads `NAME`, or the contents of the file named by `NAME_FILE`. An empty value, in the variable or
+/// in the file, means "not set", like `var`: the server stack mounts every secret file, so an optional
+/// secret (`SMTP_URL`) is switched off by an empty file, not by a missing one.
 fn secret(name: &str) -> Result<Option<String>> {
     if let Some(v) = var(name) {
         return Ok(Some(v));
@@ -67,7 +69,7 @@ fn secret(name: &str) -> Result<Option<String>> {
     match var(&format!("{name}_FILE")) {
         Some(path) => {
             let v = fs::read_to_string(&path).with_context(|| format!("reading {name}_FILE"))?;
-            Ok(Some(v.trim().to_owned()))
+            Ok(Some(v.trim().to_owned()).filter(|v| !v.is_empty()))
         }
         None => Ok(None),
     }
