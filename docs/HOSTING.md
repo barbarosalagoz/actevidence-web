@@ -13,7 +13,7 @@
 | Staff endpoints | Same API process, separate listener | Only on the tailnet (Tailscale) |
 | PostgreSQL 18 | Same server, private docker network | Not published. API and backup only, TLS |
 | Backups | pgBackRest to Cloudflare R2 | Encrypted on the server before upload |
-| ActEvidence Engine | Your machine (WSL2 or Linux), docker compose | Outbound only: to the API through Cloudflare, and to scan targets through the egress proxy |
+| ActEvidence Engine | Your workstation (`odeux`, Linux), docker compose | Outbound only: to the API through Cloudflare, and to scan targets through the egress proxy |
 
 **Fallback server:** CAX11 (Arm) if the CX23 is out of stock. All images are built multi-arch (amd64 + arm64).
 
@@ -30,7 +30,7 @@
 
 **Fallback CAX11:** €5.99 + €0.50 = **€6.49**.
 
-**Not included:** the domain renewal at Hostinger (billed yearly), and Hetzner's backup add-on (+20%, €1.10). We don't use the add-on: database backups go to R2, and the server is rebuilt from `infra/`.
+**Not included:** the domain renewal at Hostinger (billed yearly). Hetzner's backup add-on (+20%, €1.10) is on for the first three months (decided 4 October 2026) and goes off once a restore from R2 has been exercised for real: database backups go to R2, and the server is rebuilt from `infra/`.
 
 **IPv4:** Hetzner allows IPv6-only servers (saving €0.50), but GitHub Container Registry has no IPv6 endpoint, so image pulls would fail. We keep IPv4 for outbound traffic only; the firewall allows no inbound connections on it.
 
@@ -90,5 +90,5 @@ Configuration only, once more capacity is needed:
 
 1. **Resize:** CX23 to **CX33** (4 vCPU, 8 GB, €8.49). The monthly total becomes **€8.99**. Chromium needs about 2 GB while scanning.
 2. **Start it on the server:** enable the `engine` compose profile there. The same `browser`/`egress-proxy` isolation applies, and the browser network still has no route to the database network.
-3. **Point it at the API:** set `ENGINE_API_BASE` to the internal API address. Register a new engine credential and revoke the laptop one.
+3. **Point it at the API:** set `ENGINE_API_BASE` to the internal API address. Register a new engine credential and revoke the workstation one.
 4. **Update the documentation:** threat-model boundary B6 in `docs/SECURITY.md` moves from your machine to the server. Add an explicit rule that the engine networks cannot reach the database network, and a CI test for it.

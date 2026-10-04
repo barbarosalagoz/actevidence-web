@@ -46,7 +46,7 @@ def main() -> int:
             "shell": "/bin/bash",
             "lock_passwd": True,
             "sudo": "ALL=(ALL) NOPASSWD:ALL",
-            "ssh_authorized_keys": ["ssh-ed25519 AAAA...REPLACE-WITH-YOUR-PUBLIC-KEY deploy@laptop"],
+            "ssh_authorized_keys": ["ssh-ed25519 AAAA...REPLACE-WITH-YOUR-PUBLIC-KEY deploy@workstation"],
         }],
         "write_files": files + [{
             "path": "/etc/actevidence/tailscale-authkey", "permissions": "0600", "owner": "root:root",

@@ -143,6 +143,6 @@ The worker only ever talks to the API over HTTPS, so moving it is configuration 
 1. **Server size:** upgrade to CX33 (8 GB). A CX23 has too little headroom for Chromium next to PostgreSQL.
 2. **Start it:** enable the `engine` profile in `infra/compose.yml` on the server. It uses the same three containers and the same networks.
 3. **Point it at the API:** set `ENGINE_API_BASE=http://api:8080` (the internal network), or keep going through the tunnel.
-4. **Register a new credential** for the server-side worker and revoke the laptop one.
+4. **Register a new credential** for the server-side worker and revoke the workstation one.
 
 The browser and egress-proxy containers keep the same isolation: no route to the database network, and egress only through the proxy.
