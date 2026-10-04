@@ -39,10 +39,10 @@
 ## Server baseline (P4, `infra/deploy/server/`)
 
 The whole host configuration is in `infra/deploy/server/host/` and is generated into `cloud-init.yaml`
-(pasted into Hetzner at creation). CI checks it in an Ubuntu 24.04 container (`deploy.yml`). Step-by-step
+(pasted into Hetzner at creation). CI checks it in an Ubuntu 26.04 container (`deploy.yml`). Step-by-step
 runbook: [DEPLOY.md](DEPLOY.md).
 
-- **OS:** Ubuntu 24.04 LTS. `unattended-upgrades` installs security updates (Ubuntu, Docker, Tailscale) daily and reboots at 04:30 UTC when needed; containers come back on their own.
+- **OS:** Ubuntu 26.04 LTS (the server was created on 26.04.1 on 4 October 2026; the bootstrap derives the release codename at runtime, and the Docker and Tailscale repositories serve it). `unattended-upgrades` installs security updates (Ubuntu, Docker, Tailscale) daily and reboots at 04:30 UTC when needed; containers come back on their own.
 - **Inbound:** a Hetzner Cloud Firewall with **no inbound rules**, plus host `nftables` default-deny inbound (`/etc/nftables.conf`). Accepted: loopback, the `tailscale0` interface, replies to our own connections, and the ICMP types that path MTU discovery and IPv6 need. `ufw` is removed, so there is one firewall.
 - **SSH:** key-only (`AuthenticationMethods publickey`), `PermitRootLogin no`, `AllowUsers deploy`, no forwarding. Port 22 is reachable only on `tailscale0`; Tailscale ACLs decide which of your devices may connect. The `deploy` user has no password and uses `sudo` without one: the key, the tailnet and the ACL are the gate.
 - **Brute-force protection:** fail2ban (sshd jail, systemd backend, incremental bans). Defence in depth, since SSH is not public.
