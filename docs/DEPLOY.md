@@ -34,11 +34,11 @@ engine; the former laptop is decommissioned and keeps nothing), *server* is the 
 6. Cloudflare → SSL/TLS: mode **Full (strict)**; *Always Use HTTPS* on; minimum TLS 1.2; HSTS stays in
    the site's own headers (web/), not here.
 
-## 2. Email: hello@actevidence.tech (Google Workspace) and notifications
+## 2. Email: barbaros@actevidence.tech (Google Workspace) and notifications
 
 Email runs on Google Workspace (since 30 September 2026; the privacy notice says so).
 
-1. `hello@actevidence.tech` is a Google Workspace mailbox. **Do not enable Cloudflare Email Routing**: it
+1. `barbaros@actevidence.tech` is a Google Workspace mailbox. **Do not enable Cloudflare Email Routing**: it
    replaces the MX records. In Cloudflare DNS (all records *DNS only*, not proxied):
    - MX: `actevidence.tech` → `smtp.google.com`, priority 1. No other MX records.
    - SPF, one TXT record on `actevidence.tech`: `v=spf1 include:_spf.google.com ~all`.
@@ -51,9 +51,9 @@ Email runs on Google Workspace (since 30 September 2026; the privacy notice says
    starts without `SMTP_URL`**; notifications wait in its outbox until the lead-forms phase chooses the relay. A relay other than Google adds its include
    to the one SPF record and its own DKIM record; the server's `smtp_url` secret is
    `smtps://<user>:<password>@<host>:465` (step 8).
-3. DMARC: add `rua=mailto:hello@actevidence.tech`, and move to `p=reject` once reports show only Google
+3. DMARC: add `rua=mailto:barbaros@actevidence.tech`, and move to `p=reject` once reports show only Google
    and the relay sending.
-4. Test: mail hello@actevidence.tech from another account; it arrives in the mailbox. Send one from it
+4. Test: mail barbaros@actevidence.tech from another account; it arrives in the mailbox. Send one from it
    and check the headers show `spf=pass`, `dkim=pass` and `dmarc=pass`.
 
 ## 3. Cloudflare R2 (backups) and Turnstile
@@ -315,7 +315,7 @@ hash is printed on every page.
 3. [ ] Cloudflare zone added and records checked; Hostinger DNSSEC off; nameservers switched; zone
        active; Cloudflare DNSSEC on and DS at Hostinger; SSL Full (strict).
 4. [ ] Google Workspace MX, SPF and DKIM in place, DMARC unchanged (no Email Routing);
-       hello@actevidence.tech tested.
+       barbaros@actevidence.tech tested.
        SMTP relay domain verified; SPF, DKIM and DMARC records in place.
 5. [ ] R2 bucket (EU) and bucket-scoped token; Turnstile widget.
 6. [ ] Tailscale policy with tests; one-off tagged auth key.

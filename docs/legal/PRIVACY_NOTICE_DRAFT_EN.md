@@ -28,7 +28,7 @@ Nothing in this draft claims legal approval. It contains no legal conclusions.
 
 The controller of personal data processed through this website is Blockforge Akademi Eğitim Ltd. Şti.,
 Kızılırmak Mah. 1443 Cad. No: 25B İç Kapı No: 8, Çankaya, Ankara, Türkiye. ActEvidence is a trading name
-of this company. Contact for all privacy questions: hello@actevidence.tech.
+of this company. Contact for all privacy questions: barbaros@actevidence.tech.
 
 ### Representative in the European Union
 
@@ -107,7 +107,7 @@ These providers process data on our behalf, under a data processing agreement.
 |---|---|
 | **Hetzner** | Hosting of our application server and database, in a data centre in the European Union. **[TO COMPLETE · owner]** Hetzner data centre location chosen for the server (marker 7) |
 | **Cloudflare** | Website delivery (content delivery network), spam protection (Turnstile), the secure tunnel from the internet to our server, and encrypted backup storage (R2, EU jurisdiction). Cloudflare runs a global network, so data can be processed outside the EU. |
-| **Google (Google Workspace)** | Our email: the hello@actevidence.tech mailbox, our replies to you, and the notifications our server sends us when a request arrives. Google may store and process email outside the EU. **[TO COMPLETE · owner]** Google's contracting entity for our Google Workspace account and its address, from the Google Workspace data processing terms (marker 8) |
+| **Google (Google Workspace)** | Our email: the barbaros@actevidence.tech mailbox, our replies to you, and the notifications our server sends us when a request arrives. Google may store and process email outside the EU. **[TO COMPLETE · owner]** Google's contracting entity for our Google Workspace account and its address, from the Google Workspace data processing terms (marker 8) |
 | **Tailscale** | Private network that lets our staff reach the server. It handles the staff devices' network details, not visitor or client data. |
 | **Healthchecks.io** | Monitoring that alerts us when the server or backups stop working. It receives no personal data. |
 | **GitHub** | Hosts our source code and software images. It receives no visitor or client data. |
@@ -149,7 +149,7 @@ Under the GDPR you have the right to:
 - object to processing based on legitimate interests;
 - withdraw consent at any time, where processing is based on consent, without affecting earlier processing.
 
-To exercise any of these rights, write to hello@actevidence.tech. We may ask you to confirm your identity.
+To exercise any of these rights, write to barbaros@actevidence.tech. We may ask you to confirm your identity.
 We reply within one month.
 
 You also have the right to lodge a complaint with a data protection supervisory authority, in particular in
