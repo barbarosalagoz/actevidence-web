@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Checks the server's host configuration in a throwaway Ubuntu 24.04 container, with the real tools:
+# Checks the server's host configuration in a throwaway Ubuntu 26.04 container, with the real tools:
 # nft (firewall syntax), sshd -t/-T (effective SSH policy), fail2ban, systemd-analyze (units), cloud-init
 # schema, and that cloud-init.yaml is generated from host/. CI job deploy-config; also runs locally.
 set -euo pipefail
 cd "$(dirname "$0")/server"
 ./build-cloud-init.py --check
-docker run --rm --cap-add NET_ADMIN -v "$PWD:/srv:ro" docker.io/library/ubuntu:24.04@sha256:008173c23f95b170204355c12626cb5a965d779a7e1283b09e9cffbb1bf33ca3 bash -euc '
+docker run --rm --cap-add NET_ADMIN -v "$PWD:/srv:ro" docker.io/library/ubuntu:26.04@sha256:f144425ff09be612d6d9ad965196e9cdc23dae1f42110a8a11a3e9a8198759f7 bash -euc '
   export DEBIAN_FRONTEND=noninteractive
   apt-get update -qq >/dev/null
   apt-get install -y -qq nftables openssh-server fail2ban systemd cloud-init python3 >/dev/null 2>&1

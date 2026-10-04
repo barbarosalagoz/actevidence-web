@@ -78,7 +78,7 @@ Email runs on Google Workspace (since 30 September 2026; the privacy notice says
 
 1. Hetzner Cloud → project → *Firewalls* → create `actevidence-deny-all` with **no inbound rules**
    (outbound: allow all).
-2. *Create server*: location Falkenstein (Germany); image **Ubuntu 24.04**; type **CX23** (if out of stock:
+2. *Create server*: location Falkenstein (Germany); image **Ubuntu 26.04**; type **CX23** (if out of stock:
    **CAX11**, Arm; every image is multi-arch); public IPv4 and IPv6 on (IPv4 is needed to pull from GHCR);
    firewall `actevidence-deny-all` (any name; what matters is **no inbound rules**); Hetzner backups **on
    for the first three months**, off once a restore from R2 has been exercised for real (decided 4 October
@@ -180,6 +180,7 @@ C="docker compose --env-file /etc/actevidence/actevidence.env -f /opt/actevidenc
 $C exec -u postgres postgres pgbackrest --stanza=actevidence stanza-create
 $C exec -u postgres postgres pgbackrest --stanza=actevidence check
 sudo systemctl start actevidence-backup@full                        # first full backup now
+sudo systemctl start actevidence-backup-full.timer actevidence-backup-diff.timer   # enabled at boot; start them now
 sudo tailscale serve --bg --tcp 8081 tcp://127.0.0.1:8081           # staff listener on the tailnet
 curl -fsS https://api.actevidence.tech/healthz                      # from anywhere: through the tunnel
 ```
