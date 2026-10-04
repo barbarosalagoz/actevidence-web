@@ -159,7 +159,8 @@ On the server:
    - `turnstile_secret_key`: step 3.
    - `smtp_url`: step 2. **At launch it is empty**, which the API reads as unset (notifications stay in
      the outbox): `sudo install -o 65532 -g 65532 -m 0400 /dev/null /etc/actevidence/secrets/smtp_url`.
-4. `/etc/actevidence/alerts.env` (step 11): `HC_HOST_URL=…` and `HC_BACKUP_URL=…`.
+4. `/etc/actevidence/alerts.env` comes at step 11, with the Healthchecks.io ping URLs. Until it exists the
+   backup and host-check scripts run without pinging and say so in their log.
 
 ## 9. Cloudflare Tunnel (locally managed; ingress in the repository)
 

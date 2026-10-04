@@ -227,17 +227,22 @@ write_files:
       #!/usr/bin/env bash
       # pgBackRest backup (full or diff) to R2, run by actevidence-backup-{full,diff}.timer. Reports to the
       # backup heartbeat (HC_BACKUP_URL in /etc/actevidence/alerts.env): a missed or failed ping alerts by email.
+      # Until the alerts file exists (docs/DEPLOY.md, step 11) the backup runs without pinging and says so.
       set -euo pipefail
       type=${1:?full or diff}
       [[ $type == full || $type == diff ]] || { echo "usage: $0 full|diff" >&2; exit 2; }
+      HC_BACKUP_URL=
       # shellcheck source=/dev/null
-      . /etc/actevidence/alerts.env
+      [[ -r /etc/actevidence/alerts.env ]] && . /etc/actevidence/alerts.env
+      [[ -n $HC_BACKUP_URL ]] || echo "no HC_BACKUP_URL in /etc/actevidence/alerts.env: backup runs without the heartbeat ping (step 11)"
+      ping() { [[ -n $HC_BACKUP_URL ]] && curl -fsS -m 10 --retry 3 -o /dev/null "$@" "$HC_BACKUP_URL$1" || true; }
       cd /opt/actevidence
       compose=(docker compose --env-file /etc/actevidence/actevidence.env -f infra/deploy/server/compose.yml)
       if out=$("${compose[@]}" exec -T -u postgres postgres pgbackrest --stanza=actevidence backup --type="$type" 2>&1); then
-        curl -fsS -m 10 --retry 3 -o /dev/null "$HC_BACKUP_URL" || true
+        printf '%s\n' "$out" | tail -3
+        ping ""
       else
-        printf '%s\n' "$out" | tail -20 | curl -fsS -m 10 --retry 3 -o /dev/null --data-binary @- "$HC_BACKUP_URL/fail" || true
+        printf '%s\n' "$out" | tail -20 | ping /fail --data-binary @-
         printf '%s\n' "$out" >&2
         exit 1
       fi
@@ -311,8 +316,11 @@ write_files:
       # is down) alerts too. The external uptime check on https://api.actevidence.tech/healthz covers the path
       # through Cloudflare (docs/DEPLOY.md, "Alerts").
       set -uo pipefail
+      HC_HOST_URL=
       # shellcheck source=/dev/null
-      . /etc/actevidence/alerts.env
+      [ -r /etc/actevidence/alerts.env ] && . /etc/actevidence/alerts.env
+      [ -n "$HC_HOST_URL" ] || echo "no HC_HOST_URL in /etc/actevidence/alerts.env: checks run without the heartbeat ping (docs/DEPLOY.md, step 11)"
+      ping() { [ -n "$HC_HOST_URL" ] && curl -fsS -m 10 --retry 3 -o /dev/null "$@" "$HC_HOST_URL$1" || true; }
       cd /opt/actevidence || exit 1
       compose=(docker compose --env-file /etc/actevidence/actevidence.env -f infra/deploy/server/compose.yml)
       problems=()
@@ -342,9 +350,9 @@ write_files:
       [ -f /var/run/reboot-required ] && [ "$(date +%H)" -gt 6 ] && problems+=("reboot pending since the 04:30 window")
 
       if [ ${#problems[@]} -eq 0 ]; then
-        curl -fsS -m 10 --retry 3 -o /dev/null "$HC_HOST_URL"
+        ping ""
       else
-        printf '%s\n' "${problems[@]}" | curl -fsS -m 10 --retry 3 -o /dev/null --data-binary @- "$HC_HOST_URL/fail"
+        printf '%s\n' "${problems[@]}" | ping /fail --data-binary @-
         printf '%s\n' "${problems[@]}" >&2
         exit 1
       fi
