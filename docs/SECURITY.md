@@ -27,7 +27,7 @@ system is "secure". §8 lists every known gap; §7 the accepted exceptions proce
 - **Anonymous visitors and bots:** spam, scraping, DoS. There are no public logins.
 - **Malicious scan requester:** tries to make the engine fetch internal addresses (SSRF), scan third parties at volume, or exfiltrate data through reports.
 - **Hostile target website:** a page built to attack the browser (a Chromium exploit, drive-by download, crafted redirects, huge responses) or to probe the network behind it.
-- **Compromised engine machine** (your laptop): can steal the engine key and use its four queue operations.
+- **Compromised engine machine** (your workstation): can steal the engine key and use its four queue operations.
 - **Staff-token theft, or insider error.**
 - **Supply chain:** npm, crates.io, PyPI, container images, GitHub Actions.
 - **Infrastructure providers:** Cloudflare, Hetzner, Tailscale, GitHub, the SMTP relay, Healthchecks.io. Trusted, under data processing agreements.
@@ -58,7 +58,7 @@ system is "secure". §8 lists every known gap; §7 the accepted exceptions proce
 | **Personal data in evidence** | Images and detected staff names blacked out; uncertain greetings `needs_review` and shown first; the database refuses unmasked screenshots; staff can view only masked screenshots, and every view is audited | ✅ Tested (name detection is rule-based: §8) |
 | **Spam and lead-form abuse** | Turnstile (server-side), honeypot, dwell token, CSRF, per-IP limit, 16 KB body limit | ✅ Tested (widget: §8) |
 | **XSS or script injection on the site** | React escaping; no inline code (build fails); CSP `script-src 'self'` | ✅ Tested |
-| **Engine key theft** | Key only on the laptop (0600, refused if writable by others); short-lived, single-use, bound, scoped tokens; the engine can read nothing; revocation and rotation through the staff API | ✅ Tested |
+| **Engine key theft** | Key only on the workstation (0600, refused if writable by others); short-lived, single-use, bound, scoped tokens; the engine can read nothing; revocation and rotation through the staff API | ✅ Tested |
 | **Staff token theft** | Only reachable over the tailnet from your devices (ACL); hash stored, not the token; rotation in DEPLOY.md | 🟡 One shared token, no per-person identity (§8) |
 | **Database exposure** | Internal network; TLS 1.3; least-privilege roles tested as the real roles; encrypted backups | ✅ Tested |
 | **Test settings reaching production** | `scripts/prod-guard.sh`: configuration files, rendered compose files and built images; a self-test proves each check can fail | ✅ In CI |
@@ -223,14 +223,14 @@ not.
 - **Turnstile widget:** its browser side is exercised against Cloudflare only after deployment; server-side verification is tested with a mock.
 - **Server hardening trade-offs:** Docker is rootful (the `docker` group and the `deploy` user's passwordless sudo are root-equivalent; the tailnet, the key and the ACL are the gate). Secrets are files on the server's disk (0400, per-container owner), not a vault; the backup passphrase is on the server by necessity.
 - **Image signing:**
-  - Verification runs on the laptop (`sync.sh`, or `verify-images.sh` by hand) before the server pulls. The server itself has no cosign, so a digest edited directly on the server and then restarted would not be checked. The runbook forbids that.
+  - Verification runs on the workstation (`sync.sh`, or `verify-images.sh` by hand) before the server pulls. The server itself has no cosign, so a digest edited directly on the server and then restarted would not be checked. The runbook forbids that.
   - Keyless signing records each release in the public Rekor transparency log: repository name, workflow, tag and image digests (no code or image content).
-  - Engine images are built locally on the laptop and are not pulled from GHCR, so they are not signature-checked.
+  - Engine images are built locally on the workstation and are not pulled from GHCR, so they are not signature-checked.
 - **Logs:** container logs rotate locally; there is no central log store or alerting on log content. The audit log is in the database (and its backups).
 - **CodeQL results** are artifacts, not in GitHub's Security tab (the repository has no Code Security).
 - **No DAST or penetration test** against the deployed system yet; no Cloudflare WAF or edge rate-limit rules beyond the free defaults (the API enforces its own limits).
 - **Availability:** one server, no failover. RPO about 5 minutes (WAL archiving); RTO a manual rebuild (hours: cloud-init, secrets, restore).
-- **The engine machine** is your laptop: its key and its security (disk encryption, updates, screen lock) are outside what this repository can enforce.
+- **The engine machine** is your workstation (`odeux`): its key and its security (disk encryption, updates, screen lock) are outside what this repository can enforce.
 - **Legal texts** (privacy, cookies, terms) still have placeholders pending legal review; the SMTP relay is not chosen yet.
 - **npm install scripts** are allowed only for `esbuild` and `workerd` (build tools, `allowScripts` in `web/package.json`).
 - **Browser image size:** about 3.5 GB (the official Playwright base, which also ships Firefox and WebKit binaries).

@@ -5,7 +5,8 @@ every step below is done by hand, in this order. The configuration it uses is in
 checked in CI (`deploy.yml`, `security.yml`). The **launch checklist** at the end is the order of the
 whole launch.
 
-Conventions: *laptop* is your machine (also the engine machine), *server* is the Hetzner CX23
+Conventions: *workstation* is your PC (`odeux` on the tailnet; it deploys, verifies images and runs the
+engine; the former laptop is decommissioned and keeps nothing), *server* is the Hetzner CX23
 (`actevidence-api` on the tailnet). Secrets go into the password manager as they are created.
 
 ## 0. Before you start
@@ -15,7 +16,7 @@ Conventions: *laptop* is your machine (also the engine machine), *server* is the
   (free), an SMTP relay for notification emails (step 2), GitHub (already).
 - Data processing agreements accepted in each dashboard where offered: Hetzner, Cloudflare, Tailscale,
   GitHub, the SMTP relay, Healthchecks.io.
-- On the laptop: Docker with buildx, `cloudflared`, `tailscale`, `gh`, and **cosign v3** (to verify image
+- On the workstation: Docker with buildx, `cloudflared`, `tailscale`, `gh`, and **cosign v3** (to verify image
   signatures before the server pulls them; https://docs.sigstore.dev/cosign/system_config/installation/).
 
 ## 1. DNS: move actevidence.tech from Hostinger to Cloudflare
@@ -46,7 +47,8 @@ Email runs on Google Workspace (since 30 September 2026; the privacy notice says
      authentication* in the console.
    - DMARC, unchanged: TXT `_dmarc` `v=DMARC1; p=quarantine;`.
 2. Notifications from the API (`forms@actevidence.tech`, identifiers only) need an SMTP relay (Google
-   Workspace's SMTP relay service or another relay with a DPA). A relay other than Google adds its include
+   Workspace's SMTP relay service or another relay with a DPA). **Launch decision (4 October 2026): the API
+   starts without `SMTP_URL`**; notifications wait in its outbox until the lead-forms phase chooses the relay. A relay other than Google adds its include
    to the one SPF record and its own DKIM record; the server's `smtp_url` secret is
    `smtps://<user>:<password>@<host>:465` (step 8).
 3. DMARC: add `rua=mailto:hello@actevidence.tech`, and move to `p=reject` once reports show only Google
@@ -70,17 +72,21 @@ Email runs on Google Workspace (since 30 September 2026; the privacy notice says
    place of `you@example.com`. Save (its tests must pass).
 2. *Settings → Keys* → *Generate auth key*: **one-off**, **pre-approved**, tags **tag:server**, expiry
    1 hour. Keep it for step 5 only; it is consumed and destroyed on first boot.
-3. Your laptop is on the tailnet (`tailscale status`).
+3. Your workstation is on the tailnet (`tailscale status`).
 
 ## 5. Hetzner server
 
 1. Hetzner Cloud → project → *Firewalls* → create `actevidence-deny-all` with **no inbound rules**
    (outbound: allow all).
-2. *Create server*: location Falkenstein, Nuremberg or Helsinki; image **Ubuntu 24.04**; type **CX23**
-   (if out of stock: **CAX11**, Arm; every image is multi-arch); public IPv4 and IPv6 on (IPv4 is needed to
-   pull from GHCR); firewall `actevidence-deny-all`; backups **off**; no SSH key in Hetzner's field.
+2. *Create server*: location Falkenstein (Germany); image **Ubuntu 24.04**; type **CX23** (if out of stock:
+   **CAX11**, Arm; every image is multi-arch); public IPv4 and IPv6 on (IPv4 is needed to pull from GHCR);
+   firewall `actevidence-deny-all` (any name; what matters is **no inbound rules**); Hetzner backups **on
+   for the first three months**, off once a restore from R2 has been exercised for real (decided 4 October
+   2026); no SSH key in Hetzner's field (the cloud config puts your key on the `deploy` user).
 3. *Cloud config*: paste `infra/deploy/server/cloud-init.yaml` after replacing the two placeholders: your
-   SSH public key (`ssh-ed25519 …`) and the Tailscale auth key from step 4.
+   SSH public key (`~/.ssh/actevidence_prod.pub`, a key kept for this server only) and the Tailscale auth
+   key from step 4. A server created without the cloud config has none of the host baseline and cannot be
+   fixed in place: delete it and create it again with the config.
 4. Create. First boot takes a few minutes (packages, Docker, Tailscale, firewall, units).
 
 ## 6. First login and checks (over the tailnet only)
@@ -104,10 +110,10 @@ expiry for `actevidence-api` (tagged nodes may already have it off).
    `images` workflow pushes all images to GHCR (multi-arch), **signs each digest with cosign** (keyless,
    GitHub OIDC), verifies the signature, and lists the digests in the run summary.
 2. GitHub → *Settings → Developer settings → Personal access tokens (classic)* → a token with only
-   `read:packages`, expiry 90 days. Log in with it **on the server and on the laptop** (the laptop needs it
+   `read:packages`, expiry 90 days. Log in with it **on the server and on the workstation** (the workstation needs it
    to read the signatures of the private packages):
    `echo <token> | docker login ghcr.io -u <user> --password-stdin`.
-3. **Verify before anything is pulled.** On the laptop, put the digests you are about to use in a file and
+3. **Verify before anything is pulled.** On the workstation, put the digests you are about to use in a file and
    check them:
 
    ```sh
@@ -127,7 +133,7 @@ expiry for `actevidence-api` (tagged nodes may already have it off).
 
 ## 8. Secrets and settings on the server
 
-From the laptop, copy the files the server runs:
+From the workstation, copy the files the server runs:
 
 ```sh
 infra/deploy/sync.sh deploy@actevidence-api      # compose, tunnel ingress, PostgreSQL bootstrap files
@@ -152,7 +158,7 @@ On the server:
 
 ## 9. Cloudflare Tunnel (locally managed; ingress in the repository)
 
-On the laptop:
+On the workstation:
 
 ```sh
 cloudflared tunnel login                              # authorises the actevidence.tech zone
@@ -162,7 +168,7 @@ scp ~/.cloudflared/<id>.json deploy@actevidence-api:/tmp/tunnel_credentials.json
 ```
 
 On the server: `sudo mv /tmp/tunnel_credentials.json /etc/actevidence/secrets/ && sudo actevidence-secrets`.
-Delete the laptop copy once the tunnel runs. The ingress (`infra/deploy/server/cloudflared.yml`) routes
+Delete the workstation copy once the tunnel runs. The ingress (`infra/deploy/server/cloudflared.yml`) routes
 only `api.actevidence.tech` → `api:8080`.
 
 ## 10. Start, backups, staff access
@@ -178,7 +184,7 @@ sudo tailscale serve --bg --tcp 8081 tcp://127.0.0.1:8081           # staff list
 curl -fsS https://api.actevidence.tech/healthz                      # from anywhere: through the tunnel
 ```
 
-From the laptop (tailnet): `curl -H "Authorization: Bearer <staff token>" http://actevidence-api:8081/staff/v1/leads`.
+From the workstation (tailnet): `curl -H "Authorization: Bearer <staff token>" http://actevidence-api:8081/staff/v1/leads`.
 The same request with a `Cf-Ray` header must return 404.
 
 ## 11. Alerts
@@ -189,9 +195,9 @@ The same request with a `Cf-Ray` header must return 404.
 3. UptimeRobot → HTTP(s) monitor on `https://api.actevidence.tech/healthz`, every 5 minutes, email alert.
 4. Test once: stop the API (`$C stop api`) and wait for both alerts; start it again.
 
-## 12. The engine on your machine
+## 12. The engine on your workstation
 
-On the laptop (never on the server):
+On the workstation (never on the server):
 
 ```sh
 mkdir -p ~/.config/actevidence-engine && chmod 0700 ~/.config/actevidence-engine
@@ -200,7 +206,7 @@ docker run --rm --user "$(id -u):$(id -g)" -v ~/.config/actevidence-engine:/out 
   keygen --out /out/engine_key                                     # prints the public key
 curl -fsS -X POST http://actevidence-api:8081/staff/v1/engine-credentials \
   -H "Authorization: Bearer <staff token>" -H "Content-Type: application/json" \
-  -d '{"label":"laptop","publicKey":"k4.public.…","validDays":90}' # prints the credential id
+  -d '{"label":"odeux","publicKey":"k4.public.…","validDays":90}' # prints the credential id
 echo '<credential id>' > ~/.config/actevidence-engine/engine_credential_id
 head -c 48 /dev/urandom | base64 | tr -d '/+=\n' > ~/.config/actevidence-engine/browser_ws_path
 sudo chown 65532 ~/.config/actevidence-engine/engine_key            # the worker's user; stays 0600
@@ -266,7 +272,7 @@ curl -fsS -X POST -H "$H" -H 'Content-Type: application/json' $S/staff/v1/report
 ```
 
 Each step writes an audit-log entry. A request can have one released report; to change it, build a new
-version before releasing. Then render the PDF on the laptop and send it to the client yourself:
+version before releasing. Then render the PDF on the workstation and send it to the client yourself:
 
 ```sh
 curl -fsS -H "$H" $S/staff/v1/reports/<report id> > report.json
@@ -291,7 +297,7 @@ hash is printed on every page.
 
 ## Quarterly restore drill against R2
 
-1. On the laptop, with the server's `pgbackrest.conf` (from the password manager) as `/tmp/pgbr.conf`:
+1. On the workstation, with the server's `pgbackrest.conf` (from the password manager) as `/tmp/pgbr.conf`:
    `docker run --rm -it -v /tmp/pgbr.conf:/etc/pgbackrest/pgbackrest.conf:ro -v drill:/var/lib/postgresql
    --user 70:70 ghcr.io/…/actevidence-postgres@sha256:… sh -c 'mkdir -p -m 0700 /var/lib/postgresql/18/docker && pgbackrest --stanza=actevidence restore'`
 2. Start it (`docker run -d --user 70:70 -v drill:/var/lib/postgresql …`), wait for recovery to end, and
@@ -319,7 +325,7 @@ hash is printed on every page.
         backup taken; `tailscale serve` for the staff listener.
 12. [ ] Alerts: Healthchecks.io (host, backup), UptimeRobot; one deliberate failure seen by email.
 13. [ ] First restore drill against R2 (quarterly afterwards).
-14. [ ] Engine on the laptop: key, credential, `browser.ready` with the sandbox verified; one approved
+14. [ ] Engine on the workstation: key, credential, `browser.ready` with the sandbox verified; one approved
         scan of a site you own end to end (finding in the review queue, evidence visible to staff).
 15. [ ] Legal pages final (privacy with the retention periods, cookies, terms), every `[TO COMPLETE]`
         marker resolved and `/terms/` taken out of `LEGAL_DRAFTS` in `web/scripts/postbuild.mjs`,

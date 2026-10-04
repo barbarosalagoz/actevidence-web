@@ -19,7 +19,7 @@ files=(
   db/bootstrap/roles.sql
   db/bootstrap/database.sql
 )
-# Verify the image signatures the server is about to pull (cosign on this laptop; see docs/DEPLOY.md §7).
+# Verify the image signatures the server is about to pull (cosign on this workstation; see docs/DEPLOY.md §7).
 ssh "$target" "sudo grep -E '^[A-Z0-9_]+_IMAGE=' /etc/actevidence/actevidence.env" | infra/deploy/verify-images.sh -
 
 rsync -av --relative --chmod=Du=rwx,Dg=rx,Do=,Fu=rw,Fg=r,Fo= "${files[@]}" "$target:/opt/actevidence/"
