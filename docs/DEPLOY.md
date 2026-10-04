@@ -190,8 +190,9 @@ The same request with a `Cf-Ray` header must return 404.
 
 ## 11. Alerts
 
-1. Healthchecks.io → two checks: **host** (period 10 minutes, grace 20 minutes) and **backup** (period
-   1 day, grace 2 hours). Email integration on. Put their ping URLs in `/etc/actevidence/alerts.env`.
+1. Healthchecks.io (account `barbaros@actevidence.tech`, as is UptimeRobot's; alerts go there) → two checks:
+   **host** (period 10 minutes, grace 20 minutes) and **backup** (period 1 day, grace 2 hours). Email
+   integration on. Put their ping URLs in `/etc/actevidence/alerts.env`.
 2. `sudo systemctl start actevidence-host-checks` and see the host check turn green.
 3. UptimeRobot → HTTP(s) monitor on `https://api.actevidence.tech/healthz`, every 5 minutes, email alert.
 4. Test once: stop the API (`$C stop api`) and wait for both alerts; start it again.
