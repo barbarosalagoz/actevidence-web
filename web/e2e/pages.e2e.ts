@@ -146,7 +146,7 @@ test('security headers and a strict CSP without unsafe-inline', async ({ request
     expect(csp).not.toContain('unsafe-inline');
     expect(csp).not.toContain('unsafe-eval');
     // Launch value; raised once the site has run a week without problems (docs/DEPLOY.md).
-    expect(h['strict-transport-security']).toBe('max-age=86400; includeSubDomains');
+    expect(h['strict-transport-security']).toBe('max-age=31536000; includeSubDomains');
     expect(h['x-content-type-options']).toBe('nosniff');
     expect(h['referrer-policy']).toBe('strict-origin-when-cross-origin');
     expect(h['permissions-policy']).toContain('camera=()');

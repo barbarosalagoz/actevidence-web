@@ -237,10 +237,9 @@ Cloudflare dashboard (My Profile → API Tokens); don't fall back to `wrangler l
 2. Cloudflare → SSL/TLS → Edge Certificates: *Always Use HTTPS* on.
 3. www → apex: DNS → `AAAA www 100::`, **proxied**; Rules → Redirect Rules → template *Redirect from WWW to
    Root* (301, preserve path and query).
-4. HSTS starts at `max-age=86400` without preload (`web/public/_headers`; live since 26 September 2026).
-   **Reminder: on or after 3 October 2026**, after one clean week, raise it to
-   `max-age=31536000; includeSubDomains` and redeploy. Preload comes later, and only as a deliberate
-   decision: it is hard to undo and binds every subdomain to HTTPS.
+4. HSTS is `max-age=31536000; includeSubDomains` without preload (`web/public/_headers`): one day from
+   26 September 2026, raised to one year on 4 October 2026 after a clean week. Preload comes later, and
+   only as a deliberate decision: it is hard to undo and binds every subdomain to HTTPS.
 5. **After every deploy:** Actions → *live-check* → *Run workflow*. It checks every page in both
    languages, `/pricing/` included, on the live site. (The Turkish site and `/pricing/` were first deployed
    on 1 October 2026; the temporary `new_pages` switch is gone.)

@@ -54,7 +54,7 @@ jobs:
           loc=$(curl -sI "https://www.actevidence.tech/imprint/?a=1" | tr -d '\r' | awk -F': ' 'tolower($1)=="location"{print $2}')
           echo "www -> $loc"; [ "$loc" = "https://actevidence.tech/imprint/?a=1" ] || fail=1
           h=$(curl -sI "$LIVE_BASE/" | tr -d '\r')
-          for want in 'strict-transport-security: max-age=86400; includeSubDomains' \
+          for want in 'strict-transport-security: max-age=31536000; includeSubDomains' \
             "content-security-policy: default-src 'self'" 'x-content-type-options: nosniff' \
             'x-frame-options: DENY' 'referrer-policy: strict-origin-when-cross-origin' \
             'permissions-policy: ' 'cross-origin-opener-policy: same-origin'; do
