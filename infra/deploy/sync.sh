@@ -22,5 +22,8 @@ files=(
 # Verify the image signatures the server is about to pull (cosign on this workstation; see docs/DEPLOY.md §7).
 ssh "$target" "sudo grep -E '^[A-Z0-9_]+_IMAGE=' /etc/actevidence/actevidence.env" | infra/deploy/verify-images.sh -
 
-rsync -av --relative --chmod=Du=rwx,Dg=rx,Do=,Fu=rw,Fg=r,Fo= "${files[@]}" "$target:/opt/actevidence/"
+# World-readable on purpose: none of these files is secret, and the containers read them as their own
+# users (PostgreSQL as uid 70: the init scripts, pg_hba.conf and the bootstrap SQL; cloudflared as
+# 65532: the ingress), who are neither the deploy user nor in the actevidence group. Writable by deploy only.
+rsync -av --relative --chmod=Du=rwx,Dg=rx,Do=rx,Fu=rw,Fg=r,Fo=r "${files[@]}" "$target:/opt/actevidence/"
 ssh "$target" "sudo systemctl restart actevidence.service && sudo systemctl --no-pager status actevidence.service | head -5"
