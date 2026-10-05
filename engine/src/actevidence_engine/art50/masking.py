@@ -16,9 +16,11 @@ Detection is rule-based and errs towards masking:
   - AI-product names from vendors.json (Fin, Lyro, ...), AI words and role nouns
     ("Assistant", "Support") are never treated as names: they are the evidence.
 
-When a greeting looks personal but no name can be isolated (an introduction followed by
-a lower-case word that is not a common word, or by nothing at all), the result is
-NEEDS_REVIEW: the text is kept as seen, and staff review it before anything else.
+When a greeting looks personal but no name can be isolated, the result is NEEDS_REVIEW
+and staff see it first. The suspect word (an introduction followed by a lower-case word
+that is not a common word) is masked all the same, so it never reaches storage; when the
+introduction is followed by nothing at all, nothing can be masked in the text and the
+scanner blacks out the whole greeting and header in the screenshot instead.
 """
 
 from __future__ import annotations
@@ -73,6 +75,11 @@ _STRONG_INTROS = [
     r"mitt namn är",
     r"du pratar med",
     r"du chattar med",
+    # tr
+    r"ben",
+    r"benim adım",
+    r"adım",
+    r"ismim",
 ]
 # Introductions that are also ordinary phrases ("This is great", "C'est parti"): only a
 # capitalised word after them is taken as a name, and nothing else is flagged.
@@ -105,6 +112,9 @@ en ett din er här glad tillgänglig gärna
 hello hi hey welcome greetings good morning afternoon evening hallo hoi goedemorgen goedemiddag bonjour bonsoir
 salut guten tag moin hej hejsan god dag thanks thank
 i i'm i’m we we're we’re you it it's it’s he she they
+bir bu şu siz size sizin sizlere burada buradayım yardımcı yardım destek ekibi ekibinden müşteri hizmetleri hizmetler
+asistan asistanım asistanınız asistanınızım sanal dijital akıllı yapay zekâ zeka zekâyım zekayım hemen şimdi her nasıl
+için ile merhaba selam hoş hoşgeldiniz iyi günler günaydın teşekkürler mağaza mağazanın şirket sohbet
 """.split()
 )
 
@@ -142,6 +152,17 @@ _NOT_NAME_TITLES = {w.capitalize() for w in _NOT_NAMES} | {
     "Salut",
     "Hej",
     "Moin",
+    "Merhaba",
+    "Selam",
+    "Yapay",
+    "Zekâ",
+    "Zeka",
+    "Asistan",
+    "Destek",
+    "Müşteri",
+    "Sanal",
+    "Dijital",
+    "Akıllı",
 }
 
 _WORD = r"[^\W\d_][\w'’.-]*"
@@ -203,17 +224,20 @@ class MaskResult:
 
 
 def find_names(text: str, keep: set[str] | frozenset[str] = frozenset()) -> tuple[list[str], str | None]:
-    """(names found, needs-review reason or None) for one text."""
+    """(names to mask, needs-review reason or None) for one text. With a reason, the list still holds the
+    suspect word, if there is one: it is masked, and a person checks the result."""
     text = _norm(text)
     keep = set(keep)
     names: list[str] = []
     review: str | None = None
     for m in _STRONG_RE.finditer(text):
         found = _names_after(m.group(1), m.group(2), keep)
+        suspect = _strip(m.group(1))
         if found:
             names += found
-        elif not m.group(1)[0].isupper() and _strip(m.group(1)).lower() not in _NOT_NAMES:
+        elif not suspect[0].isupper() and suspect.lower() not in _NOT_NAMES and find_disclosure({"header": suspect}) is None:
             review = "introduction followed by a lower-case word that may be a name"
+            names.append(suspect)
     for m in _WEAK_RE.finditer(text):
         names += _names_after(m.group(1), m.group(2), keep)
     for rx in (_HERE_RE, _AUTHOR_RE):
@@ -239,12 +263,15 @@ def mask_names(texts: dict[str, str | None], keep: set[str] | frozenset[str] = f
             if review:
                 reasons.append(review)
     unique = sorted(set(names), key=lambda n: (-len(n), n))
+    masked = dict(texts)
     if unique:
         rx = re.compile(r"(?<![\w-])(?:" + "|".join(re.escape(n) for n in unique) + r")(?![\w-])")
         masked = {k: (rx.sub(NAME_TOKEN, _norm(v)) if v else v) for k, v in texts.items()}
         # Adjacent masks ("[name] [name]") read as one name.
         masked = {k: (re.sub(r"\[name\](?:\s+\[name\])+", NAME_TOKEN, v) if v else v) for k, v in masked.items()}
-        return MaskResult(masked, tuple(unique), NameDetection.MASKED)
     if reasons:
-        return MaskResult(dict(texts), (), NameDetection.NEEDS_REVIEW, reasons[0])
-    return MaskResult(dict(texts), (), NameDetection.NONE)
+        # Uncertain: whatever could be masked is masked, and a person checks before anything else.
+        return MaskResult(masked, tuple(unique), NameDetection.NEEDS_REVIEW, reasons[0])
+    if unique:
+        return MaskResult(masked, tuple(unique), NameDetection.MASKED)
+    return MaskResult(masked, (), NameDetection.NONE)

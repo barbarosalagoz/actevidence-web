@@ -11,6 +11,7 @@ from __future__ import annotations
 import csv
 import functools
 import http.server
+import json
 import re
 import threading
 from pathlib import Path
@@ -42,6 +43,9 @@ SITES = [
     "named_agent",
     "lowercase_intro",
     "unlocatable_name",
+    "turkish_disclosure",
+    "unsupported_language",
+    "login_wall",
 ]
 
 
@@ -112,7 +116,8 @@ def test_intercom_fin_without_disclosure_is_absent_with_evidence(results):
     assert r.greeting_text == "Hi! How can I help?"
     assert r.disclosure is Disclosure.ABSENT and not r.obvious_ai
     assert r.finding_sentence == (
-        "The chat assistant on intercom-fin-no-disclosure.test greets visitors with 'Hi! How can I help?' and does not say it is an AI."
+        "On one desktop load of intercom-fin-no-disclosure.test, the chat assistant's first message was 'Hi! How can I help?'. "
+        "Neither that message nor the widget's header or launcher said it is an AI."
     )
     assert (run_dir / r.evidence_screenshot).is_file()
 
@@ -133,6 +138,31 @@ def test_human_only_livechat_is_not_ai(results):
 def test_site_with_no_widget(results):
     r = results[0]["no_widget"]
     assert r.status is Status.OK and r.widget_vendor == "none" and r.disclosure is Disclosure.UNKNOWN
+    assert r.error == "no chat widget seen in one desktop load"  # never a silent clean record
+
+
+# ---- the audit cases of 5 October 2026 (docs/audit-2026-10-05): language, journeys, wording ----------
+
+
+def test_turkish_disclosure_is_present_not_a_finding(results):
+    r = results[0]["turkish_disclosure"]
+    assert r.status is Status.OK and r.ai_likely is AiLikely.YES
+    assert r.disclosure is Disclosure.PRESENT and r.disclosure_phrase and r.finding_sentence is None
+
+
+def test_a_language_without_a_phrase_list_is_unknown_not_absent(results):
+    recs, run_dir = results
+    r = recs["unsupported_language"]
+    assert r.status is Status.OK and r.ai_likely is AiLikely.YES and r.greeting_text
+    assert r.disclosure is Disclosure.UNKNOWN and r.finding_sentence is None
+    ev = json.loads((run_dir / "evidence" / r.domain / "evidence.json").read_text())
+    assert ev["page_lang"] == "pl" and "language" in ev["decision"]["reason"]
+
+
+def test_a_login_wall_is_not_a_clean_result(results):
+    r = results[0]["login_wall"]
+    assert r.status is Status.OK and r.widget_vendor == "unknown" and r.disclosure is Disclosure.UNKNOWN
+    assert r.error and "not observed" in r.error and "login" in r.error
 
 
 def test_robots_blocked_site_is_never_loaded(results, server):
@@ -190,10 +220,14 @@ def test_masking_test_is_not_vacuous(tmp_path):
     assert _green_pixels(tmp_path / "x.png") == 1
 
 
-def test_personal_greeting_without_a_readable_name_needs_review(results):
-    r = results[0]["lowercase_intro"]
+def test_personal_greeting_without_a_readable_name_needs_review_and_is_masked_anyway(results):
+    recs, run_dir = results
+    r = recs["lowercase_intro"]
     assert r.name_detection.value == "needs_review"
-    assert r.greeting_text == "hi, i'm sarah! how can i help?"
+    assert r.greeting_text == "hi, i'm [name]! how can i help?"  # the suspect word never reaches storage
+    assert "sarah" not in (run_dir / "evidence" / r.domain / "evidence.json").read_text()
+    assert "sarah" not in (r.finding_sentence or "")
+    assert r.evidence_screenshot and _green_pixels(run_dir / r.evidence_screenshot) == 0
 
 
 def test_a_name_that_cannot_be_located_blacks_out_the_whole_greeting(results):

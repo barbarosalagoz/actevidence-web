@@ -40,7 +40,7 @@ through the SSRF egress proxy (docs/SECURITY.md, B6). Nothing launches a browser
 4. Opens the widget by clicking the vendor's own launcher, and reads the greeting
    exactly as shown.
 5. Looks for disclosure in the greeting, the widget header and the launcher label,
-   in English, Dutch, French, Swedish and German, in two tiers:
+   in English, Dutch, French, Swedish, German and Turkish, in two tiers:
    - **strong** (`AI`, `KI`, `IA` as capitalised whole words; "artificial intelligence",
      "chatbot", "bot", "KI-Assistent", "assistant IA", "robot conversationnel" and so
      on): disclosure **present**.
@@ -49,8 +49,12 @@ through the SSRF egress proxy (docs/SECURITY.md, B6). Nothing launches a browser
      say the assistant is an AI, so these rows go to manual review instead of being called
      either way.
    - none: **absent**, but only if the greeting was captured **and** a screenshot was
-     saved. With anything less the result is **unknown**. This is enforced when the
-     record is built (`models.ScanRecord`), not only by convention.
+     saved **and** the page is one the phrase lists can judge. A page that declares a
+     language without a phrase list (`<html lang>`), or a greeting in a non-Latin script,
+     is **unknown** with the reason recorded: the lists cannot say "absent" for a
+     language they do not cover (`phrases.unsupported_language`). The greeting-and-
+     screenshot rule is enforced when the record is built (`models.ScanRecord`), not
+     only by convention.
 6. If the widget's own name or header says AI ("AI Assistant"), `obvious_ai` is true
    and disclosure is **present**.
 
@@ -65,7 +69,11 @@ through the SSRF egress proxy (docs/SECURITY.md, B6). Nothing launches a browser
   seen. That is still the right moment to test, because the obligation applies "from
   the start of the first interaction" (below). A bot that discloses only after the
   first question has already missed that moment.
-- **Other pages.** Only the homepage is loaded.
+- **Other pages.** Only the homepage is loaded. If the site sends the browser to another
+  page on the same host (a login wall, a redirect), the record says so (`error`:
+  "login page shown…" or "redirected within the site to …; the requested page was not
+  observed") with `widget_vendor = unknown`, never a clean "no widget" record. A page that
+  was observed and showed no widget says "no chat widget seen in one desktop load".
 - **Whether anything is lawful.** See "Wording" below.
 
 ## Legal scope, with sources
@@ -100,15 +108,16 @@ The scanner reports what it observed and nothing else. It never says that a comp
 "violates" the law or is "non-compliant", and never mentions fines. The finding
 sentence has one shape:
 
-> The chat assistant on example.com greets visitors with 'Hi! How can I help?' and does not say it is an AI.
+> On one desktop load of example.com, the chat assistant's first message was 'Hi! How can I help?'. Neither that message nor the widget's header or launcher said it is an AI.
 
-It exists only when disclosure is `absent` and AI likely is `yes`. It is checked
-against a list of legal-conclusion words (`finding.BANNED_WORDS`: violate, illegal,
-non-compliant, fine, breach, penalty and their forms). If the greeting itself
-contains one ("Hope you're doing fine!"), the greeting is not quoted in the sentence
-and stays verbatim in the evidence file. The general wording for a positive
-finding, when a sentence is not used, is: "We could not see an AI disclosure in the
-chat assistant's first message."
+It names what was observed and nothing more: one desktop load, the first message, the
+widget's header and its launcher. It exists only when disclosure is `absent` and AI likely
+is `yes`. It is checked against a list of legal-conclusion words (`finding.BANNED_WORDS`:
+violate, illegal, non-compliant, fine, breach, penalty and their forms). If the greeting
+itself contains one ("Hope you're doing fine!"), the greeting is not quoted in the sentence
+and stays verbatim in the evidence file. The general wording for a positive finding, when a
+sentence is not used, is: "We could not see an AI disclosure in the chat assistant's first
+message".
 
 ## Behaviour rules
 
@@ -119,7 +128,7 @@ chat assistant's first message."
 | User agent names ActEvidence with a contact URL | `Mozilla/5.0 (compatible; ActEvidenceArt50Scan/0.1.0; +https://actevidence.tech)` |
 | Never submit, log in, type, or message a bot | The only click is on a known vendor's launcher. The generic fallback is never clicked, and neither are consent banners. An init script cancels every form submission. A test fails if `scanner.py` calls fill, type, press, keyboard, check, select_option, set_input_files, dispatch_event, tap, dblclick or submit. Another test puts the launcher inside a form and asserts the form is never submitted; it fails if the guard is removed. |
 | No personal data | The screenshot is cropped to the widget, and every image inside it is blacked out before it is saved (staff photos are personal data); the unmasked capture is deleted. A widget covering more than 70% of the viewport is not screenshotted. No cookies, HTML or full widget text are stored, only the greeting, header and launcher label, with staff names masked (below). |
-| Staff names are masked (approved) | Names in the greeting, header and launcher label ("Hi, I'm Sarah from Acme") become `[name]` in every stored text, the finding sentence and the evidence file, and their glyphs are blacked out in the screenshot. If a name is shown but cannot be located on screen, the whole greeting and header are blacked out; if even that fails, no screenshot is kept (so disclosure cannot be `absent`). AI-product names (Fin, Lyro, ...) and AI wording are evidence and are never masked. A greeting that looks personal but has no name the rules can isolate ("hi, i'm sarah") is stored with `name_detection = needs_review` and is first in the staff review queue. Rules: `masking.py`; tests: `test_masking.py` and a pixel check on real screenshots. |
+| Staff names are masked (approved) | Names the rules detect in the greeting, header and launcher label ("Hi, I'm Sarah from Acme") become `[name]` in every stored text, the finding sentence and the evidence file, and their glyphs are blacked out in the screenshot. If a name is shown but cannot be located on screen, the whole greeting and header are blacked out; if even that fails, no screenshot is kept (so disclosure cannot be `absent`). AI-product names (Fin, Lyro, ...) and AI wording are evidence and are never masked. A greeting that looks personal but has no name the rules can isolate ("hi, i'm sarah") is stored with `name_detection = needs_review` and is first in the staff review queue; the suspect word is masked all the same and the whole greeting and header are blacked out in the screenshot, so the uncertain case never stores more than the certain one. A name with no introduction cue at all is still not detected. Rules: `masking.py`; tests: `test_masking.py` and a pixel check on real screenshots. |
 | Isolated browser, filtered network | Chromium runs with its own sandbox in a container with no capabilities, a read-only filesystem and no route anywhere except the egress proxy. The proxy refuses private, loopback, link-local, CGNAT, metadata, multicast and reserved addresses (IPv4 and IPv6), internal names and ports other than 80/443, pins each connection to the address it checked (DNS rebinding), and checks every redirect hop and subresource on its own. |
 | 45 s per site, at most one retry | One deadline per attempt. A failure is retried once, then recorded `failed`. A resumed run never rescans a finished domain. |
 | No consent clicks | If a consent banner is visible and no widget is, the row is `status=ok`, `widget_vendor=unknown`, `error=hidden behind consent banner`. The run summary counts these. |
@@ -177,10 +186,15 @@ Output, in the run directory:
 - **Launchers inside cross-origin frames** are clicked through Playwright's frame
   access. A launcher the signatures do not know is never clicked, so its greeting is
   not captured and disclosure stays `unknown`.
-- **Desktop only.** A manual review also checks a mobile-landscape viewport,
-  where a disclosure can scroll out of view. v1 does not.
+- **Desktop only.** v1 loads a 1440×900 desktop viewport and nothing else. A result is
+  not a mobile web or native app result.
+- **Six languages.** The phrase lists cover English, Dutch, French, Swedish, German and
+  Turkish. A page that declares another language, or a greeting in another script, is
+  recorded `unknown`, not `absent`. A page with no language tag whose greeting is in a
+  Latin-script language outside the six can still be recorded `absent`; the reviewer
+  reads the evidence.
 - **Name detection is rule-based.** It catches introductions ("I'm", "my name is",
-  "ik ben", "je m'appelle", "ich heiße", "jag heter", ...), "Sarah here", "Sarah from
+  "ik ben", "je m'appelle", "ich heiße", "jag heter", "ben", "adım", ...), "Sarah here", "Sarah from
   Acme" and author prefixes, and it errs towards masking (a company name after "this is"
   is masked too). A name with no such cue (a bare "Sarah" in a greeting that names nobody
   else) is not detected. That is why every finding is reviewed by a person, and why

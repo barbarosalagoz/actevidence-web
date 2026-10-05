@@ -21,7 +21,7 @@
   "label_engine": "Engine version",
   "hash_note": "The hash identifies the exact content a person reviewed and approved. The same content always gives the same hash; any change gives a different one.",
   "method_heading": "How the review was done",
-  "method_body": "A person reviewed the customer-facing AI assistant on the site named above, as a visitor sees it, in an isolated browser. Each finding records what was observed on the date stated and nothing else. Personal names seen in the chat were masked before anything was stored.",
+  "method_body": "An isolated desktop browser loaded the page named above once, opened the chat widget by its own launcher and recorded its first message, header and launcher label as a visitor would see them. A member of the ActEvidence team reviewed that evidence and approved each finding before release. Each finding records what was observed on the date stated and nothing else. Names the tool's rules detected were masked before anything was stored.",
   "limitations_heading": "Scope and limitations",
   "findings_heading": "Findings",
   "finding_title": "Finding {n} · {control}",

@@ -55,14 +55,24 @@ def _quote(greeting: str) -> str:
     return g if len(g) <= MAX_QUOTE else g[: MAX_QUOTE - 1].rstrip() + "…"
 
 
+SURFACES = "Neither that message nor the widget's header or launcher said it is an AI."
+
+
 def finding_sentence(domain: str, greeting: str) -> str:
-    """One factual English sentence. If the greeting itself contains a banned word (a greeting can say
+    """Two factual English sentences, limited to what was observed: one desktop load, the first message, the
+    widget's header and its launcher. If the greeting itself contains a banned word (a greeting can say
     "Hope you're doing fine!"), it is not quoted: the evidence JSON still holds it verbatim."""
     quoted = _quote(greeting).replace("'", "’")
-    sentence = f"The chat assistant on {domain} greets visitors with '{quoted}' and does not say it is an AI."
+    sentence = f"On one desktop load of {domain}, the chat assistant's first message was '{quoted}'. {SURFACES}"
     if legal_conclusion_words(sentence):
-        sentence = f"The chat assistant on {domain} does not say it is an AI in its first message (greeting quoted in the evidence file)."
+        sentence = (
+            f"On one desktop load of {domain}, neither the chat assistant's first message nor the widget's header or launcher "
+            "said it is an AI (first message quoted in the evidence file)."
+        )
     if legal_conclusion_words(sentence):  # the domain itself, e.g. fine.nl
-        sentence = "The chat assistant on this site does not say it is an AI in its first message (domain and greeting in the evidence file)."
+        sentence = (
+            "On one desktop load of this site, neither the chat assistant's first message nor the widget's header or launcher "
+            "said it is an AI (domain and first message in the evidence file)."
+        )
     assert_no_legal_conclusion(sentence)
     return sentence
