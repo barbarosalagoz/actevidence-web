@@ -4,24 +4,25 @@ export const home: Copy['home'] = {
   meta: {
     title: 'ActEvidence · Madde 50 incelemesi ve uygulamalı eğitim',
     description:
-      'Müşteriyle konuşan yapay zekâ için Madde 50 incelemesi ve uygulamalı eğitim. Her bulguyu bir uzman kontrol eder. Hukuki görüş değildir.',
+      'Uygulamalı Madde 50 eğitimi ile web sitenizin herkese açık bir sayfasındaki sohbet asistanı için yayından önce insan incelemesinden geçen bir Madde 50 incelemesi. Hukuki görüş değildir.',
   },
   hero: {
     eyebrow: 'AB Yapay Zekâ Yasası · Madde 50 şeffaflığı',
     title: 'Müşteriyle konuşan yapay zekâ için Madde 50 incelemesi ve uygulamalı eğitim.',
-    lede: 'Sohbet botunuzu ve yapay zekâ içeriklerinizi kullanıcının gözünden inceliyoruz. Her bulguyu bir uzman kontrol ediyor. Size bir düzeltme listesi ve tarihli bir kanıt dosyası veriyoruz.',
+    lede: 'ActEvidence, ekiplerin yapay zekâ sistemleri için hangi Madde 50 şeffaflık sorularının geçerli olduğunu anlamasına yardımcı olur; herkese açık bir sayfadaki sohbet asistanının ziyaretçiye ne gösterdiğini kaydeder ve incelenenin özetle kilitlenmiş kanıtını saklar.',
     primaryCta: 'Madde 50 incelemesi talep edin',
     secondaryCta: 'Ekip atölyesi planlayın',
     note: 'Teknik hazırlık hizmetidir, hukuki görüş değildir.',
   },
   reportCard: {
-    title: 'Yardım merkezi sohbet asistanı',
-    meta: 'Örnek Perakende (kurgusal) · Web + iOS · Uygulayıcı (deployer), muhtemelen sağlayıcı (provider)',
+    title: 'Ana sayfadaki sohbet asistanı',
+    meta: 'Örnek Perakende (kurgusal) · herkese açık tek sayfa · masaüstü',
+    // Etiket ve değer; gerçek raporun bulgu alanlarıyla aynı sırada.
     rows: [
-      'İlk mesajda yapay zekâ bilgilendirmesi',
-      'Bilgilendirme açık ve ayırt edilebilir',
-      'Web’de ve uygulamada tutarlılık',
-      'Duygu tanıma: kullanılmıyor',
+      ['Yapay zekâ asistanı olması muhtemel', 'Evet'],
+      ['İlk mesajda yapay zekâ bilgilendirmesi', 'Yok'],
+      ['Ziyaretçi için açık', 'Hayır'],
+      ['Sohbet aracı', 'Intercom'],
     ],
     caption: 'Kurgusal verilerle hazırlanmış temsili örnek.',
     captionLink: 'Örnek raporun tamamını görün',
@@ -36,7 +37,7 @@ export const home: Copy['home'] = {
       },
       {
         title: 'Mühendislik',
-        text: 'İşaretlemenin ya da bilgilendirmenin geliştirme tarafında ne anlama geldiğini öğrenin. Hangi soruların model tedarikçinize ait olduğunu görün.',
+        text: 'İlk mesajdaki bilgilendirmenin geliştirme tarafında ne anlama geldiğini öğrenin. Hangi soruların sohbet aracı tedarikçinize ait olduğunu görün.',
       },
       {
         title: 'Müşteri desteği',
@@ -54,13 +55,13 @@ export const home: Copy['home'] = {
   },
   reviewed: {
     eyebrow: 'Neyi inceliyoruz',
-    title: 'Müşteriyle buluşan tek bir yapay zekâ sistemi ya da akışı, kullanıcının deneyimlediği hâliyle.',
-    intro: 'İnceleme bir politika belgesine değil, gerçek kullanıcı yolculuğuna bakar. Ürününüze göre tipik örnekler:',
+    title: 'Herkese açık tek bir sayfadaki sohbet asistanı, ziyaretçinin gördüğü hâliyle.',
+    intro: 'İnceleme bir politika belgesine değil, sayfanın gösterdiğine bakar:',
     items: [
-      'Web sitenizdeki, uygulamanızdaki ya da destek hattınızdaki sohbet veya sesli asistan',
-      'Kullanıcılar için görsel, ses, video ya da metin üreten bir özellik',
-      'Kullanıyorsanız duygu tanıma ya da biyometrik kategorilendirme özellikleri',
-      'Deepfake içerik ya da kamu yararını ilgilendiren konularda kamuoyunu bilgilendirmek için yayımlanan, yapay zekâ ile üretilmiş metin',
+      'Web sitenizin herkese açık bir sayfası, yalıtılmış bir masaüstü tarayıcıda bir kez yüklenir',
+      'Aracımızın tanıdığı bir tedarikçinin sohbet aracı, kendi düğmesiyle açılır',
+      'İlk mesajı, başlığı ve düğme metni; İngilizce, Felemenkçe, Fransızca, İsveççe ya da Almanca',
+      'Kanıt olarak maskelenmiş bir ekran görüntüsü ve metinler; yayından önce ekibimizden bir kişi inceler',
     ],
   },
   steps: {
@@ -69,26 +70,26 @@ export const home: Copy['home'] = {
     items: [
       {
         name: 'Tara',
-        text: 'Sistemi ve bağlamını ortaya koyarız: kim sağlıyor, kim kullanıma sunuyor, kullanıcılar onunla nerede karşılaşıyor.',
+        text: 'Aracımız sayfayı yalıtılmış bir masaüstü tarayıcıda açar, sohbet aracını başlatır.',
       },
       {
         name: 'Doğrula',
-        text: 'Kullanıcının gördüğü akışı adım adım izleriz. Akışla ilgili Madde 50 sorularına göre kanıt kaydederiz.',
+        text: 'Ekibimizden bir kişi kanıtı okur; gözlemi onaylar ya da reddeder.',
       },
       {
         name: 'Düzelt',
-        text: 'Öncelik sırasına göre, uygulanabilir adımları birlikte belirleriz: metin, yerleşim, zamanlama, işaretleme ve sorumlular.',
+        text: 'İlk mesajda neyi değiştireceğinize siz karar verirsiniz. Sonrasında sayfayı yeniden kontrol edebiliriz.',
       },
       {
         name: 'Kanıtla',
-        text: 'Elinizde bir bulgu ve kanıt raporu kalır. Kurum içinde paylaşabilir, ürün değiştiğinde yeniden bakabilirsiniz.',
+        text: 'Özetle kilitlenmiş bulgu ve kanıt raporu elinizde kalır; Türkçe ve İngilizce.',
       },
     ],
   },
   receive: {
     eyebrow: 'Neler teslim ediyoruz',
     title: 'Ekibinizin harekete geçebileceği bir rapor.',
-    intro: 'Her inceleme yazılı bir raporla ve raporu birlikte ele aldığımız bir görüşmeyle biter.',
+    intro: 'Her inceleme yazılı bir raporla biter: gözlem, özetli kanıt; insan onayından sonra yayımlanır.',
     cta: 'Örnek raporu görün',
     pricingCta: 'Fiyatları görün',
     limitsTitle: 'İnceleme neleri sağlamaz',
@@ -98,7 +99,7 @@ export const home: Copy['home'] = {
   applicability: {
     eyebrow: 'Uygulama alanı',
     title: 'Madde 50, her yapay zekâ kullanımına aynı şekilde uygulanmaz.',
-    text: 'Bir yükümlülüğün sizi ilgilendirip ilgilendirmediği üç şeye bağlıdır. İnceleme, bunları açık varsayımlar olarak yazıya dökerek başlar. Böylece avukatınızla birlikte kontrol edebilirsiniz.',
+    text: 'Bir yükümlülüğün sizi ilgilendirip ilgilendirmediği üç şeye bağlıdır. İnceleme bunlara karar vermez: yazıya dökün, avukatınızla birlikte kontrol edin.',
     factors: [
       {
         title: 'Sistem',
@@ -106,7 +107,7 @@ export const home: Copy['home'] = {
       },
       {
         title: 'Rol',
-        text: 'Madde 50 bazı yükümlülükleri yapay zekâ sistemlerinin sağlayıcılarına, bazılarını uygulayıcılarına yükler. Aynı şirket bunlardan biri, diğeri ya da ikisi birden olabilir.',
+        text: 'Madde 50 bazı yükümlülükleri yapay zekâ sistemlerinin sağlayıcılarına (provider), bazılarını uygulayıcılarına (deployer) yükler. Aynı şirket bunlardan biri, diğeri ya da ikisi birden olabilir.',
       },
       {
         title: 'Kullanım senaryosu',
@@ -127,8 +128,8 @@ export const home: Copy['home'] = {
     cta: 'Atölyeyi inceleyin',
   },
   final: {
-    title: 'Tek bir sistemle başlayın.',
-    text: 'Hangi yapay zekâ sistemini ya da akışı incelememizi istediğinizi yazın. Önce bir kapsam kontrolü yaparız. Sistemi, akışı ve fiyatı birlikte netleştiririz.',
+    title: 'Tek bir sayfayla başlayın.',
+    text: 'Sohbet asistanının bulunduğu sayfayı yazın. Önce bir kapsam kontrolü yaparız. Sayfayı, aracı ve fiyatı birlikte netleştiririz.',
     primaryCta: 'Madde 50 incelemesi talep edin',
     secondaryCta: 'Ekip atölyesi planlayın',
   },

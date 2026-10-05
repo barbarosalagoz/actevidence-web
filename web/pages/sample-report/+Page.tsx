@@ -1,14 +1,9 @@
 import { PageHero } from '@/components/layout/PageHero';
 import { FictionalBadge } from '@/components/report/FictionalBadge';
-import { FindingsTable } from '@/components/report/FindingsTable';
 import { ButtonLink } from '@/components/ui/ButtonLink';
-import { StatusPill } from '@/components/ui/StatusPill';
 import { priceOf } from '@/config/pricing';
 import { useCopy, useLocale, useRoutes } from '@/i18n';
-import type { Status } from '@/lib/status';
 import s from './page.module.css';
-
-const statuses: Status[] = ['missing', 'review', 'done'];
 
 function SectionTitle({ id, n, children }: { id: string; n: number; children: string }) {
   return (
@@ -18,35 +13,32 @@ function SectionTitle({ id, n, children }: { id: string; n: number; children: st
   );
 }
 
+function Rows({ rows, label }: { rows: readonly (readonly string[])[]; label: string }) {
+  return (
+    <dl className={s.reportSummary} aria-label={label}>
+      {rows.map(([k = '', v = '']) => (
+        <div key={k}>
+          <dt>{k}</dt>
+          <dd className={/^[0-9a-f-]{32,}$|^\d+$|SHA-256|^\d{4}-\d{2}-\d{2}/.test(v) ? 'mono' : undefined}>{v}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+// The page mirrors the released PDF (report/src/actevidence_report/render.py): cover, report details,
+// method, scope and limitations, findings, evidence, and the footer every page carries.
 export default function Page() {
-  const { sampleReport: r } = useCopy();
+  const { sampleReport: r, ui } = useCopy();
   const to = useRoutes();
   const review = priceOf(useLocale(), 'review');
   const l = r.labels;
-  const h = r.header;
-  const col = l.evidenceColumns;
-
-  const counts = statuses.map((status) => ({
-    status,
-    count: r.findings.items.filter((f) => f.status === status).length,
-  }));
-  const summary: [string, string, boolean][] = [
-    [l.summary.reportId, h.reportId, true],
-    [l.summary.client, h.client, false],
-    [l.summary.system, h.system, false],
-    [l.summary.channels, h.channels, false],
-    [l.summary.markets, h.markets, false],
-    [l.summary.reviewed, h.reviewed, false],
-    [l.summary.version, h.version, true],
-  ];
   const toc: [string, string][] = [
-    ['scope', r.scope.title],
-    ['flow', r.flow.title],
+    ['details', r.details.title],
+    ['method', r.method.title],
+    ['limitations', r.limitations.title],
     ['findings', r.findings.title],
     ['evidence', r.evidence.title],
-    ['actions', r.actions.title],
-    ['call', r.call.title],
-    ['limits', r.limits.title],
   ];
   // The amount lives in src/config/pricing.ts only; the copy holds the sentence around it.
   const priceLine = r.cta.price.replace('{price}', review.price).replace('{unit}', review.unit ?? '');
@@ -62,24 +54,11 @@ export default function Page() {
         <article className={s.report} aria-labelledby="report-title">
           <header className={s.reportHeader}>
             <FictionalBadge />
-            <h2 id="report-title">
-              {l.reportTitlePrefix} {h.system}
-            </h2>
-            <dl className={s.reportSummary}>
-              {summary.map(([k, v, mono]) => (
-                <div key={k}>
-                  <dt>{k}</dt>
-                  <dd className={mono ? 'mono' : undefined}>{v}</dd>
-                </div>
-              ))}
-            </dl>
-            <div className={s.reportCounts} aria-label={l.counts}>
-              {counts.map((c) => (
-                <span key={c.status} className={s.reportCount}>
-                  <StatusPill status={c.status} /> <span className="mono">×{c.count}</span>
-                </span>
-              ))}
-            </div>
+            <h2 id="report-title">{r.cover.title}</h2>
+            <p className="muted">{r.cover.subtitle}</p>
+            <p className={`mono ${s.coverLine}`}>{r.cover.status}</p>
+            <p className={`mono ${s.coverLine}`}>{r.cover.dates}</p>
+            <p className={`mono ${s.coverLine}`}>{r.cover.hash}</p>
           </header>
 
           <nav className={s.reportToc} aria-label={l.toc}>
@@ -92,136 +71,54 @@ export default function Page() {
             </ol>
           </nav>
 
-          <section className={s.reportSection} aria-labelledby="scope">
+          <section className={s.reportSection} aria-labelledby="details">
             <FictionalBadge />
-            <SectionTitle id="scope" n={1}>
-              {r.scope.title}
+            <SectionTitle id="details" n={1}>
+              {r.details.title}
             </SectionTitle>
-            <div className={s.cols}>
-              <div>
-                <h4>{l.inScope}</h4>
-                <ul>
-                  {r.scope.inScope.map((i) => (
-                    <li key={i}>{i}</li>
-                  ))}
-                </ul>
-              </div>
-              <div>
-                <h4>{l.outOfScope}</h4>
-                <ul>
-                  {r.scope.outOfScope.map((i) => (
-                    <li key={i}>{i}</li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-            <h4>{l.assumptions}</h4>
-            <ul>
-              {r.scope.assumptions.map((i) => (
-                <li key={i}>{i}</li>
-              ))}
-            </ul>
+            <Rows rows={r.details.rows} label={r.details.title} />
+            <p className="muted">{r.details.hashNote}</p>
           </section>
 
-          <section className={s.reportSection} aria-labelledby="flow">
-            <FictionalBadge />
-            <SectionTitle id="flow" n={2}>
-              {r.flow.title}
+          <section className={s.reportSection} aria-labelledby="method">
+            <SectionTitle id="method" n={2}>
+              {r.method.title}
             </SectionTitle>
-            <ol className={`plain-list ${s.flow}`}>
-              {r.flow.steps.map((step) => (
-                <li key={step.id}>
-                  <span className="mono">{step.id}</span>
-                  {step.text}
-                </li>
-              ))}
-            </ol>
+            <p>{r.method.text}</p>
+          </section>
+
+          <section className={s.reportSection} aria-labelledby="limitations">
+            <SectionTitle id="limitations" n={3}>
+              {r.limitations.title}
+            </SectionTitle>
+            <p>{r.limitations.text}</p>
           </section>
 
           <section className={s.reportSection} aria-labelledby="findings">
             <FictionalBadge />
-            <SectionTitle id="findings" n={3}>
+            <SectionTitle id="findings" n={4}>
               {r.findings.title}
             </SectionTitle>
-            <FindingsTable findings={r.findings.items} />
+            <h4>{r.findings.heading}</h4>
+            <Rows rows={r.findings.rows} label={r.findings.heading} />
           </section>
 
           <section className={s.reportSection} aria-labelledby="evidence">
             <FictionalBadge />
-            <SectionTitle id="evidence" n={4}>
+            <SectionTitle id="evidence" n={5}>
               {r.evidence.title}
             </SectionTitle>
-            <div className="table-scroll" tabIndex={0} role="region" aria-label={l.evidenceTable}>
-              <table className={s.evidence}>
-                <thead>
-                  <tr>
-                    {[col.id, col.kind, col.where, col.captured, col.note, col.sha256].map((th) => (
-                      <th key={th} scope="col">
-                        {th}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {r.evidence.items.map((e) => (
-                    <tr key={e.id} id={e.id.toLowerCase()}>
-                      <th scope="row" className="mono">
-                        {e.id}
-                      </th>
-                      <td data-label={col.kind}>{e.kind}</td>
-                      <td data-label={col.where}>{e.where}</td>
-                      <td data-label={col.captured} className="mono">
-                        {e.captured}
-                      </td>
-                      <td data-label={col.note}>{e.note}</td>
-                      <td data-label={col.sha256} className="mono">
-                        {e.sha256}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-          <section className={s.reportSection} aria-labelledby="actions">
-            <FictionalBadge />
-            <SectionTitle id="actions" n={5}>
-              {r.actions.title}
-            </SectionTitle>
-            <ol className="plain-list">
-              {r.actions.items.map((a) => (
-                <li key={a.id} className={s.action}>
-                  <div className={s.actionHead}>
-                    <span className="mono">{a.id}</span>
-                    <span className={`mono ${s.actionPrio}`}>
-                      {l.priority}: {r.priority[a.priority]}
-                    </span>
-                  </div>
-                  <h4>{a.title}</h4>
-                  <p className="muted">{a.detail}</p>
-                  <p className={`mono ${s.actionMeta}`}>
-                    {l.addresses} {a.addresses.join(', ')} · {l.owner} {a.owner}
-                  </p>
-                </li>
+            <ul className={`plain-list mono ${s.evidenceList}`}>
+              {r.evidence.items.map((item) => (
+                <li key={item}>{item}</li>
               ))}
-            </ol>
+            </ul>
           </section>
 
-          <section className={s.reportSection} aria-labelledby="call">
-            <FictionalBadge />
-            <SectionTitle id="call" n={6}>
-              {r.call.title}
-            </SectionTitle>
-            <p>{r.call.text}</p>
-          </section>
-
-          <section className={s.reportSection} aria-labelledby="limits">
-            <SectionTitle id="limits" n={7}>
-              {r.limits.title}
-            </SectionTitle>
-            <p>{r.limits.text}</p>
-          </section>
+          <footer className={`mono ${s.reportFooter}`}>
+            <span>{ui.footer.disclaimer}</span>
+            <span>{l.pageFooter} · 7c1f3a9e2b84d05f</span>
+          </footer>
         </article>
 
         <div className={s.reportCta}>

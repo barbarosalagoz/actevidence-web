@@ -1,3 +1,5 @@
+// Madde 50 İncelemesi'nin bugünkü hâli, uygulamanın desteklediği kadarıyla (docs/actevidence-capability-audit-2026-10-05.md):
+// tek bir herkese açık sayfa, masaüstü tarayıcı, tanınan bir sohbet aracı, beş bilgilendirme dili, yayından önce insan incelemesi.
 import type { Copy } from '..';
 
 export const review: Copy['review'] = {
@@ -5,86 +7,75 @@ export const review: Copy['review'] = {
     title: 'Madde 50 İncelemesi',
     // {Unit} ve {price}, src/config/pricing.ts dosyasından doldurulur (pages/article-50-review/description.ts).
     description:
-      'Yapay zekâ sisteminiz için insan eliyle yapılan Madde 50 şeffaflık incelemesi. {Unit} {price} fiyatlarla, KDV hariç. Hukuki görüş değildir.',
+      'Web sitenizin herkese açık bir sayfasındaki sohbet asistanı için kapsamı belirli Madde 50 şeffaflık incelemesi: yalıtılmış bir masaüstü tarayıcı gösterileni kaydeder, ekibimizden bir kişi kanıtı yayından önce inceler. {Unit} {price} fiyatlarla, KDV hariç. Hukuki görüş değildir.',
   },
   hero: {
     eyebrow: 'Madde 50 İncelemesi',
-    title: 'Müşteriyle buluşan tek bir yapay zekâ sistemi için kapsamı belirli bir inceleme.',
-    lede: 'Kullanıcılarınızın gerçekte ne gördüğünü bir araç değil, bir insan inceler. İlgili Madde 50 sorularını, her gözlemin dayandığı kanıtı ve öncelik sırasına göre sonraki adımları alırsınız.',
+    title: 'Herkese açık tek bir web sayfasındaki sohbet asistanı için kapsamı belirli bir inceleme.',
+    lede: 'Aracımız herkese açık web sitenizin bir sayfasını yalıtılmış bir masaüstü tarayıcıda açar, sohbet aracını başlatır ve ilk mesajın yapay zekâ olduğunu söyleyip söylemediğini kaydeder. Ekibimizden bir kişi bu kanıtı, hiçbir şey yayımlanmadan önce inceler. Gözlemi, özetli kanıtı ve Türkçe ile İngilizce raporu alırsınız.',
     cta: 'Kapsam kontrolü talep edin',
     sampleCta: 'Örnek raporu görün',
   },
   // Tutarlar src/config/pricing.ts dosyasındadır; burada yalnızca çevresindeki sözler yer alır.
   price: {
     label: 'Fiyat',
-    note: 'Kapsam teyidine bağlıdır. Kapsam kontrolünde sistemi, akışı, kanalları ve nihai fiyatı netleştiririz.',
+    note: 'Kapsam teyidine bağlıdır. Kapsam kontrolünde sayfayı, sohbet aracını ve nihai fiyatı netleştiririz.',
     allPrices: 'Tüm fiyatlar',
   },
   examples: {
-    title: 'Tek bir sistem ya da akış neye benzeyebilir',
+    title: 'İncelenen tek bir sayfa neye benzeyebilir',
     note: 'Temsili örnekler',
     items: [
-      'Yardım merkezinizdeki sohbet asistanı: web’de ve mobil uygulamada',
-      'Destek hattınızı yanıtlayan sesli asistan',
-      'Ürün içinde kullanıcılar için görsel üreten bir özellik',
-      'Kamu yararını ilgilendiren konularda, taslağı yapay zekâ ile hazırlanan bir bülten',
+      'Herkese açık ana sayfanızdaki sohbet asistanı',
+      'Adını verdiğiniz bir yardım merkezi ya da ürün sayfasındaki sohbet asistanı, masaüstü web’de',
+      'Aracımızın tanıdığı bir tedarikçinin sohbet aracı: Intercom, Tidio, Zendesk, Crisp, Tawk.to, Drift, LiveChat, HubSpot, Gorgias, Freshchat, Userlike ya da Trengo',
+      'İngilizce, Felemenkçe, Fransızca, İsveççe ya da Almanca bir ilk mesaj',
     ],
   },
   deliverablesTitle: 'Neler teslim ediyoruz',
-  // Ana sayfada da gösterilir.
+  // Ana sayfada da gösterilir. Bunlar, bugün yayımlanan raporun bölümleridir.
   deliverables: [
     {
-      title: 'Kapsam ve rol varsayımları',
-      text: 'Sistem, akış, pazarlar ve rolünüz: sağlayıcı (provider), uygulayıcı (deployer) ya da ikisi birden. Hepsi, teyit edilecek varsayımlar olarak yazıya dökülür.',
+      title: 'Rapor bilgileri',
+      text: 'İncelenen sayfa, rapor ve inceleme talebi kimlikleri, sürüm, oluşturulma, onay ve yayım tarihleri, motor sürümü ve içerik özeti.',
     },
     {
-      title: 'İncelenen kullanıcı akışı',
-      text: 'Kullanıcının izlediği yol, adım adım. Belirtilen tarihlerde ve kanallarda incelendiği hâliyle.',
+      title: 'Gözlem',
+      text: 'Yapay zekâ asistanı olmasının muhtemel olup olmadığı ve nedeni; ilk mesajın, başlığın ya da düğmenin yapay zekâ bilgilendirmesi içerip içermediği; görüldüyse bilgilendirme ifadesi; tespit edilen adları maskelenmiş ilk mesaj.',
     },
     {
-      title: 'Kanıt notları',
-      text: 'Her adımda ne gözlemlendiği. Gözlemi destekleyen ekran görüntüsüne, mesaja ya da üst veriye atıfla.',
+      title: 'Özetli kanıt',
+      text: 'Sohbet aracına kırpılmış, görselleri ve tespit edilen adları karartılmış bir ekran görüntüsü, sayfa adresi ve kaydedilen sinyaller; her biri SHA-256 özetiyle.',
     },
     {
-      title: 'İlgili Madde 50 soruları',
-      text: 'Bu sistem ve rol için geçerli şeffaflık soruları. Değerlendirilip kapsam dışı bırakılanlar da gerekçesiyle yer alır.',
+      title: 'Yayından önce insan incelemesi',
+      text: 'Ekibimizden bir kişi her gözlemi onaylar ya da reddeder. Rapor yalnızca onaylananlardan oluşturulur, içerik özetiyle onaylanır, yazılı bir onay cümlesiyle yayımlanır.',
     },
     {
-      title: 'Öncelik sırasına göre adımlar',
-      text: 'Uygulanabilir sonraki adımlar, öncelik sırasıyla. Her adım ilgili bulguya ve önerilen bir sorumluya bağlanır.',
-    },
-    {
-      title: 'Değerlendirme görüşmesi',
-      text: 'Bulguları ekibinizle birlikte ele aldığımız, raporla ilgili sorularınızı yanıtladığımız bir görüşme.',
+      title: 'Türkçe ve İngilizce PDF',
+      text: 'Aynı içerik iki dilde; her sayfada içerik özeti, sabit kapsam ve sınırlar cümlesi.',
     },
   ],
-  // Uygulamanın ve 5 Ekim 2026 denetiminin desteklediği kapsam (docs/actevidence-capability-audit-2026-10-05.md).
-  // Üç tür kontrol ayrı tutulur: otomatik, bir kişinin değerlendirmesi, müşterinin beyanı.
+  // Uygulamanın ve 5 Ekim 2026 denetiminin desteklediği kapsam. İki tür kontrol ayrı tutulur:
+  // aracın kaydettikleri ve bir kişinin kararı. Beyan, rol ya da belge alınmaz.
   covers: {
     title: 'İnceleme bugün neleri kontrol ediyor',
     intro:
-      'Raporda ayrı tutulan üç tür kontrol: aracımızın kaydettikleri, bir kişinin kanıttan değerlendirdikleri ve sizin beyan ettikleriniz. Madde atıfları, nitelikli bir avukatın incelemesi için taslak eşlemelerdir; hukuki sonuç değildir.',
+      'Ayrı tutulan iki tür kontrol: aracımızın kaydettikleri ve ekibimizden bir kişinin karar verdikleri. Madde atıfları, nitelikli bir avukatın incelemesi için taslak eşlemelerdir; hukuki sonuç değildir.',
     groups: [
       {
-        title: 'Otomatik kontrol, ardından insan incelemesi',
+        title: 'Otomatik kontrol',
         items: [
-          'Web sitesindeki sohbet asistanının ilk mesajında yapay zekâ bilgilendirmesi. Herkese açık web sitenizin bir sayfasını yalıtılmış bir masaüstü tarayıcıda açarız, sohbet aracını kendi düğmesiyle başlatırız. İlk görünen mesajın, aracın başlığının ya da düğmesinin ziyaretçiye bir yapay zekâ ile konuştuğunu söyleyip söylemediğini kaydederiz: İngilizce, Felemenkçe, Fransızca, İsveççe ya da Almanca olarak. Madde 50(1) ile birlikte Madde 50(5), zamanlama unsuru.',
-          'Kontrol edebileceğiniz kanıt: sohbet aracına kırpılmış, içindeki her görselin ve personel adının karartıldığı bir ekran görüntüsü, gösterildiği hâliyle metinler, sayfa adresi ve her öğenin SHA-256 özeti.',
-          'Hiçbir şey raporlanmadan önce bir kişi karar verir. Her gözlem bir inceleme kuyruğunda bekler; rapor yalnızca ekibimizden bir kişinin onayladığı gözlemlerden oluşturulur, ardından özetiyle onaylanır, yazılı bir onay cümlesiyle Türkçe ve İngilizce olarak yayımlanır. İnceleyen kişi ActEvidence ekibinin bir üyesidir; kim olduğu ve geçmişi Hakkımızda sayfasındadır.',
+          'Web sitesindeki sohbet asistanının ilk mesajında yapay zekâ bilgilendirmesi. Araç, herkese açık bir sayfayı yalıtılmış bir masaüstü tarayıcıda bir kez açar, tanıdığı bir sohbet aracını kendi düğmesiyle başlatır. İlk görünen mesajın, aracın başlığının ya da düğmesinin ziyaretçiye bir yapay zekâ ile konuştuğunu söyleyip söylemediğini İngilizce, Felemenkçe, Fransızca, İsveççe ve Almanca ifade listeleriyle kaydeder. Madde 50(1) ile birlikte Madde 50(5), zamanlama unsuru.',
+          'Kontrol edebileceğiniz kanıt: sohbet aracına kırpılmış, içindeki her görselin karartıldığı bir ekran görüntüsü, gösterildiği hâliyle metinler, sayfa adresi ve her öğenin SHA-256 özeti.',
+          'Adlar: aracın kurallarının ilk mesajda, başlıkta ya da düğmede tespit ettiği bir ad, saklanan metinde [name] ile değiştirilir, ekran görüntüsünde karartılır. Kişisel görünen ama kuralların ayırt edemediği bir ad içeren selamlama olduğu gibi saklanır, inceleyen kişiye işaretlenir; o kişi yayından önce karar verir.',
         ],
       },
       {
-        title: 'Bir kişinin kanıttan değerlendirdikleri',
+        title: 'Yayından önce insan incelemesi',
         items: [
-          'Bilgilendirmenin açık ve ayırt edilebilir olup olmadığı ile nasıl yerleştirildiği; maskelenmiş masaüstü ekran görüntüsünden ve kaydedilen metinlerden (Madde 50(5)). Kontrast, yazı boyutu ve ekran okuyucu erişimi ölçülmez.',
-          'İncelenen sistem için sağlayıcı ya da uygulayıcı rolünüz; nitelikli bir avukatla teyit edilmek üzere varsayım olarak yazıya dökülür. İnceleme rolü belirlemez.',
-        ],
-      },
-      {
-        title: 'Sizin beyan ettiğiniz, bizim doğrulamadığımız konular',
-        items: [
-          'Duygu tanıma ya da biyometrik sınıflandırma kullanıp kullanmadığınız (Madde 50(3)). Beyanınızı bir soru formu kaydeder. Ne soru formu ne de web sitesi taraması böyle bir özelliğin bulunmadığını gösterir.',
-          'Deepfake içerik ya da kamu yararını ilgilendiren konularda kamuoyunu bilgilendirmek için yapay zekâ ile üretilmiş ya da değiştirilmiş metin yayımlayıp yayımlamadığınız (Madde 50(4)). Böyle bir içerik beyan ettiğinizde, onun için gösterdiğiniz bilgilendirmeyi kontrol ederiz. Bu fıkranın istisnaları vardır; örneğin insan incelemesinden ya da editoryal denetimden geçmiş içerik. Hangisine dayandığınızı kaydederiz, istisnanın uygulanıp uygulanmadığına karar vermeyiz. Bu, tüm yapay zekâ içerikleri için genel bir etiketleme zorunluluğu değildir.',
+          'Ekibimizden bir kişi kanıtı okur; her gözlemi onaylar, reddeder ya da geri gönderir. Onay olmadan hiçbir şey yayımlanmaz; yayımlanan içerik özetiyle kilitlenir.',
+          'İnceleyen kişi ActEvidence ekibinin bir üyesidir; kim olduğu ve geçmişi Hakkımızda sayfasındadır. İnceleme, açıklık ya da erişilebilirlik için ayrı bir değerlendirme kaydetmez.',
         ],
       },
     ],
@@ -93,18 +84,20 @@ export const review: Copy['review'] = {
       items: [
         'Mobil web görünümleri ve yerel (native) uygulamalar. Masaüstü tarayıcı sonucu, mobil ya da uygulama sonucu değildir.',
         'İncelenen sayfanın dışındaki sayfalar, giriş gerektiren alanlar, çok adımlı akışlar, sesli asistanlar ve telefon hatları.',
-        'Geç yüklenen, kaydırmayla ya da çerez onayından sonra açılan sohbet araçları. Araç görmediğimizde rapor o yüklemede görülmediğini söyler, asistan olmadığını değil.',
-        'Türkçe ya da yukarıdaki beş dilin dışındaki bilgilendirmeler. Kanıtı okuyan bir kişi bunları yine de not edebilir.',
-        'Ziyaretçi yazdıktan sonra asistanın söyledikleri. Bir sohbete hiçbir zaman yazmayız.',
+        'Geç yüklenen, kaydırmayla ya da çerez onayından sonra açılan sohbet araçları ile aracın tanımadığı tedarikçilerin araçları. Araç bir sohbet aracı görmediğinde rapor o yüklemede görülmediğini söyler, asistan olmadığını değil.',
+        'Türkçe ya da yukarıdaki beş dilin dışındaki bilgilendirmeler.',
+        'Ziyaretçi yazdıktan sonra asistanın söyledikleri. Araç bir sohbete hiçbir zaman yazmaz.',
+        'Sağlayıcı (provider) ya da uygulayıcı (deployer) rolleri, müşteri beyanları ve belgeler. Rapor bunların hiçbirini kaydetmez.',
+        'Duygu tanıma ve biyometrik sınıflandırma (Madde 50(3)).',
+        'Madde 50(4) kapsamındaki deepfake bilgilendirmesi ile aynı fıkradaki ayrı yükümlülük olan, kamu yararını ilgilendiren konularda kamuoyunu bilgilendirmek için yayımlanan yapay zekâ ile üretilmiş ya da değiştirilmiş metnin bilgilendirmesi. Bu ikincisinin istisnası, insan incelemesinden ya da editoryal denetimden geçmiş, yayımından bir gerçek ya da tüzel kişinin editoryal sorumluluk taşıdığı metinleri kapsar.',
         'Yapay zekâ ile üretilmiş ses, görsel, video ya da metnin makine tarafından okunabilir işaretlenmesi (Madde 50(2)).',
       ],
     },
     planned: {
-      title: 'Planlanan, bugün sunulmuyor',
+      title: 'Planlanan ve önerilen, bugün sunulmuyor',
       items: [
-        'Otomatik kontrolde Türkçe bilgilendirme ifadeleri.',
-        'Otomatik kontrolde mobil web görünümü.',
-        'Görsel üst verisindeki yapay zekâ işaretinin okunması. Bu, bir dosyada işaretin bulunduğunu gösterir; sesi, videoyu ya da metni, Madde 50(2)’de tarif edilen dayanıklılığı ve birlikte çalışabilirliği kapsamaz.',
+        'Yol haritasında: görsel üst verisindeki yapay zekâ işaretinin okunması. Bu, bir dosyada işaretin bulunduğunu gösterir; sesi, videoyu ya da metni, Madde 50(2)’de tarif edilen dayanıklılığı ve birlikte çalışabilirliği kapsamaz.',
+        '5 Ekim 2026 denetiminin önerdiği, henüz takvime alınmamış: otomatik kontrolde Türkçe bilgilendirme ifadeleri ve mobil web görünümü.',
       ],
     },
   },
@@ -115,43 +108,43 @@ export const review: Copy['review'] = {
     steps: [
       {
         title: 'Kapsam kontrolü',
-        text: 'Sistemi ve kullanıcıların onunla nerede karşılaştığını anlatırsınız. Kapsamı, rol varsayımlarını ve fiyatı yazılı olarak teyit ederiz.',
+        text: 'Sohbet asistanının bulunduğu herkese açık sayfayı belirtirsiniz. Sayfayı, aracı ve fiyatı yazılı olarak teyit ederiz.',
+      },
+      {
+        title: 'Tarama',
+        text: 'Aracımız sayfayı yalıtılmış bir masaüstü tarayıcıda bir kez açar, sohbet aracını başlatır; ilk mesajı, başlığı ve düğmeyi maskelenmiş bir ekran görüntüsüyle kaydeder.',
       },
       {
         title: 'İnceleme',
-        text: 'Üzerinde anlaştığımız akışı, anlaştığımız kanallarda bir kullanıcı gibi izleriz. Her adımda kanıt kaydederiz.',
+        text: 'Ekibimizden bir kişi kanıtı okur, gözlemi onaylar ya da reddeder.',
       },
       {
-        title: 'Rapor',
-        text: 'Bulgu ve kanıt raporunu alırsınız. Rapor, örnek raporla aynı yapıdadır.',
-      },
-      {
-        title: 'Değerlendirme görüşmesi',
-        text: 'Bulguları birlikte ele alırız. Her adımın takvimini kapsam kontrolünde kararlaştırırız.',
+        title: 'Yayım',
+        text: 'Rapor onaylanan gözlemlerden oluşturulur, özetiyle onaylanır ve yayımlanır. PDF’i Türkçe ve İngilizce alırsınız.',
       },
     ],
   },
   needs: {
     title: 'Sizden ne istiyoruz',
     items: [
-      'Kullanıcının gördüğü akışa, bir kullanıcının göreceği şekilde erişim. Örneğin herkese açık bir URL ya da bir test ortamı',
-      'Sistemin kısa bir tanımı, dayandığı tedarikçi ya da model, hizmet verdiği pazarlar',
-      'İnceleme sırasında ürünle ilgili soruları yanıtlayabilecek bir muhatap',
+      'Sohbet asistanının bulunduğu sayfanın herkese açık adresi',
+      'Biliyorsanız sohbet aracının tedarikçisi',
+      'Rapor ve inceleme sırasındaki sorular için bir e-posta adresi',
     ],
-    note: 'Kaynak koda, canlı ortamın giriş bilgilerine ya da kişisel verilere ihtiyacımız yok. Akış bir girişin arkasındaysa, kapsam kontrolünde güvenli bir erişim yolu belirleriz. Lütfen giriş bilgilerini iletişim formu üzerinden göndermeyin.',
+    note: 'Kaynak koda, giriş bilgilerine ya da kişisel verilere ihtiyacımız yok. Girişin arkasındaki bir sayfa bugün incelenemez. Lütfen giriş bilgilerini iletişim formu üzerinden göndermeyin.',
   },
   limits: {
     title: 'Bu inceleme nedir, ne değildir',
     // Onaylı cümle ui.reviewDisclaimer’dan sonra gösterilir; bu yüzden onu tekrarlamaz.
-    text: 'Resmî bir denetim ya da uyum sertifikası değildir. Kuruluşunuzun Yapay Zekâ Yasası’na uyup uymadığını belirlemez. Hukuki değerlendirme için avukatınıza danışın.',
+    text: 'Masaüstü tarayıcıda herkese açık tek bir sayfayı inceler, başka bir şeyi değil. Resmî bir denetim ya da uyum sertifikası değildir. Kuruluşunuzun Yapay Zekâ Yasası’na uyup uymadığını belirlemez. Hukuki değerlendirme için avukatınıza danışın.',
   },
   support: {
-    title: 'İsteğe bağlı uygulama desteği',
-    text: 'İsterseniz adımları hayata geçirirken ekibinize destek oluruz. Örneğin güncellenen bilgilendirme metnini gözden geçiririz ya da yayın sonrasında akışı yeniden kontrol ederiz. Bu desteğin kapsamı ve fiyatı ayrıca belirlenir.',
+    title: 'İsteğe bağlı yeniden kontrol',
+    text: 'İsterseniz ilk mesajı değiştirdikten sonra aynı sayfayı yeniden inceleriz. Bunun kapsamı ve fiyatı ayrıca belirlenir.',
   },
   final: {
     title: 'Kapsam kontrolüyle başlayın.',
-    text: 'İncelenmesini istediğiniz sistemi anlatın. Size önerdiğimiz kapsamı, rol varsayımlarını ve fiyatı yazarız.',
+    text: 'İncelenmesini istediğiniz sayfayı belirtin. Size önerdiğimiz kapsamı ve fiyatı yazarız.',
     cta: 'Kapsam kontrolü talep edin',
   },
 };

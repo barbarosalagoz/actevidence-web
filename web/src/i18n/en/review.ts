@@ -1,88 +1,79 @@
+// What the Article 50 Review is today, as the implementation supports it (docs/actevidence-capability-audit-2026-10-05.md):
+// one public page, a desktop browser, a recognised chat widget, five disclosure languages, human review before release.
 export const review = {
   meta: {
     title: 'Article 50 Review',
     // {Price} and {unit} are filled from src/config/pricing.ts (pages/article-50-review/description.ts).
     description:
-      'A scoped, human-reviewed Article 50 transparency review of one customer-facing AI system or flow. {Price} {unit}, excl. VAT. Not legal advice.',
+      'A scoped Article 50 transparency review of the chat assistant on one public page of your website: an isolated desktop browser records what it shows, a member of our team reviews the evidence before release. {Price} {unit}, excl. VAT. Not legal advice.',
   },
   hero: {
     eyebrow: 'Article 50 Review',
-    title: 'A scoped review of one customer-facing AI system.',
-    lede: 'A person, not a tool, reviews what your users actually see. You get the relevant Article 50 questions, the evidence behind each observation, and a prioritised list of what to do next.',
+    title: 'A scoped review of the chat assistant on one public web page.',
+    lede: 'Our tool loads one page of your public website in an isolated desktop browser, opens the chat widget and records whether its first message says it is an AI. A member of our team reviews that evidence before anything is released. You get the observation, the evidence with hashes, and a report in English and Turkish.',
     cta: 'Request a scope check',
     sampleCta: 'See the sample report',
   },
   // The amounts are in src/config/pricing.ts; only the words around them live here.
   price: {
     label: 'Price',
-    note: 'Subject to scope confirmation. The scope check confirms the system, the flow, the channels and the final price.',
+    note: 'Subject to scope confirmation. The scope check confirms the page, the chat widget and the final price.',
     allPrices: 'All prices',
   },
   examples: {
-    title: 'What a single system or flow can look like',
+    title: 'What one reviewed page can look like',
     note: 'Illustrative examples',
     items: [
-      'The chat assistant on your help centre, on web and in the mobile app',
-      'A voice agent answering your support line',
-      'An in-product feature that generates images for users',
-      'A newsletter on matters of public interest drafted with AI',
+      'The chat assistant on your public homepage',
+      'The chat assistant on one help-centre or product page you name, on desktop web',
+      'A widget from a vendor our tool recognises: Intercom, Tidio, Zendesk, Crisp, Tawk.to, Drift, LiveChat, HubSpot, Gorgias, Freshchat, Userlike or Trengo',
+      'A first message in English, Dutch, French, Swedish or German',
     ],
   },
   deliverablesTitle: 'What you receive',
-  // Also shown on the home page.
+  // Also shown on the home page. These are the sections of the report the pipeline releases today.
   deliverables: [
     {
-      title: 'Scope and role assumptions',
-      text: 'The system, the flow, the markets and whether you act as provider, deployer or both, written down as assumptions to confirm.',
+      title: 'Report details',
+      text: 'The reviewed page, the report and scan-request identifiers, the version, the dates it was built, approved and released, the engine version and the content hash.',
     },
     {
-      title: 'Reviewed user-facing flow',
-      text: 'The journey a user takes, step by step, as it was reviewed on the stated dates and channels.',
+      title: 'The observation',
+      text: 'Whether an AI assistant is likely and why, whether the first message, header or launcher discloses an AI, the disclosure phrase if one was seen, and the first message with detected names masked.',
     },
     {
-      title: 'Evidence notes',
-      text: 'What was observed at each step, with references to the screenshots, messages or metadata that support it.',
+      title: 'Evidence with hashes',
+      text: 'A screenshot cropped to the widget with images and detected names blacked out, the page address and the recorded signals, each with its SHA-256.',
     },
     {
-      title: 'Relevant Article 50 questions',
-      text: 'The transparency questions that apply to this system and role, and the ones considered and set aside, with the reason.',
+      title: 'Human review before release',
+      text: 'A member of our team approves or rejects each observation. The report is built only from approved ones, approved against its content hash and released with a typed confirmation.',
     },
     {
-      title: 'Prioritised actions',
-      text: 'Practical next steps, ordered by priority, each linked to the finding it addresses and a suggested owner.',
-    },
-    {
-      title: 'Review call',
-      text: 'A call to walk through the findings with your team and answer questions about the report.',
+      title: 'PDF in English and Turkish',
+      text: 'The same content in either language, with the content hash on every page and the fixed scope and limitations sentence.',
     },
   ],
-  // What the implementation and the audit of 5 October 2026 support (docs/actevidence-capability-audit-2026-10-05.md).
-  // Three kinds of check are kept apart: automated, judged by a person, declared by the client.
+  // What the implementation and the audit of 5 October 2026 support. Two kinds of check are kept apart:
+  // what the tool records and what a person decides. No declarations, roles or documents are taken in.
   covers: {
     title: 'What the review checks today',
     intro:
-      'Three kinds of check, kept apart in the report: what our tool records, what a person judges from the evidence, and what you declare. Article references are draft mappings for review by qualified legal counsel, not legal conclusions.',
+      'Two kinds of check, kept apart: what our tool records and what a member of our team decides. Article references are draft mappings for review by qualified legal counsel, not legal conclusions.',
     groups: [
       {
-        title: 'Automated check, then human review',
+        title: 'Automated check',
         items: [
-          'First-message AI disclosure in a website chat assistant. We load one page of your public website in an isolated desktop browser, open the chat widget by its own launcher, and record whether the first visible message, the widget header or the launcher says the visitor is talking to an AI, in English, Dutch, French, Swedish or German. Article 50(1) read with Article 50(5), the timing element.',
-          'Evidence you can check: a screenshot cropped to the widget with every image and staff name blacked out, the texts as shown, the page address, and a SHA-256 hash of each item.',
-          'A person decides before anything is reported. Every observation waits in a review queue; a report is built only from observations a member of our team has approved, then approved against its hash and released with a typed confirmation, in English and Turkish. The reviewer is a member of the ActEvidence team; who that is, and their background, is on the About page.',
+          'First-message AI disclosure in a website chat assistant. The tool loads one public page once in an isolated desktop browser, opens a chat widget it recognises by the widget’s own launcher, and records whether the first visible message, the widget header or the launcher says the visitor is talking to an AI, using phrase lists in English, Dutch, French, Swedish and German. Article 50(1) read with Article 50(5), the timing element.',
+          'Evidence you can check: a screenshot cropped to the widget with every image blacked out, the texts as shown, the page address, and a SHA-256 hash of each item.',
+          'Names: a name the tool’s rules detect in the first message, header or launcher is replaced with [name] in the stored text and blacked out in the screenshot. A greeting that looks personal but has no name the rules can isolate is kept as seen and flagged for the reviewer, who decides before anything is released.',
         ],
       },
       {
-        title: 'Judged by a person from the evidence',
+        title: 'Human review before release',
         items: [
-          'Whether the disclosure is clear and distinguishable, and how it is placed, from the masked desktop screenshot and the recorded texts (Article 50(5)). Contrast, font size and screen-reader exposure are not measured.',
-          'Your provider or deployer role for the reviewed system, written down as an assumption for confirmation with qualified legal counsel. The review does not determine roles.',
-        ],
-      },
-      {
-        title: 'Declared by you, not verified by us',
-        items: [
-          'Whether you use emotion recognition or biometric categorisation (Article 50(3)). A questionnaire records what you declare. Neither the questionnaire nor a website scan shows that such a feature is absent.',
-          'Whether you publish deepfakes, or AI-generated or manipulated text to inform the public on matters of public interest (Article 50(4)). Where you declare such content, we check the disclosure you show for it. The paragraph has exceptions, for example content that has undergone human review or editorial control: we record which one you rely on, we do not decide whether it applies. This is not a general labelling requirement for all AI content.',
+          'A member of our team reads the evidence and approves, rejects or sends back each observation. Nothing is released without an approval, and the released content is locked by its hash.',
+          'The reviewer is a member of the ActEvidence team; who that is, and their background, is on the About page. The review does not record a separate clarity or accessibility judgement.',
         ],
       },
     ],
@@ -91,18 +82,20 @@ export const review = {
       items: [
         'Mobile web viewports and native applications. A desktop browser result is not a mobile or app result.',
         'Pages beyond the one reviewed, logged-in areas, multi-step journeys, voice agents and telephone lines.',
-        'Chat widgets that load late, on scroll or after cookie consent. When we see no widget, the report says none was seen in that load, not that there is no assistant.',
-        'Disclosures in Turkish or in other languages outside the five above. A person reading the evidence can still note them.',
-        'What the assistant says after a visitor writes to it. We never type into a chat.',
+        'Chat widgets that load late, on scroll or after cookie consent, and widgets from vendors the tool does not recognise. When the tool sees no widget, the report says none was seen in that load, not that there is no assistant.',
+        'Disclosures in Turkish or in other languages outside the five above.',
+        'What the assistant says after a visitor writes to it. The tool never types into a chat.',
+        'Provider or deployer roles, customer declarations and documentation. The report records none of these.',
+        'Emotion recognition and biometric categorisation (Article 50(3)).',
+        'Deepfake disclosure under Article 50(4), and the separate disclosure under the same paragraph of AI-generated or manipulated text published to inform the public on matters of public interest, whose exception covers text that has undergone human review or editorial control where a natural or legal person holds editorial responsibility for its publication.',
         'Machine-readable marking of AI-generated audio, image, video or text (Article 50(2)).',
       ],
     },
     planned: {
-      title: 'Planned, not available today',
+      title: 'Planned and recommended, not available today',
       items: [
-        'Turkish disclosure wording in the automated check.',
-        'A mobile web viewport in the automated check.',
-        'Reading an AI-generated mark in image metadata. That would show a mark is present in a file; it would not cover audio, video or text, or the robustness and interoperability that Article 50(2) describes.',
+        'On the roadmap: reading an AI-generated mark in image metadata. That would show that a mark is present in a file; it would not cover audio, video or text, or the robustness and interoperability that Article 50(2) describes.',
+        'Recommended by the audit of 5 October 2026, not yet scheduled: Turkish disclosure wording and a mobile web viewport in the automated check.',
       ],
     },
   },
@@ -113,43 +106,43 @@ export const review = {
     steps: [
       {
         title: 'Scope check',
-        text: 'You describe the system and where users encounter it. We confirm the scope, the role assumptions and the price in writing.',
+        text: 'You name the public page with the chat assistant. We confirm the page, the widget and the price in writing.',
+      },
+      {
+        title: 'Scan',
+        text: 'Our tool loads the page once in an isolated desktop browser, opens the widget and records the first message, the header and the launcher, with a masked screenshot.',
       },
       {
         title: 'Review',
-        text: 'We walk the agreed flow as a user would, on the agreed channels, and record evidence at each step.',
+        text: 'A member of our team reads the evidence and approves or rejects the observation.',
       },
       {
-        title: 'Report',
-        text: 'You receive the findings and evidence report, structured like the sample report.',
-      },
-      {
-        title: 'Review call',
-        text: 'We walk through the findings together. Timing for each step is agreed during the scope check.',
+        title: 'Release',
+        text: 'The report is built from approved observations, approved against its hash and released. You receive the PDF in English and Turkish.',
       },
     ],
   },
   needs: {
     title: 'What we need from you',
     items: [
-      'Access to the user-facing flow as a user would see it, for example a public URL or a staging environment',
-      'A short description of the system, the vendor or model it relies on, and the markets it serves',
-      'A contact who can answer product questions during the review',
+      'The public address of the page with the chat assistant',
+      'The chat vendor, if you know it',
+      'An email address for the report and for questions during the review',
     ],
-    note: 'We do not need source code, production credentials or personal data. If the flow sits behind a login, we agree a safe way to access it during the scope check. Please do not send credentials through the contact form.',
+    note: 'We do not need source code, credentials or personal data. A page behind a login cannot be reviewed today. Please do not send credentials through the contact form.',
   },
   limits: {
     title: 'What this review is and is not',
     // Shown after the approved sentence ui.reviewDisclaimer, so it does not repeat it.
-    text: 'It is not a formal audit or a compliance certificate, and it does not determine whether your organisation complies with the AI Act. For legal conclusions, consult qualified legal counsel.',
+    text: 'It reviews one public page in a desktop browser and nothing else. It is not a formal audit or a compliance certificate, and it does not determine whether your organisation complies with the AI Act. For legal conclusions, consult qualified legal counsel.',
   },
   support: {
-    title: 'Optional implementation support',
-    text: 'If it helps, we can support your team while you implement the actions, for example by reviewing revised disclosure wording or re-checking the flow after release. This is scoped and priced separately.',
+    title: 'Optional re-check',
+    text: 'If it helps, we can review the same page again after you change the first message. This is scoped and priced separately.',
   },
   final: {
     title: 'Start with a scope check.',
-    text: 'Tell us about the system you want reviewed. We reply with the proposed scope, the role assumptions and the price.',
+    text: 'Tell us the page you want reviewed. We reply with the proposed scope and the price.',
     cta: 'Request a scope check',
   },
 } as const;

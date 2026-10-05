@@ -4,7 +4,7 @@ export const pricingPage = {
   meta: {
     title: 'Pricing',
     description:
-      'What ActEvidence services cost: free scan, Article 50 Review, implementation support, monitoring and team training. Confirmed in writing before work begins.',
+      'What ActEvidence services cost: free scan, Article 50 Review, implementation support and team training, with monitoring and white label listed as planned. Confirmed in writing before work begins.',
   },
   hero: {
     eyebrow: 'Pricing',
@@ -16,16 +16,17 @@ export const pricingPage = {
   },
   /** One sentence per price, keyed by the price id in src/config/pricing.ts. */
   descriptions: {
-    scan: 'A first look at how the AI assistant on your public website introduces itself, checked by a person before we send it to you.',
+    scan: 'A first look at whether the chat assistant on your public homepage says it is an AI in its first message, reviewed by a member of our team before it is released.',
     review:
-      'A person reviews one customer-facing AI system or flow as users see it, and you receive a findings and evidence report with prioritised actions.',
-    additionalSystem: 'For each further system or flow reviewed in the same engagement.',
+      'The chat assistant on one public page of your website, recorded in an isolated desktop browser and reviewed by a member of our team. You receive the hash-locked findings and evidence report in English and Turkish.',
+    additionalSystem: 'For each further page reviewed in the same engagement.',
     implementation:
-      'We support your team while you implement the actions, for example by reviewing revised disclosure wording or re-checking the flow after release.',
-    monitoring: 'So you notice when a release changes what users see.',
+      'We support your team while you change the first message, for example by reading the new wording or re-checking the page after release.',
+    monitoring: 'Planned. A repeat of the same review at an agreed interval. Automated change alerts do not exist yet.',
     training:
       'An applied Article 50 workshop for product, engineering, UX, support, marketing and compliance teams, in English or Turkish.',
-    whiteLabel: 'For agencies that deliver the report to their own clients under their own brand.',
+    whiteLabel:
+      'Planned. For agencies that want to pass the report on to their own clients; today every PDF carries the ActEvidence name.',
   },
   /** Shown under the Article 50 Review entry only. */
   reviewScopeLimits:
@@ -34,13 +35,13 @@ export const pricingPage = {
     title: 'How pricing works',
     items: [
       'The price for a specific engagement is confirmed in writing before work begins.',
-      'The scope check confirms the system, the flow and the final price.',
+      'The scope check confirms the page, the chat widget and the final price.',
       'Nothing is booked or charged until you confirm.',
     ],
   },
   final: {
     title: 'Start with a scope check.',
-    text: 'Tell us which AI system or flow you want reviewed. We reply with the proposed scope and the price.',
+    text: 'Tell us the page with the chat assistant you want reviewed. We reply with the proposed scope and the price.',
     cta: 'Request a scope check',
     reviewLink: 'About the Article 50 Review',
     trainingLink: 'About team training',

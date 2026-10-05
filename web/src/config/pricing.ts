@@ -63,7 +63,7 @@ export const pricing: Record<Locale, Pricing> = {
         amount: '€149',
         label: 'from · per month',
         unit: 'per month',
-        note: 'Quarterly re-scan and change alerts.',
+        note: 'Planned: a repeat review at an agreed interval. No automated alerts yet.',
       },
       { id: 'training', name: 'Team training', price: '€1,500', amount: '€1,500', note: 'Half day, up to 15 people.' },
       {
@@ -105,7 +105,7 @@ export const pricing: Record<Locale, Pricing> = {
         amount: '4.900 TL',
         label: 'başlangıç fiyatı · aylık',
         unit: 'aylık',
-        note: 'Üç ayda bir yeniden tarama, değişiklik uyarısı.',
+        note: 'Planlanıyor: kararlaştırılan aralıkla yeniden inceleme. Otomatik uyarı henüz yok.',
       },
       {
         id: 'training',

@@ -51,7 +51,7 @@ export const contact: Copy['contact'] = {
       system: { label: 'Yapay zekâ ürünü ya da sistemi', hint: 'Örneğin “yardım merkezi sohbet asistanı”.' },
       touchpoint: {
         label: 'Kullanıcılar onunla nerede karşılaşıyor?',
-        hint: 'Örneğin web sitesindeki sohbet, mobil uygulama, telefon hattı, üründe üretilen görseller.',
+        hint: 'Örneğin ana sayfanızdaki ya da bir yardım merkezi sayfasındaki sohbet aracı.',
       },
       markets: { label: 'Hedef pazarlar', hint: 'Örneğin tüm AB, Almanya ve Fransa, Türkiye ve AB.' },
       message: {
@@ -114,7 +114,7 @@ export const contact: Copy['contact'] = {
     title: 'Bundan sonra ne olur',
     items: [
       'Talebinizi okur, e-postayla yanıt veririz.',
-      'İnceleme için kapsamı, rol varsayımlarını ve fiyatı öneririz.',
+      'İnceleme için kapsamı ve fiyatı öneririz.',
       'Siz onaylamadan hiçbir şey planlanmaz, hiçbir ücret alınmaz.',
     ],
     privacy: 'Bilgilerinizi nasıl kullandığımızı okuyun:',
