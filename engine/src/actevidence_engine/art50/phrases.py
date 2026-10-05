@@ -6,9 +6,14 @@ assistant") do NOT say it (docs/ART50_SCAN.md, "What it checks"); finding one
 records disclosure "unknown" with the phrase, so the row goes to manual review
 instead of being called either present or absent.
 
-Short acronyms (AI, KI, IA) match only as whole words in capitals, so "Mail",
+Short acronyms (AI, KI, IA, YZ) match only as whole words in capitals, so "Mail",
 "Kai", "via" and the Dutch interjection "ai" do not count. Longer phrases match
-case-insensitively as whole words.
+case-insensitively as whole words; Turkish phrases may carry a suffix ("yapay
+zekâyım", "sohbet robotuyum"), because the language attaches its endings to the noun.
+
+The lists cover six languages. A page that declares another language, or a greeting
+in a non-Latin script, cannot be judged by them: `unsupported_language` says so, and
+classify.py records "unknown" instead of "absent" for it.
 """
 
 from __future__ import annotations
@@ -18,7 +23,7 @@ import unicodedata
 from dataclasses import dataclass
 
 # Whole-word acronyms, case-sensitive. "A.I." is accepted too.
-_ACRONYMS = [r"AI", r"A\.I\.", r"KI", r"K\.I\.", r"IA", r"I\.A\."]
+_ACRONYMS = [r"AI", r"A\.I\.", r"KI", r"K\.I\.", r"IA", r"I\.A\.", r"YZ"]
 
 STRONG: dict[str, list[str]] = {
     "en": [
@@ -38,6 +43,7 @@ STRONG: dict[str, list[str]] = {
     "fr": ["intelligence artificielle", "assistant IA", "agent IA", "chatbot", "robot conversationnel", "bot", "pas un humain", "assistant automatisé"],
     "sv": ["artificiell intelligens", "AI-assistent", "chattbot", "chatbot", "bot", "inte en människa"],
     "de": ["künstliche Intelligenz", "KI-Assistent", "KI-Agent", "Chatbot", "Bot", "kein Mensch", "automatisierter Assistent"],
+    "tr": ["yapay zekâ", "yapay zeka", "sohbet robotu", "chatbot", "bot", "insan değil", "otomatik asistan"],
 }
 
 WEAK: dict[str, list[str]] = {
@@ -46,7 +52,12 @@ WEAK: dict[str, list[str]] = {
     "fr": ["assistant virtuel", "assistante virtuelle", "assistant numérique", "assistant intelligent"],
     "sv": ["virtuell assistent", "digital assistent", "smart assistent"],
     "de": ["virtueller Assistent", "digitaler Assistent", "smarter Assistent"],
+    "tr": ["sanal asistan", "dijital asistan", "akıllı asistan"],
 }
+
+SUPPORTED_LANGUAGES = frozenset(STRONG)
+# Agglutinative: letters may follow a phrase ("yapay zekâyım"). Not for three-letter words ("bot" is not "botanik").
+_SUFFIX_LANGUAGES = {"tr"}
 
 
 @dataclass(frozen=True)
@@ -60,15 +71,21 @@ def _norm(text: str) -> str:
     return unicodedata.normalize("NFC", text)
 
 
-def _phrase_re(phrase: str) -> re.Pattern[str]:
-    # Whole words; a hyphen or letter next to the phrase means it is part of a longer word.
-    return re.compile(r"(?<![\w-])" + re.escape(_norm(phrase)) + r"(?![\w-])", re.IGNORECASE)
+def _phrase_re(phrase: str, suffixes: bool = False) -> re.Pattern[str]:
+    # Whole words; a hyphen or letter next to the phrase means it is part of a longer word, except where the
+    # language attaches its endings to the noun (suffixes=True: letters may follow).
+    tail = r"[^\W\d_]*" if suffixes else ""
+    return re.compile(r"(?<![\w-])" + re.escape(_norm(phrase)) + tail + r"(?![\w-])", re.IGNORECASE)
+
+
+def _suffixes(lang: str, phrase: str) -> bool:
+    return lang in _SUFFIX_LANGUAGES and len(phrase) > 3
 
 
 # An acronym may be followed by a hyphen ("AI-powered", "KI-gestützt") but not by a letter or digit.
 _ACRONYM_RES = [re.compile(r"(?<![\w.-])" + a + r"(?!\w)") for a in _ACRONYMS]
-_STRONG_RES = [(p, _phrase_re(p)) for lang in STRONG.values() for p in lang]
-_WEAK_RES = [(p, _phrase_re(p)) for lang in WEAK.values() for p in lang]
+_STRONG_RES = [(p, _phrase_re(p, _suffixes(lang, p))) for lang, phrases in STRONG.items() for p in phrases]
+_WEAK_RES = [(p, _phrase_re(p, _suffixes(lang, p))) for lang, phrases in WEAK.items() for p in phrases]
 
 
 def find_disclosure(texts: dict[str, str | None]) -> PhraseMatch | None:
@@ -95,6 +112,21 @@ def find_disclosure(texts: dict[str, str | None]) -> PhraseMatch | None:
                     weak = PhraseMatch("weak", phrase, where)
                     break
     return weak
+
+
+def unsupported_language(page_lang: str | None, text: str | None) -> str | None:
+    """Why the phrase lists cannot judge this text, or None when they can: the page declares a language
+    that has no phrase list, or the text is not written in the Latin script the lists use. An absent
+    language tag is not held against the page."""
+    lang = (page_lang or "").strip().lower().split("-")[0]
+    if lang and lang not in SUPPORTED_LANGUAGES:
+        return f"the page declares language '{lang}', which has no phrase list"
+    letters = [c for c in _norm(text or "") if c.isalpha()]
+    if letters:
+        latin = sum(1 for c in letters if "LATIN" in unicodedata.name(c, ""))
+        if latin / len(letters) < 0.5:
+            return "the text is not in the Latin script the phrase lists are written in"
+    return None
 
 
 def names_ai(text: str | None) -> str | None:

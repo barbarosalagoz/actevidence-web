@@ -26,7 +26,7 @@ from actevidence_engine.art50 import CONTROL_ID, USER_AGENT, __version__
 from actevidence_engine.art50.classify import Observation, confidence, decide, signatures
 from actevidence_engine.art50.finding import finding_sentence
 from actevidence_engine.art50.masking import MaskResult, mask_names
-from actevidence_engine.art50.models import AiLikely, Disclosure, ScanRecord, Status
+from actevidence_engine.art50.models import AiLikely, Disclosure, NameDetection, ScanRecord, Status
 from actevidence_engine.art50.politeness import RateLimiter, check_robots
 
 SITE_TIMEOUT_S = 45.0
@@ -84,6 +84,25 @@ class Deadline:
 def _host(url: str) -> str:
     h = (urlparse(url).hostname or "").lower()
     return h[4:] if h.startswith("www.") else h
+
+
+def _path(url: str) -> str:
+    return (urlparse(url).path or "/").rstrip("/") or "/"
+
+
+NO_WIDGET_NOTE = "no chat widget seen in one desktop load"
+
+
+def _no_widget_note(consent: bool, login: bool, redirected: bool, final_url: str) -> str:
+    """Why nothing was observed. A record never stays silent: a login wall or an in-site redirect means the
+    requested page was not observed at all, which is not the same as a page without a chat widget."""
+    if consent:
+        return "hidden behind consent banner"
+    if login:
+        return "login page shown; the requested page was not observed"
+    if redirected:
+        return f"redirected within the site to {_path(final_url)[:80]}; the requested page was not observed"
+    return NO_WIDGET_NOTE
 
 
 def _visible(handle) -> bool:
@@ -312,15 +331,25 @@ def _observe(page, target: Target, deadline: Deadline, ev: Evidence, evidence_di
     ev.put("final_url", final_url)
     if _host(final_url) != _host(target.url):
         raise _Redirected(final_url)
+    redirected = _path(final_url) != _path(target.url)
+    if redirected:
+        ev.put("page_redirected", final_url)
+    try:
+        page_lang = str(page.main_frame.evaluate("document.documentElement.lang || ''") or "").strip() or None
+    except Exception:
+        page_lang = None
+    ev.put("page_lang", page_lang)
 
     sig = signatures()
     consent = _first_visible([page.main_frame], sig["consent_banners"]["selectors"]) is not None
     ev.put("consent_banner_visible", consent)
+    login = _first_visible([page.main_frame], ["input[type='password']"]) is not None
+    ev.put("login_form_visible", login)
     vendor_id, hits, all_hits = detect_vendor(page)
     ev.put("vendor_signals", all_hits)
-    obs = Observation(vendor_id=vendor_id, vendor_signals=hits, consent_banner=consent)
+    obs = Observation(vendor_id=vendor_id, vendor_signals=hits, consent_banner=consent, page_lang=page_lang)
     if vendor_id is None:
-        return obs, ("hidden behind consent banner" if consent else None), final_url
+        return obs, _no_widget_note(consent, login, redirected, final_url), final_url
 
     vendor = None if vendor_id == "generic" else next(v for v in sig["vendors"] if v["id"] == vendor_id)
     frames = _widget_frames(page, vendor)
@@ -370,16 +399,18 @@ def _observe(page, target: Target, deadline: Deadline, ev: Evidence, evidence_di
     name_masks, found = _name_boxes(frames, obs.masking.names)
     shown = " ".join(t for t in (obs.greeting_text, obs.header_text) if t)
     unlocated = [n for n in obs.masking.names if n in shown and n not in found]
-    if unlocated:
-        # A name is on screen but its glyphs could not be located (canvas, pseudo-element, ...):
-        # black out the whole greeting and header instead. Without those boxes, save no screenshot.
+    uncertain = obs.masking.detection is NameDetection.NEEDS_REVIEW
+    if unlocated or uncertain:
+        # A name is on screen but its glyphs could not be located (canvas, pseudo-element, ...), or the
+        # greeting looks personal and the rules are not sure what the name is: black out the whole greeting
+        # and header instead of trusting a partial mask. Without those boxes, save no screenshot.
         fallback = [_element_box(g), _element_box(h)]
         if any(b is None for b, t in zip(fallback, (obs.greeting_text, obs.header_text), strict=True) if t):
             ev.put("screenshot", "missing: a staff name could not be located for masking")
             obs.screenshot_saved = False
             return obs, note, final_url
         name_masks += [b for b in fallback if b is not None]
-        ev.put("name_masking", "fallback: whole greeting and header blacked out")
+        ev.put("name_masking", "fallback: whole greeting and header blacked out" + (" (name detection needs review)" if uncertain else ""))
     obs.screenshot_saved = _screenshot(page, frames, vendor, evidence_dir / "widget.png", ev, name_masks)
     return obs, note, final_url
 
@@ -456,7 +487,9 @@ def _record(target: Target, started: datetime, obs: Observation, note: str | Non
     m = obs.masking or _mask(obs)
     greeting = m.texts["greeting"]
     if obs.vendor_id is None:
-        vendor_field = "unknown" if note == "hidden behind consent banner" else "none"
+        # "none": the page was observed and showed no widget. "unknown": the page may hide one (consent banner)
+        # or was not observed at all (login wall, in-site redirect).
+        vendor_field = "none" if note == NO_WIDGET_NOTE else "unknown"
     else:
         vendor_field = obs.vendor_id
     shot = f"evidence/{target.domain}/widget.png" if obs.screenshot_saved else None

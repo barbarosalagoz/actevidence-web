@@ -16,7 +16,7 @@ from importlib import resources
 
 from actevidence_engine.art50.masking import MaskResult
 from actevidence_engine.art50.models import AiLikely, Disclosure
-from actevidence_engine.art50.phrases import PhraseMatch, find_disclosure, names_ai
+from actevidence_engine.art50.phrases import PhraseMatch, find_disclosure, names_ai, unsupported_language
 
 
 @lru_cache(maxsize=1)
@@ -40,6 +40,7 @@ class Observation:
     greeting_text: str | None = None
     screenshot_saved: bool = False
     consent_banner: bool = False
+    page_lang: str | None = None  # the page's declared language (<html lang>), if any
     masking: MaskResult | None = None  # staff names found in greeting, header and launcher (masking.py)
 
 
@@ -91,6 +92,9 @@ def decide(obs: Observation) -> Decision:
         disclosure, reason = Disclosure.UNKNOWN, "greeting not captured"
     elif not obs.screenshot_saved:
         disclosure, reason = Disclosure.UNKNOWN, "no screenshot saved"
+    elif why := unsupported_language(obs.page_lang, obs.greeting_text):
+        # The lists cannot say "absent" for a language they do not cover: a person reads the evidence.
+        disclosure, reason = Disclosure.UNKNOWN, f"no disclosure phrase found, but the phrase lists cannot judge this language ({why}); needs review"
     else:
         disclosure, reason = Disclosure.ABSENT, "no disclosure phrase in greeting, header or launcher"
     return Decision(ai_likely, signal, disclosure, obvious, phrase, reason)

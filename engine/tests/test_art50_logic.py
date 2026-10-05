@@ -47,6 +47,24 @@ def test_decision_never_says_absent_without_both(greeting, shot):
     assert d.disclosure is Disclosure.UNKNOWN
 
 
+@pytest.mark.parametrize(
+    "lang, greeting",
+    [
+        ("pl", "Cześć! Jestem wirtualnym doradcą sklepu."),  # no Polish phrase list
+        ("en", "Привет! Я помощник магазина."),  # html lang lies; the script is not Latin
+        ("zh-CN", "你好！我是商店助手。"),
+    ],
+)
+def test_no_phrase_list_for_the_language_means_unknown_not_absent(lang, greeting):
+    d = decide(Observation(vendor_id="intercom", widget_text="Fin", greeting_text=greeting, screenshot_saved=True, page_lang=lang))
+    assert d.ai_likely is AiLikely.YES and d.disclosure is Disclosure.UNKNOWN and "language" in d.reason
+
+
+def test_a_supported_language_tag_still_reaches_absent():
+    d = decide(Observation(vendor_id="intercom", widget_text="Fin", greeting_text="Hi! How can I help?", screenshot_saved=True, page_lang="en-GB"))
+    assert d.disclosure is Disclosure.ABSENT
+
+
 def test_decision_says_absent_only_with_both():
     d = decide(Observation(vendor_id="intercom", widget_text="Fin", greeting_text="Hi! How can I help?", screenshot_saved=True))
     assert d.disclosure is Disclosure.ABSENT and d.ai_likely is AiLikely.YES
@@ -57,7 +75,10 @@ def test_decision_says_absent_only_with_both():
 
 def test_finding_sentence_matches_the_spec_shape():
     s = finding_sentence("example.com", "Hi! How can I help?")
-    assert s == "The chat assistant on example.com greets visitors with 'Hi! How can I help?' and does not say it is an AI."
+    assert s == (
+        "On one desktop load of example.com, the chat assistant's first message was 'Hi! How can I help?'. "
+        "No supported disclosure phrase was detected in that message, the widget's header or its launcher."
+    )
 
 
 @pytest.mark.parametrize("greeting", ["Hope you're doing fine!", "No penalty for asking.", "This is illegal fun", "Fines on sale"])
@@ -114,6 +135,11 @@ def test_finding_sentence_only_for_absent_and_ai_likely_yes():
         ("Powered by artificial intelligence", "artificial intelligence"),
         ("AI-powered help", "AI"),
         ("KI-gestützte Beratung", "KI"),
+        # Turkish (audit case c14): agglutinated forms count too
+        ("Merhaba! Ben Acme'nin yapay zekâ asistanıyım.", "yapay zekâ"),
+        ("Ben bir yapay zekayım, size yardımcı olabilirim", "yapay zeka"),
+        ("Selam, ben Acme'nin sohbet robotuyum", "sohbet robotu"),
+        ("YZ destekli asistan", "YZ"),
     ],
 )
 def test_strong_phrases(text, phrase):
