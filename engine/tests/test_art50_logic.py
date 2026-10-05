@@ -77,7 +77,7 @@ def test_finding_sentence_matches_the_spec_shape():
     s = finding_sentence("example.com", "Hi! How can I help?")
     assert s == (
         "On one desktop load of example.com, the chat assistant's first message was 'Hi! How can I help?'. "
-        "Neither that message nor the widget's header or launcher said it is an AI."
+        "No supported disclosure phrase was detected in that message, the widget's header or its launcher."
     )
 
 

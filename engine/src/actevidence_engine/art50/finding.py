@@ -55,24 +55,27 @@ def _quote(greeting: str) -> str:
     return g if len(g) <= MAX_QUOTE else g[: MAX_QUOTE - 1].rstrip() + "…"
 
 
-SURFACES = "Neither that message nor the widget's header or launcher said it is an AI."
+# What the phrase detector established, and no more: the lists it carries found nothing in the captured surfaces.
+SURFACES = "No supported disclosure phrase was detected in that message, the widget's header or its launcher."
 
 
 def finding_sentence(domain: str, greeting: str) -> str:
-    """Two factual English sentences, limited to what was observed: one desktop load, the first message, the
-    widget's header and its launcher. If the greeting itself contains a banned word (a greeting can say
-    "Hope you're doing fine!"), it is not quoted: the evidence JSON still holds it verbatim."""
+    """Two factual English sentences, limited to what was observed and what the detector established: one desktop
+    load, the first message, the widget's header and its launcher, and the absence of a supported disclosure
+    phrase in them. It does not say that no disclosure was provided. If the greeting itself contains a banned
+    word (a greeting can say "Hope you're doing fine!"), it is not quoted: the evidence JSON still holds it
+    verbatim."""
     quoted = _quote(greeting).replace("'", "’")
     sentence = f"On one desktop load of {domain}, the chat assistant's first message was '{quoted}'. {SURFACES}"
     if legal_conclusion_words(sentence):
         sentence = (
-            f"On one desktop load of {domain}, neither the chat assistant's first message nor the widget's header or launcher "
-            "said it is an AI (first message quoted in the evidence file)."
+            f"On one desktop load of {domain}, no supported disclosure phrase was detected in the chat assistant's first message, "
+            "the widget's header or its launcher (first message quoted in the evidence file)."
         )
     if legal_conclusion_words(sentence):  # the domain itself, e.g. fine.nl
         sentence = (
-            "On one desktop load of this site, neither the chat assistant's first message nor the widget's header or launcher "
-            "said it is an AI (domain and first message in the evidence file)."
+            "On one desktop load of this site, no supported disclosure phrase was detected in the chat assistant's first message, "
+            "the widget's header or its launcher (domain and first message in the evidence file)."
         )
     assert_no_legal_conclusion(sentence)
     return sentence

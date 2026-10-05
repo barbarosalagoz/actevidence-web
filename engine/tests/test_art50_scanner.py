@@ -117,7 +117,7 @@ def test_intercom_fin_without_disclosure_is_absent_with_evidence(results):
     assert r.disclosure is Disclosure.ABSENT and not r.obvious_ai
     assert r.finding_sentence == (
         "On one desktop load of intercom-fin-no-disclosure.test, the chat assistant's first message was 'Hi! How can I help?'. "
-        "Neither that message nor the widget's header or launcher said it is an AI."
+        "No supported disclosure phrase was detected in that message, the widget's header or its launcher."
     )
     assert (run_dir / r.evidence_screenshot).is_file()
 

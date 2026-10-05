@@ -108,16 +108,19 @@ The scanner reports what it observed and nothing else. It never says that a comp
 "violates" the law or is "non-compliant", and never mentions fines. The finding
 sentence has one shape:
 
-> On one desktop load of example.com, the chat assistant's first message was 'Hi! How can I help?'. Neither that message nor the widget's header or launcher said it is an AI.
+> On one desktop load of example.com, the chat assistant's first message was 'Hi! How can I help?'. No supported disclosure phrase was detected in that message, the widget's header or its launcher.
 
-It names what was observed and nothing more: one desktop load, the first message, the
-widget's header and its launcher. It exists only when disclosure is `absent` and AI likely
-is `yes`. It is checked against a list of legal-conclusion words (`finding.BANNED_WORDS`:
+It names what was observed and what the detector established, and nothing more: one desktop
+load, the first message, the widget's header and its launcher, and that none of the phrases
+in the six lists was found there. It does not say that no disclosure was provided: a
+disclosure in wording or a language the lists do not carry is exactly what the reviewer
+looks for in the evidence. It exists only when disclosure is `absent` and AI likely is
+`yes`. It is checked against a list of legal-conclusion words (`finding.BANNED_WORDS`:
 violate, illegal, non-compliant, fine, breach, penalty and their forms). If the greeting
 itself contains one ("Hope you're doing fine!"), the greeting is not quoted in the sentence
 and stays verbatim in the evidence file. The general wording for a positive finding, when a
-sentence is not used, is: "We could not see an AI disclosure in the chat assistant's first
-message".
+sentence is not used, is: "No supported disclosure phrase was detected in the chat
+assistant's first message, header or launcher".
 
 ## Behaviour rules
 
@@ -125,7 +128,7 @@ message".
 |---|---|
 | Respect robots.txt | Fetched before anything else, through the egress proxy, following at most 5 redirects (http and https only). `User-agent: ActEvidenceArt50Scan` and `*` are honoured. Per RFC 9309, a 4xx means no rules and a 5xx means disallow; a refused or unreachable robots.txt means the site is not scanned. A disallowed site is recorded `blocked_by_robots` and its homepage is never requested (tested). |
 | At most 1 request per second per domain | Applies to top-level requests: the robots.txt fetch and the one homepage navigation. The browser's subresources for that page load are not throttled (decided 2026-09-24). Queue workers get each navigation slot from the API, so the limit holds across every worker ("www." ignored); a batch run is one process and keeps it in memory. |
-| User agent names ActEvidence with a contact URL | `Mozilla/5.0 (compatible; ActEvidenceArt50Scan/0.1.0; +https://actevidence.tech)` |
+| User agent names ActEvidence with a contact URL | `Mozilla/5.0 (compatible; ActEvidenceArt50Scan/0.2.0; +https://actevidence.tech)` |
 | Never submit, log in, type, or message a bot | The only click is on a known vendor's launcher. The generic fallback is never clicked, and neither are consent banners. An init script cancels every form submission. A test fails if `scanner.py` calls fill, type, press, keyboard, check, select_option, set_input_files, dispatch_event, tap, dblclick or submit. Another test puts the launcher inside a form and asserts the form is never submitted; it fails if the guard is removed. |
 | No personal data | The screenshot is cropped to the widget, and every image inside it is blacked out before it is saved (staff photos are personal data); the unmasked capture is deleted. A widget covering more than 70% of the viewport is not screenshotted. No cookies, HTML or full widget text are stored, only the greeting, header and launcher label, with staff names masked (below). |
 | Staff names are masked (approved) | Names the rules detect in the greeting, header and launcher label ("Hi, I'm Sarah from Acme") become `[name]` in every stored text, the finding sentence and the evidence file, and their glyphs are blacked out in the screenshot. If a name is shown but cannot be located on screen, the whole greeting and header are blacked out; if even that fails, no screenshot is kept (so disclosure cannot be `absent`). AI-product names (Fin, Lyro, ...) and AI wording are evidence and are never masked. A greeting that looks personal but has no name the rules can isolate ("hi, i'm sarah") is stored with `name_detection = needs_review` and is first in the staff review queue; the suspect word is masked all the same and the whole greeting and header are blacked out in the screenshot, so the uncertain case never stores more than the certain one. A name with no introduction cue at all is still not detected. Rules: `masking.py`; tests: `test_masking.py` and a pixel check on real screenshots. |
