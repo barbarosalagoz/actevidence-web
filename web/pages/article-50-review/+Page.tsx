@@ -73,7 +73,41 @@ export default function Page() {
         </ol>
       </Section>
 
-      <Section labelledby="process-title">
+      <Section labelledby="covers-title">
+        <SectionHeading id="covers-title" title={c.covers.title} intro={c.covers.intro} />
+        <div className="grid grid-3">
+          {c.covers.groups.map((g) => (
+            <div key={g.title}>
+              <h3>{g.title}</h3>
+              <ul className="check-list">
+                {g.items.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+        <div className={s.coversMore}>
+          <div>
+            <h3>{c.covers.notCovered.title}</h3>
+            <ul className="muted">
+              {c.covers.notCovered.items.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <h3>{c.covers.planned.title}</h3>
+            <ul className="muted">
+              {c.covers.planned.items.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </Section>
+
+      <Section tone="white" labelledby="process-title">
         <SectionHeading id="process-title" title={c.process.title} />
         <ol className={`grid grid-4 plain-list ${s.process}`}>
           {c.process.steps.map((step, i) => (

@@ -32,10 +32,19 @@ export default function Page() {
                 <p>{c.descriptions[item.id]}</p>
                 {item.note && <p className="muted">{item.note}</p>}
                 {launchOfferEnabled && item.id === 'review' && <p className={s.offer}>{pricing.launchOffer}</p>}
+                {item.id === 'review' && <p className="muted">{c.reviewScopeLimits}</p>}
               </div>
             </Card>
           ))}
         </ul>
+        <div className={s.future}>
+          <h3>{c.future.title}</h3>
+          <ul className="muted">
+            {c.future.items.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </div>
       </Section>
 
       <Section tone="white" labelledby="how-title">

@@ -2,25 +2,26 @@ export const home = {
   meta: {
     title: 'ActEvidence · Article 50 training and transparency reviews',
     description:
-      'Practical EU AI Act Article 50 training and human-reviewed transparency reviews for customer-facing AI systems. Educational and technical readiness service, not legal advice.',
+      'Practical EU AI Act Article 50 training, and a review of the chat assistant on one public page of your website with human review before release. Educational and technical readiness service, not legal advice.',
   },
   hero: {
     eyebrow: 'EU AI Act · Article 50 transparency',
     title: 'Practical Article 50 training and transparency reviews for customer-facing AI.',
-    lede: 'ActEvidence helps teams understand which Article 50 transparency questions are relevant to their AI system, check what users actually see, and keep clear evidence of what was reviewed and what changed.',
+    lede: 'ActEvidence helps teams understand which Article 50 transparency questions are relevant to their AI system, records what the chat assistant on one public page shows to visitors, and keeps hash-locked evidence of what was reviewed.',
     primaryCta: 'Request an Article 50 review',
     secondaryCta: 'Book a team workshop',
     note: 'Educational and technical readiness service. Not legal advice.',
   },
   // The report preview in the hero. One text per finding, in the order of the rows in SampleReportCard.
   reportCard: {
-    title: 'Help-centre chat assistant',
-    meta: 'Example Retail (fictional) · Web + iOS · Deployer, possibly provider',
+    title: 'Chat assistant on the homepage',
+    meta: 'Example Retail (fictional) · one public page · desktop',
+    // Label and value, in the order of the real report's finding fields.
     rows: [
-      'AI disclosed in the first message',
-      'Disclosure clear and distinguishable',
-      'Consistent on web and in the app',
-      'Emotion recognition: not used',
+      ['AI assistant likely', 'Yes'],
+      ['AI disclosure in the first message', 'Absent'],
+      ['Obvious to the visitor', 'No'],
+      ['Chat widget', 'Intercom'],
     ],
     caption: 'Illustrative example with fictional data.',
     captionLink: 'See the full sample report',
@@ -35,7 +36,7 @@ export const home = {
       },
       {
         title: 'Engineering',
-        text: 'Understand what marking or disclosure means in the build, and which questions sit with a model vendor.',
+        text: 'Understand what a first-message disclosure means in the build, and which questions sit with the chat vendor.',
       },
       {
         title: 'Customer support',
@@ -53,14 +54,13 @@ export const home = {
   },
   reviewed: {
     eyebrow: 'What is reviewed',
-    title: 'One customer-facing AI system or flow, as users experience it.',
-    intro:
-      'A review looks at the real user journey rather than a policy document. Typical examples, depending on your product:',
+    title: 'The chat assistant on one public page, as a visitor sees it.',
+    intro: 'The review looks at what the page shows rather than at a policy document:',
     items: [
-      'A chat or voice assistant on your website, app or support line',
-      'A feature that generates images, audio, video or text for users',
-      'Emotion recognition or biometric categorisation features, if you use them',
-      'Deepfake content, or AI-generated text published to inform the public on matters of public interest',
+      'One public page of your website, loaded once in an isolated desktop browser',
+      'The chat widget, opened by its own launcher, from a vendor our tool recognises',
+      'Its first message, header and launcher wording, in English, Dutch, French, Swedish, German or Turkish',
+      'A masked screenshot and the texts as evidence, reviewed by a member of our team before release',
     ],
   },
   steps: {
@@ -69,33 +69,37 @@ export const home = {
     items: [
       {
         name: 'Scan',
-        text: 'Map the system and its context: who provides it, who deploys it, and where users encounter it.',
+        text: 'Our tool loads the page and opens the chat widget in an isolated desktop browser.',
       },
       {
         name: 'Verify',
-        text: 'Walk the user-facing flow and record evidence against the Article 50 questions that are relevant to it.',
+        text: 'A member of our team reads the evidence and approves or rejects the observation.',
       },
       {
         name: 'Fix',
-        text: 'Agree prioritised, practical actions: wording, placement, timing, marking and ownership.',
+        text: 'You decide what to change in the first message. We can re-check the page afterwards.',
       },
       {
         name: 'Prove',
-        text: 'Keep a findings and evidence report you can share internally and revisit when the product changes.',
+        text: 'Keep the hash-locked findings and evidence report, in English and Turkish.',
       },
     ],
   },
   receive: {
     eyebrow: 'What you receive',
     title: 'A report your team can act on.',
-    intro: 'Every review ends with a written report and a call to walk through it.',
+    intro:
+      'Every review ends with a written report: the observation, the evidence with hashes, released after human approval.',
     cta: 'See the sample report',
     pricingCta: 'See pricing',
+    limitsTitle: 'What the review does not provide',
+    limits:
+      'The review does not provide AI Act risk classification, data-governance audits, legal opinions or a compliance certificate. Legal conclusions require qualified legal counsel; broader assessments require appropriately qualified specialists.',
   },
   applicability: {
     eyebrow: 'Applicability',
     title: 'Article 50 does not apply to every AI use in the same way.',
-    text: 'Whether an obligation is relevant depends on three things. A review starts by writing these down as explicit assumptions, so they can be checked with your legal counsel.',
+    text: 'Whether an obligation is relevant depends on three things. The review does not decide them: write them down and check them with your legal counsel.',
     factors: [
       {
         title: 'The system',
@@ -124,8 +128,8 @@ export const home = {
     cta: 'Explore the workshop',
   },
   final: {
-    title: 'Start with one system.',
-    text: 'Tell us which AI system or flow you want reviewed. We start with a scope check to confirm the system, the flow and the price.',
+    title: 'Start with one page.',
+    text: 'Tell us the page with the chat assistant. We start with a scope check to confirm the page, the widget and the price.',
     primaryCta: 'Request an Article 50 review',
     secondaryCta: 'Book a team workshop',
   },

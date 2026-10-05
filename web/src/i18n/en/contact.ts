@@ -43,7 +43,7 @@ export const contact = {
       system: { label: 'AI product or system', hint: 'For example “help-centre chat assistant”.' },
       touchpoint: {
         label: 'Where do users encounter it?',
-        hint: 'For example website chat, mobile app, phone line, generated images in the product.',
+        hint: 'For example the chat widget on your homepage or on a help-centre page.',
       },
       markets: { label: 'Target markets', hint: 'For example EU-wide, Germany and France, Türkiye and the EU.' },
       message: {
@@ -105,7 +105,7 @@ export const contact = {
     title: 'What happens next',
     items: [
       'We read your request and reply by email.',
-      'For a review, we propose the scope, the role assumptions and the price.',
+      'For a review, we propose the scope and the price.',
       'Nothing is booked or charged until you confirm.',
     ],
     privacy: 'How we handle your details:',

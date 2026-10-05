@@ -279,16 +279,7 @@ test('the approved disclaimers appear word for word', async ({ page }) => {
 test('the pricing pages list every price, with the launch offer on the review only', async ({ page }) => {
   await page.goto('/pricing/');
   const main = page.locator('main');
-  for (const text of [
-    '€990',
-    'from · per system',
-    '+€390',
-    '€2,500–4,900',
-    '€149',
-    'from · per month',
-    '€1,500',
-    'excluding VAT',
-  ]) {
+  for (const text of ['€990', 'from · per system', '+€390', '€2,500–4,900', '€1,500', 'excluding VAT']) {
     await expect(main).toContainText(text);
   }
   await expect(main.getByText('Launch price for our first 10 clients: €690')).toHaveCount(1);
@@ -298,8 +289,6 @@ test('the pricing pages list every price, with the launch offer on the review on
     'başlangıç fiyatı · sistem başına',
     '+9.900 TL',
     '60.000–120.000 TL',
-    '4.900 TL',
-    'başlangıç fiyatı · aylık',
     '39.900 TL',
     'KDV',
   ]) {

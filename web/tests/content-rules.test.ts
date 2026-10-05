@@ -128,17 +128,9 @@ describe('content rules', () => {
 });
 
 describe('pricing config', () => {
-  it('has the same seven prices in both languages, stored as text', () => {
+  it('has the same five prices in both languages, stored as text', () => {
     const ids = pricing.en.items.map((i) => i.id);
-    expect(ids).toEqual([
-      'scan',
-      'review',
-      'additionalSystem',
-      'implementation',
-      'monitoring',
-      'training',
-      'whiteLabel',
-    ]);
+    expect(ids).toEqual(['scan', 'review', 'additionalSystem', 'implementation', 'training']);
     expect(pricing.tr.items.map((i) => i.id)).toEqual(ids);
     for (const locale of ['en', 'tr'] as const) {
       for (const item of pricing[locale].items) expect(typeof item.price).toBe('string');
@@ -157,10 +149,7 @@ describe('pricing config', () => {
       amount: '24.900 TL',
       label: 'başlangıç fiyatı · sistem başına',
     });
-    expect(pricing.en.items.find((i) => i.id === 'monitoring')).toMatchObject({
-      amount: '€149',
-      label: 'from · per month',
-    });
+    expect(pricing.en.items.find((i) => i.id === 'training')).toMatchObject({ amount: '€1,500' });
   });
 
   it('prices English in euros and Turkish in lira plus KDV', () => {
