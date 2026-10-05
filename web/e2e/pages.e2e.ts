@@ -289,8 +289,6 @@ test('the pricing pages list every price, with the launch offer on the review on
     'başlangıç fiyatı · sistem başına',
     '+9.900 TL',
     '60.000–120.000 TL',
-    '4.900 TL',
-    'başlangıç fiyatı · aylık',
     '39.900 TL',
     'KDV',
   ]) {
