@@ -11,6 +11,10 @@ distinction) and `docs/audit-2026-10-05/` (the synthetic cases, runner and resul
 Legal mappings in this document are **drafts for review by qualified legal counsel**. Nothing here is a
 legal conclusion about any organisation's obligations.
 
+> **Historical snapshot.** This document and `docs/audit-2026-10-05/` record the state of commit
+> `a89a8ce` on 5 October 2026 and are kept unchanged. The engine fix PR (#53, engine 0.2.0) was written
+> from these findings; see "Post-fix note" at the end for what it changes and what remains.
+
 ## 1. The answer in short
 
 What the implementation observes today is one thing: **whether the chat widget on one web page, opened on
@@ -252,3 +256,30 @@ Source text: Article 50, consolidated version of 27 July 2026 on the AI Act Serv
 #   docker compose -f infra/compose.yml -f infra/compose.engine.yml -f infra/compose.e2e.yml up -d --wait && \
 #   ./infra/engine-credential.sh && ./infra/engine-e2e.sh && DEMO_OUT=/tmp/demo-out ./infra/demo.sh
 ```
+
+## 12. Post-fix note (added after PR #53, engine 0.2.0)
+
+What #53 changes, each with regression tests that failed on `a89a8ce` and pass on the fix:
+
+- **Turkish** phrases, the `YZ` acronym and suffix-tolerant matching: case c14 records "present", no
+  finding. Turkish introductions ("ben", "adım", "ismim") are masked.
+- **Languages without a phrase list** (page `lang` outside the six lists, or a non-Latin script) record
+  "unknown" with the reason, never "absent".
+- **Login walls and in-site redirects** record `widget_vendor = unknown` with an explicit "the requested
+  page was not observed" note (case c11); a page with no widget says "no chat widget seen in one desktop
+  load". No record is silent.
+- **Uncertain names**: the suspect word after an introduction is masked and the whole greeting and header
+  are blacked out in the screenshot, with `needs_review` kept so the reviewer still sees it first.
+- **Finding wording** states what the detector established: "No supported disclosure phrase was detected
+  in that message, the widget's header or its launcher." It no longer says the assistant "does not say it
+  is an AI".
+- The PDF method text says what the tool did and what the person did.
+
+What remains, documented in `docs/ART50_SCAN.md`:
+
+- Widgets that load late or on scroll are still indistinguishable from "no widget" (cases c09, c10).
+- A page with no `lang` tag whose greeting is in a Latin-script language outside the six lists can still be
+  recorded "absent"; the sentence's wording is the safeguard, and the reviewer reads the evidence.
+- Desktop only, one page, no typing, no 50(2), 50(3) or 50(4) checks, no roles or declarations: unchanged.
+- Vendor signatures remain unverified against live markup; the control matrix rows TRN-01d and TRN-01i
+  describe the state on `a89a8ce`.
