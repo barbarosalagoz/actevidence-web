@@ -4,8 +4,9 @@
 **Purpose:** record what the current implementation can observe, test and substantiate for Article 50 of
 Regulation (EU) 2024/1689, with implementation evidence, executed tests and working flows, so the technical
 questions from the Path Düsseldorf meeting are answered from the code and not from the website.
-**Companion files:** `docs/article-50-control-matrix.csv` (one row per control) and
-`docs/article-50-scope-copy-tr-en.md` (evidence-based scope wording, EN and TR).
+**Companion files:** `docs/article-50-control-matrix.csv` (one row per control),
+`docs/article-50-scope-copy-tr-en.md` (scope wording, EN and TR, with the implemented / manual / planned
+distinction) and `docs/audit-2026-10-05/` (the synthetic cases, runner and results of §4).
 
 Legal mappings in this document are **drafts for review by qualified legal counsel**. Nothing here is a
 legal conclusion about any organisation's obligations.
@@ -104,9 +105,9 @@ masks them and does not read the mark, as `docs/DEMO.md` and the fixture README 
 Evidence produced per OK case: `widget.png` (cropped to the widget, images blacked out), `page_url.txt`,
 `evidence.json` with `vendor_signals`, `launcher_clicked`, `widget_box_in_viewport`, the `decision` block
 (ai_likely, ai_signal, disclosure, reason, obvious_ai, phrase), the masked `raw` texts and
-`name_detection`. The audit's case files and raw outputs are in the session scratchpad
-(`audit/cases/`, `audit/cases-out2/`) and can be added to `engine/tests/fixtures/art50/` as regression
-fixtures; c14 in particular should become a failing test until Turkish is supported.
+`name_detection`. The case pages, the runner, the recorded results and the reproduction command are in
+`docs/audit-2026-10-05/` (README there). The engine fix PR turns c11, c14 and the lower-case-name case
+into regression fixtures under `engine/tests/fixtures/art50/`.
 
 ## 5. Controls by implementation status
 
@@ -246,6 +247,7 @@ Source text: Article 50, consolidated version of 27 July 2026 on the AI Act Serv
 #                                        infra/engine/seccomp-chromium.json, uid 1001
 # API:                                   .github/workflows/api.yml recipe (PostgreSQL 18.6 + cargo test --locked)
 # Report:                                cd report && python -m pytest -q
+# Audit cases (§4):                      docs/audit-2026-10-05/README.md
 # E2E and demo, isolated from production: COMPOSE_PROJECT_NAME=actevidence-audit ./infra/dev-secrets.sh && \
 #   docker compose -f infra/compose.yml -f infra/compose.engine.yml -f infra/compose.e2e.yml up -d --wait && \
 #   ./infra/engine-credential.sh && ./infra/engine-e2e.sh && DEMO_OUT=/tmp/demo-out ./infra/demo.sh
