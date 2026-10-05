@@ -320,9 +320,32 @@ hash is printed on every page.
   (migrations run first).
 - **Rollback:** put the previous digests back and `sudo systemctl restart actevidence`. Migrations are
   forward-only: a release that adds one is rolled back by a new release, not by an older image.
+- **Engine release (workstation):** before rebuilding, tag the running images
+  `actevidence-{engine,browser,egress}:rollback-<old version>` and save `docker inspect` of the three containers
+  under `~/.config/actevidence/releases/<date>-engine-<version>/` (outside Git, no secrets). Rebuild with
+  `docker compose -f infra/compose.engine.yml build`, smoke-test the rebuilt images on an isolated compose
+  project (`COMPOSE_PROJECT_NAME=actevidence-audit`, `infra/engine-e2e.sh` and `infra/demo.sh`), then
+  `ENGINE_API_BASE=https://api.actevidence.tech ENGINE_SECRETS=~/.config/actevidence-engine docker compose -f
+  infra/compose.engine.yml up -d --wait` (add `--force-recreate browser` if the browser image did not change
+  hash but should be restarted). Verify `browser.ready` with `"ok":true`, the worker's version and the
+  credential's `lastUsedAt`. Rollback: `infra/deploy/engine-rollback.sh <old version>`.
+- **Website release:** record the current version with `npx wrangler deployments list` before `npx wrangler
+  deploy`; rollback is `npx wrangler rollback <previous version id>` (token as in step 13), then the live-check
+  workflow.
 - **Credential or token leak:** revoke the engine credential (staff API) or rotate the staff token
   (`sudo rm /etc/actevidence/secrets/staff_token_sha256 && sudo actevidence-secrets`, restart); rotate a
   database password by editing both files and running `ALTER ROLE … PASSWORD` as the superuser.
+
+## Engine and website releases
+
+| Date (UTC) | Component | Source commit | What runs | Rollback reference | Checks |
+|---|---|---|---|---|---|
+| 2026-10-04 13:03 | engine 0.1.0 (workstation) | v1.0.1 (`5c161e7`) | images built on odeux | tagged `*:rollback-0.1.0` on 2026-10-05 | step 12 checks |
+| 2026-10-05 12:07 (worker), 12:08 (browser) | engine 0.2.0 (workstation) | `2b52378` | `actevidence-engine:local` 530e903720d8, `actevidence-egress:local` 3428dab10bf3, `actevidence-browser:local` e7091a40cb35 | `*:rollback-0.1.0`; `~/.config/actevidence/releases/2026-10-05-engine-0.2.0/` | isolated-stack smoke (18 e2e checks, demo released with 0.2.0 wording); `browser.ready` sandbox ok; credential `odeux` used after restart |
+| 2026-10-04 10:45 | website | `12af501` (#46) | Wrangler version `a3ae2514-9182-4f8e-834a-1a8a4d582a2d` | previous Wrangler version | live-check |
+| 2026-10-05 12:10 | website | `2b52378` | Wrangler version `531db000-ad79-4934-b4fc-dd848a216a64` | `a3ae2514-9182-4f8e-834a-1a8a4d582a2d` | content rules on the live HTML; [live-check run 37307763022](https://github.com/barbarosalagoz/actevidence-web/actions/runs/37307763022) passed |
+
+The server (API image v1.0.1, PostgreSQL, tunnel) was not changed by either release.
 
 ## Quarterly restore drill against R2
 
@@ -348,6 +371,7 @@ not restorable until it passes again.
 | What | When | Where it is written |
 |---|---|---|
 | Launch (v1.0.1 live) | 4 October 2026 | this file, launch checklist |
+| Engine 0.2.0 on the workstation; website version `531db000` | 5 October 2026 | this file, "Engine and website releases" |
 | First full backup in R2 (`20261004-120631F`) | 4 October 2026 12:06 UTC | Healthchecks.io backup check pings from the first differential at 02:33 UTC |
 | Restore drill against R2 | passed 4 October 2026 12:57 UTC; next by **4 January 2027**, then quarterly | this table |
 | Engine credential `odeux` | expires **2 January 2027**; register a new key, switch, revoke the old one before then | step 12 |

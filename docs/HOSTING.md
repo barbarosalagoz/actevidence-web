@@ -4,7 +4,7 @@
 26.04.1) runs release v1.0.1 behind the Cloudflare Tunnel at `api.actevidence.tech`; the staff listener is on
 the tailnet; pgBackRest archives WAL to R2 and took its first full backup the same day; the host and backup
 checks report to Healthchecks.io and UptimeRobot watches the public health endpoint; the engine runs on the
-workstation `odeux`. The first restore drill against R2 passed on 4 October 2026. [DEPLOY.md](DEPLOY.md) is
+workstation `odeux` (engine 0.2.0 since 5 October 2026; the website names the version in service). The first restore drill against R2 passed on 4 October 2026. [DEPLOY.md](DEPLOY.md) is
 the runbook, with the launch checklist and its dates; what is still open (public forms, legal pages, the
 SMTP relay) is listed there and in [SECURITY.md](SECURITY.md) §8.
 
