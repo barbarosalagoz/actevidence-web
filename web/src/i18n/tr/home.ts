@@ -60,7 +60,7 @@ export const home: Copy['home'] = {
     items: [
       'Web sitenizin herkese açık bir sayfası, yalıtılmış bir masaüstü tarayıcıda bir kez yüklenir',
       'Aracımızın tanıdığı bir tedarikçinin sohbet aracı, kendi düğmesiyle açılır',
-      'İlk mesajı, başlığı ve düğme metni; İngilizce, Felemenkçe, Fransızca, İsveççe ya da Almanca',
+      'İlk mesajı, başlığı ve düğme metni; İngilizce, Felemenkçe, Fransızca, İsveççe, Almanca ya da Türkçe',
       'Kanıt olarak maskelenmiş bir ekran görüntüsü ve metinler; yayından önce ekibimizden bir kişi inceler',
     ],
   },

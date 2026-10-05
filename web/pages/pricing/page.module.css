@@ -75,3 +75,10 @@
 .final-cta {
   margin-top: 2rem;
 }
+.future {
+  margin-top: 2.5rem;
+  max-width: 44rem;
+}
+.future h3 {
+  margin-bottom: 0.5rem;
+}

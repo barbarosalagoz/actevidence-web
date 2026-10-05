@@ -27,7 +27,7 @@ export const review = {
       'The chat assistant on your public homepage',
       'The chat assistant on one help-centre or product page you name, on desktop web',
       'A widget from a vendor our tool recognises: Intercom, Tidio, Zendesk, Crisp, Tawk.to, Drift, LiveChat, HubSpot, Gorgias, Freshchat, Userlike or Trengo',
-      'A first message in English, Dutch, French, Swedish or German',
+      'A first message in English, Dutch, French, Swedish, German or Turkish',
     ],
   },
   deliverablesTitle: 'What you receive',
@@ -59,14 +59,14 @@ export const review = {
   covers: {
     title: 'What the review checks today',
     intro:
-      'Two kinds of check, kept apart: what our tool records and what a member of our team decides. Article references are draft mappings for review by qualified legal counsel, not legal conclusions.',
+      'Two kinds of check, kept apart: what our tool records and what a member of our team decides. The automated check runs actevidence-engine 0.2.0. Article references are draft mappings for review by qualified legal counsel, not legal conclusions.',
     groups: [
       {
         title: 'Automated check',
         items: [
-          'First-message AI disclosure in a website chat assistant. The tool loads one public page once in an isolated desktop browser, opens a chat widget it recognises by the widget’s own launcher, and records whether the first visible message, the widget header or the launcher says the visitor is talking to an AI, using phrase lists in English, Dutch, French, Swedish and German. Article 50(1) read with Article 50(5), the timing element.',
+          'First-message AI disclosure in a website chat assistant. The tool loads one public page once in an isolated desktop browser, opens a chat widget it recognises by the widget’s own launcher, and records whether the first visible message, the widget header or the launcher says the visitor is talking to an AI, using phrase lists in English, Dutch, French, Swedish, German and Turkish. When none of those phrases is found, the observation says that no supported disclosure phrase was detected; it does not say that no disclosure was given. Article 50(1) read with Article 50(5), the timing element.',
           'Evidence you can check: a screenshot cropped to the widget with every image blacked out, the texts as shown, the page address, and a SHA-256 hash of each item.',
-          'Names: a name the tool’s rules detect in the first message, header or launcher is replaced with [name] in the stored text and blacked out in the screenshot. A greeting that looks personal but has no name the rules can isolate is kept as seen and flagged for the reviewer, who decides before anything is released.',
+          'Names: a name the tool’s rules detect in the first message, header or launcher is replaced with [name] in the stored text and blacked out in the screenshot. When a greeting looks personal but the rules are not sure of the name, the suspect word is masked anyway, the whole first message and header are blacked out in the screenshot, and the reviewer sees that case first. A name with no introduction cue is not detected.',
         ],
       },
       {
@@ -83,7 +83,7 @@ export const review = {
         'Mobile web viewports and native applications. A desktop browser result is not a mobile or app result.',
         'Pages beyond the one reviewed, logged-in areas, multi-step journeys, voice agents and telephone lines.',
         'Chat widgets that load late, on scroll or after cookie consent, and widgets from vendors the tool does not recognise. When the tool sees no widget, the report says none was seen in that load, not that there is no assistant.',
-        'Disclosures in Turkish or in other languages outside the five above.',
+        'Disclosures in languages outside the six above. A page that declares another language, or a greeting in another script, is recorded as not judged, for the reviewer to read.',
         'What the assistant says after a visitor writes to it. The tool never types into a chat.',
         'Provider or deployer roles, customer declarations and documentation. The report records none of these.',
         'Emotion recognition and biometric categorisation (Article 50(3)).',
@@ -95,7 +95,7 @@ export const review = {
       title: 'Planned and recommended, not available today',
       items: [
         'On the roadmap: reading an AI-generated mark in image metadata. That would show that a mark is present in a file; it would not cover audio, video or text, or the robustness and interoperability that Article 50(2) describes.',
-        'Recommended by the audit of 5 October 2026, not yet scheduled: Turkish disclosure wording and a mobile web viewport in the automated check.',
+        'Recommended by the audit of 5 October 2026, not yet scheduled: a mobile web viewport in the automated check.',
       ],
     },
   },

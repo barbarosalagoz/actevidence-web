@@ -4,7 +4,7 @@ export const pricingPage = {
   meta: {
     title: 'Pricing',
     description:
-      'What ActEvidence services cost: free scan, Article 50 Review, implementation support and team training, with monitoring and white label listed as planned. Confirmed in writing before work begins.',
+      'What ActEvidence services cost: free scan, Article 50 Review, implementation support and team training. Confirmed in writing before work begins.',
   },
   hero: {
     eyebrow: 'Pricing',
@@ -22,11 +22,17 @@ export const pricingPage = {
     additionalSystem: 'For each further page reviewed in the same engagement.',
     implementation:
       'We support your team while you change the first message, for example by reading the new wording or re-checking the page after release.',
-    monitoring: 'Planned. A repeat of the same review at an agreed interval. Automated change alerts do not exist yet.',
+
     training:
       'An applied Article 50 workshop for product, engineering, UX, support, marketing and compliance teams, in English or Turkish.',
-    whiteLabel:
-      'Planned. For agencies that want to pass the report on to their own clients; today every PDF carries the ActEvidence name.',
+  },
+  /** Future capabilities, listed without prices. */
+  future: {
+    title: 'Planned, not available and not priced yet',
+    items: [
+      'Monitoring: a repeat of the same review at an agreed interval. Automated change alerts do not exist.',
+      'White label for agencies: an agency-branded report. Today every PDF carries the ActEvidence name.',
+    ],
   },
   /** Shown under the Article 50 Review entry only. */
   reviewScopeLimits:

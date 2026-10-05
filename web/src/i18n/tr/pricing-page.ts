@@ -6,7 +6,7 @@ export const pricingPage: Copy['pricingPage'] = {
   meta: {
     title: 'Fiyatlar',
     description:
-      'ActEvidence fiyatları: ön tarama, Madde 50 İncelemesi, uygulama desteği ve ekip eğitimi; sürekli izleme ile beyaz etiket planlanan hizmetler olarak listelenir. Fiyat, iş başlamadan önce yazılı olarak teyit edilir.',
+      'ActEvidence fiyatları: ön tarama, Madde 50 İncelemesi, uygulama desteği ve ekip eğitimi. Fiyat, iş başlamadan önce yazılı olarak teyit edilir.',
   },
   hero: {
     eyebrow: 'Fiyatlar',
@@ -23,12 +23,17 @@ export const pricingPage: Copy['pricingPage'] = {
     additionalSystem: 'Aynı çalışma kapsamında incelenen her ek sayfa için.',
     implementation:
       'İlk mesajı değiştirirken ekibinize destek oluruz. Örneğin yeni metni okur ya da yayın sonrasında sayfayı yeniden kontrol ederiz.',
-    monitoring:
-      'Planlanıyor. Aynı incelemenin kararlaştırılan aralıklarla tekrarı. Otomatik değişiklik uyarısı henüz yok.',
+
     training:
       'Ürün, mühendislik, UX, destek, pazarlama ve uyum ekipleri için uygulamalı Madde 50 atölyesi. Türkçe ya da İngilizce.',
-    whiteLabel:
-      'Planlanıyor. Raporu kendi müşterilerine iletmek isteyen ajanslar için; bugün her PDF ActEvidence adını taşır.',
+  },
+  /** Gelecekteki hizmetler; fiyatsız listelenir. */
+  future: {
+    title: 'Planlanıyor; henüz sunulmuyor, fiyatlandırılmadı',
+    items: [
+      'Sürekli izleme: aynı incelemenin kararlaştırılan aralıkla tekrarı. Otomatik değişiklik uyarısı yoktur.',
+      'Ajanslar için beyaz etiket: ajans markalı rapor. Bugün her PDF ActEvidence adını taşır.',
+    ],
   },
   /** Yalnızca Madde 50 İncelemesi girdisinin altında gösterilir. */
   reviewScopeLimits:

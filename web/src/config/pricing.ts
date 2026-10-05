@@ -6,8 +6,7 @@ import type { Locale } from '@/i18n/routes';
 /** The launch offer on the Article 50 Review. Set to false to remove it from every page. */
 export const launchOfferEnabled = true;
 
-export type PriceId =
-  'scan' | 'review' | 'additionalSystem' | 'implementation' | 'monitoring' | 'training' | 'whiteLabel';
+export type PriceId = 'scan' | 'review' | 'additionalSystem' | 'implementation' | 'training';
 
 export interface PriceItem {
   id: PriceId;
@@ -56,24 +55,7 @@ export const pricing: Record<Locale, Pricing> = {
         amount: '€2,500–4,900',
         note: 'Fixed quote after the review.',
       },
-      {
-        id: 'monitoring',
-        name: 'Monitoring',
-        price: 'from €149',
-        amount: '€149',
-        label: 'from · per month',
-        unit: 'per month',
-        note: 'Planned: a repeat review at an agreed interval. No automated alerts yet.',
-      },
       { id: 'training', name: 'Team training', price: '€1,500', amount: '€1,500', note: 'Half day, up to 15 people.' },
-      {
-        id: 'whiteLabel',
-        name: 'White label for agencies',
-        price: '€390',
-        amount: '€390',
-        label: 'per report',
-        unit: 'per report',
-      },
     ],
     launchOffer: 'Launch price for our first 10 clients: €690',
   },
@@ -99,28 +81,11 @@ export const pricing: Record<Locale, Pricing> = {
         note: 'İnceleme sonrası sabit teklif.',
       },
       {
-        id: 'monitoring',
-        name: 'Sürekli izleme',
-        price: '4.900 TL’den başlayan',
-        amount: '4.900 TL',
-        label: 'başlangıç fiyatı · aylık',
-        unit: 'aylık',
-        note: 'Planlanıyor: kararlaştırılan aralıkla yeniden inceleme. Otomatik uyarı henüz yok.',
-      },
-      {
         id: 'training',
         name: 'Ekip eğitimi',
         price: '39.900 TL',
         amount: '39.900 TL',
         note: 'Yarım gün, 15 kişiye kadar.',
-      },
-      {
-        id: 'whiteLabel',
-        name: 'Ajanslar için beyaz etiket',
-        price: '9.900 TL',
-        amount: '9.900 TL',
-        label: 'rapor başına',
-        unit: 'rapor başına',
       },
     ],
     launchOffer: 'İlk 10 müşterimize lansman fiyatı: 19.900 TL + KDV',

@@ -37,6 +37,14 @@ export default function Page() {
             </Card>
           ))}
         </ul>
+        <div className={s.future}>
+          <h3>{c.future.title}</h3>
+          <ul className="muted">
+            {c.future.items.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </div>
       </Section>
 
       <Section tone="white" labelledby="how-title">

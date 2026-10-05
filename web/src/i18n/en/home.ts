@@ -59,7 +59,7 @@ export const home = {
     items: [
       'One public page of your website, loaded once in an isolated desktop browser',
       'The chat widget, opened by its own launcher, from a vendor our tool recognises',
-      'Its first message, header and launcher wording, in English, Dutch, French, Swedish or German',
+      'Its first message, header and launcher wording, in English, Dutch, French, Swedish, German or Turkish',
       'A masked screenshot and the texts as evidence, reviewed by a member of our team before release',
     ],
   },

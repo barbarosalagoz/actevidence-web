@@ -29,7 +29,7 @@ export const review: Copy['review'] = {
       'Herkese açık ana sayfanızdaki sohbet asistanı',
       'Adını verdiğiniz bir yardım merkezi ya da ürün sayfasındaki sohbet asistanı, masaüstü web’de',
       'Aracımızın tanıdığı bir tedarikçinin sohbet aracı: Intercom, Tidio, Zendesk, Crisp, Tawk.to, Drift, LiveChat, HubSpot, Gorgias, Freshchat, Userlike ya da Trengo',
-      'İngilizce, Felemenkçe, Fransızca, İsveççe ya da Almanca bir ilk mesaj',
+      'İngilizce, Felemenkçe, Fransızca, İsveççe, Almanca ya da Türkçe bir ilk mesaj',
     ],
   },
   deliverablesTitle: 'Neler teslim ediyoruz',
@@ -61,14 +61,14 @@ export const review: Copy['review'] = {
   covers: {
     title: 'İnceleme bugün neleri kontrol ediyor',
     intro:
-      'Ayrı tutulan iki tür kontrol: aracımızın kaydettikleri ve ekibimizden bir kişinin karar verdikleri. Madde atıfları, nitelikli bir avukatın incelemesi için taslak eşlemelerdir; hukuki sonuç değildir.',
+      'Ayrı tutulan iki tür kontrol: aracımızın kaydettikleri ve ekibimizden bir kişinin karar verdikleri. Otomatik kontrol actevidence-engine 0.2.0 ile çalışır. Madde atıfları, nitelikli bir avukatın incelemesi için taslak eşlemelerdir; hukuki sonuç değildir.',
     groups: [
       {
         title: 'Otomatik kontrol',
         items: [
-          'Web sitesindeki sohbet asistanının ilk mesajında yapay zekâ bilgilendirmesi. Araç, herkese açık bir sayfayı yalıtılmış bir masaüstü tarayıcıda bir kez açar, tanıdığı bir sohbet aracını kendi düğmesiyle başlatır. İlk görünen mesajın, aracın başlığının ya da düğmesinin ziyaretçiye bir yapay zekâ ile konuştuğunu söyleyip söylemediğini İngilizce, Felemenkçe, Fransızca, İsveççe ve Almanca ifade listeleriyle kaydeder. Madde 50(1) ile birlikte Madde 50(5), zamanlama unsuru.',
+          'Web sitesindeki sohbet asistanının ilk mesajında yapay zekâ bilgilendirmesi. Araç, herkese açık bir sayfayı yalıtılmış bir masaüstü tarayıcıda bir kez açar, tanıdığı bir sohbet aracını kendi düğmesiyle başlatır. İlk görünen mesajın, aracın başlığının ya da düğmesinin ziyaretçiye bir yapay zekâ ile konuştuğunu söyleyip söylemediğini İngilizce, Felemenkçe, Fransızca, İsveççe, Almanca ve Türkçe ifade listeleriyle kaydeder. Bu ifadelerden hiçbiri bulunmadığında gözlem, desteklenen bir bilgilendirme ifadesinin tespit edilmediğini söyler; bilgilendirme yapılmadığını söylemez. Madde 50(1) ile birlikte Madde 50(5), zamanlama unsuru.',
           'Kontrol edebileceğiniz kanıt: sohbet aracına kırpılmış, içindeki her görselin karartıldığı bir ekran görüntüsü, gösterildiği hâliyle metinler, sayfa adresi ve her öğenin SHA-256 özeti.',
-          'Adlar: aracın kurallarının ilk mesajda, başlıkta ya da düğmede tespit ettiği bir ad, saklanan metinde [name] ile değiştirilir, ekran görüntüsünde karartılır. Kişisel görünen ama kuralların ayırt edemediği bir ad içeren selamlama olduğu gibi saklanır, inceleyen kişiye işaretlenir; o kişi yayından önce karar verir.',
+          'Adlar: aracın kurallarının ilk mesajda, başlıkta ya da düğmede tespit ettiği bir ad, saklanan metinde [name] ile değiştirilir, ekran görüntüsünde karartılır. Selamlama kişisel göründüğünde ama kurallar addan emin olmadığında, şüpheli sözcük yine de maskelenir, ilk mesajın ve başlığın tamamı ekran görüntüsünde karartılır; inceleyen kişi bu durumu ilk sırada görür. Tanıtım ifadesi olmayan bir ad tespit edilmez.',
         ],
       },
       {
@@ -85,7 +85,7 @@ export const review: Copy['review'] = {
         'Mobil web görünümleri ve yerel (native) uygulamalar. Masaüstü tarayıcı sonucu, mobil ya da uygulama sonucu değildir.',
         'İncelenen sayfanın dışındaki sayfalar, giriş gerektiren alanlar, çok adımlı akışlar, sesli asistanlar ve telefon hatları.',
         'Geç yüklenen, kaydırmayla ya da çerez onayından sonra açılan sohbet araçları ile aracın tanımadığı tedarikçilerin araçları. Araç bir sohbet aracı görmediğinde rapor o yüklemede görülmediğini söyler, asistan olmadığını değil.',
-        'Türkçe ya da yukarıdaki beş dilin dışındaki bilgilendirmeler.',
+        'Yukarıdaki altı dilin dışındaki bilgilendirmeler. Başka bir dil beyan eden sayfa ya da başka bir alfabedeki selamlama, değerlendirilmedi olarak kaydedilir; inceleyen kişi okur.',
         'Ziyaretçi yazdıktan sonra asistanın söyledikleri. Araç bir sohbete hiçbir zaman yazmaz.',
         'Sağlayıcı (provider) ya da uygulayıcı (deployer) rolleri, müşteri beyanları ve belgeler. Rapor bunların hiçbirini kaydetmez.',
         'Duygu tanıma ve biyometrik sınıflandırma (Madde 50(3)).',
@@ -97,7 +97,7 @@ export const review: Copy['review'] = {
       title: 'Planlanan ve önerilen, bugün sunulmuyor',
       items: [
         'Yol haritasında: görsel üst verisindeki yapay zekâ işaretinin okunması. Bu, bir dosyada işaretin bulunduğunu gösterir; sesi, videoyu ya da metni, Madde 50(2)’de tarif edilen dayanıklılığı ve birlikte çalışabilirliği kapsamaz.',
-        '5 Ekim 2026 denetiminin önerdiği, henüz takvime alınmamış: otomatik kontrolde Türkçe bilgilendirme ifadeleri ve mobil web görünümü.',
+        '5 Ekim 2026 denetiminin önerdiği, henüz takvime alınmamış: otomatik kontrolde mobil web görünümü.',
       ],
     },
   },

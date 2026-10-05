@@ -39,7 +39,7 @@ export const sampleReport: Copy['sampleReport'] = {
       ['Oluşturulma', '2026-09-15'],
       ['Onay', '2026-09-16 · staff'],
       ['Yayım', '2026-09-16 · staff'],
-      ['Motor sürümü', 'actevidence-engine 0.1.0'],
+      ['Motor sürümü', 'actevidence-engine 0.2.0'],
       ['İçerik SHA-256', '7c1f3a9e2b84d05f6e2a1b9c8d7e6f5a4b3c2d1e0f9a8b7c6d5e4f3a2b1c0d9e'],
     ],
     hashNote:
@@ -47,7 +47,7 @@ export const sampleReport: Copy['sampleReport'] = {
   },
   method: {
     title: 'İnceleme nasıl yapıldı',
-    text: 'Yalıtılmış bir masaüstü tarayıcı, yukarıda adı geçen sayfayı bir kez yükledi; sohbet aracını kendi düğmesiyle açtı; ilk mesajını, başlığını ve düğme metnini ziyaretçinin göreceği hâliyle kaydetti. ActEvidence ekibinden bir kişi bu kanıtı inceledi, gözlemi yayımdan önce onayladı. Aracın kurallarının tespit ettiği adlar, hiçbir şey saklanmadan önce maskelendi.',
+    text: 'Yalıtılmış bir masaüstü tarayıcı, yukarıda adı geçen sayfayı bir kez yükledi; sohbet aracını kendi düğmesiyle açtı; ilk mesajını, başlığını ve düğme metnini ziyaretçinin göreceği hâliyle kaydetti. ActEvidence ekibinden bir kişi bu kanıtı inceledi, her bulguyu yayımdan önce onayladı. Her bulgu, belirtilen tarihte gözlemleneni kaydeder; başka bir şey değil. Aracın kurallarının tespit ettiği adlar, hiçbir şey saklanmadan önce maskelendi.',
   },
   limitations: {
     title: 'Kapsam ve sınırlar',
@@ -64,7 +64,7 @@ export const sampleReport: Copy['sampleReport'] = {
       ['Sohbet aracı', 'intercom'],
       [
         'Gözlem',
-        "The chat assistant on example-retail.example greets visitors with 'Hi, I’m [name] from Example Retail. How can I help?' and does not say it is an AI.",
+        "On one desktop load of example-retail.example, the chat assistant's first message was 'Hi, I’m [name] from Example Retail. How can I help?'. No supported disclosure phrase was detected in that message, the widget's header or its launcher.",
       ],
       ['Bilgilendirme ifadesi', '—'],
       ['İlk mesaj (adlar maskelenmiş)', 'Hi, I’m [name] from Example Retail. How can I help?'],

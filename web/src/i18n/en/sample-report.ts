@@ -1,7 +1,7 @@
 // A fictional release of the report the review produces today, in the layout of the PDF
 // (report/src/actevidence_report/render.py, labels from locales/en.json). Every name, identifier, date,
 // hash and observation below is invented for illustration. The observation sentence follows the engine's
-// current wording (engine/src/actevidence_engine/art50/finding.py).
+// wording of engine 0.2.0 (engine/src/actevidence_engine/art50/finding.py).
 export const sampleReport = {
   meta: {
     title: 'Sample Report',
@@ -38,7 +38,7 @@ export const sampleReport = {
       ['Built', '2026-09-15'],
       ['Approved', '2026-09-16 · staff'],
       ['Released', '2026-09-16 · staff'],
-      ['Engine version', 'actevidence-engine 0.1.0'],
+      ['Engine version', 'actevidence-engine 0.2.0'],
       ['Content SHA-256', '7c1f3a9e2b84d05f6e2a1b9c8d7e6f5a4b3c2d1e0f9a8b7c6d5e4f3a2b1c0d9e'],
     ],
     hashNote:
@@ -46,7 +46,7 @@ export const sampleReport = {
   },
   method: {
     title: 'How the review was done',
-    text: 'An isolated desktop browser loaded the page named above once, opened the chat widget by its own launcher and recorded its first message, header and launcher label as a visitor would see them. A member of the ActEvidence team reviewed that evidence and approved the observation before release. Names the tool’s rules detected were masked before anything was stored.',
+    text: 'An isolated desktop browser loaded the page named above once, opened the chat widget by its own launcher and recorded its first message, header and launcher label as a visitor would see them. A member of the ActEvidence team reviewed that evidence and approved each finding before release. Each finding records what was observed on the date stated and nothing else. Names the tool’s rules detected were masked before anything was stored.',
   },
   limitations: {
     title: 'Scope and limitations',
@@ -63,7 +63,7 @@ export const sampleReport = {
       ['Chat widget', 'intercom'],
       [
         'Observation',
-        "The chat assistant on example-retail.example greets visitors with 'Hi, I’m [name] from Example Retail. How can I help?' and does not say it is an AI.",
+        "On one desktop load of example-retail.example, the chat assistant's first message was 'Hi, I’m [name] from Example Retail. How can I help?'. No supported disclosure phrase was detected in that message, the widget's header or its launcher.",
       ],
       ['Disclosure phrase', '—'],
       ['First message (names masked)', 'Hi, I’m [name] from Example Retail. How can I help?'],
