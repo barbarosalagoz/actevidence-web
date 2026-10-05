@@ -1,1 +1,0 @@
-"""ActEvidence report renderer."""

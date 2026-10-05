@@ -15,3 +15,6 @@ __pycache__/
 .DS_Store
 graphify-out/
 demo-out/
+
+# Local build output of the report renderer (pip/uv install from report/).
+/report/build/
