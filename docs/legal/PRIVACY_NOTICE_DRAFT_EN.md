@@ -67,7 +67,7 @@ report on the scan.
 |---|---|
 | **Data** | The website address to scan, your contact email, the time of your consent, a keyed hash of your IP address, and a hash of the status link we give you (never the link itself). |
 | **Lawful basis** | **[TO COMPLETE · counsel]** Lawful basis for website scan requests (GDPR Article 6(1)) (marker 3) |
-| **How long we keep it** | 6 months after the request is closed if no engagement follows. If it is part of an engagement, for the contract term plus 12 months. |
+| **How long we keep it** | 6 months after the request is closed or, if it is never closed, 6 months after it was created, if no engagement follows. If it is part of an engagement, for the contract term plus 12 months. |
 | **Who receives it** | ActEvidence staff. Hetzner (hosting). Our server sends us a notification through Google Workspace with a reference number only. |
 
 #### Findings and reports
@@ -79,7 +79,7 @@ released, and a report is released to the client only after a person approves it
 |---|---|
 | **Data** | Findings about the scanned website, and cropped screenshots of its chat or AI features. Before a screenshot is saved, every image in it is blacked out and staff names shown in a chat greeting are masked, so that it contains no personal data of the website's staff. Reviewer names and notes. |
 | **Lawful basis** | **[TO COMPLETE · counsel]** Lawful basis for findings, evidence and reports (GDPR Article 6(1)) (marker 4) |
-| **How long we keep it** | Deleted together with the scan request they belong to: 6 months after closure, or the contract term plus 12 months for clients. |
+| **How long we keep it** | Deleted together with the scan request they belong to: 6 months after closure (or after creation, if the request is never closed), or the contract term plus 12 months for clients. |
 | **Who receives it** | ActEvidence staff. Hetzner (hosting). The client who requested the review. |
 
 #### Security and operation of the website
