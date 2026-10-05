@@ -91,6 +91,9 @@ export const home = {
     intro: 'Every review ends with a written report and a call to walk through it.',
     cta: 'See the sample report',
     pricingCta: 'See pricing',
+    limitsTitle: 'What the review does not provide',
+    limits:
+      'The review does not provide AI Act risk classification, data-governance audits, legal opinions or a compliance certificate. Legal conclusions require qualified legal counsel; broader assessments require appropriately qualified specialists.',
   },
   applicability: {
     eyebrow: 'Applicability',

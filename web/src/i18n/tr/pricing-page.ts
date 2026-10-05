@@ -28,6 +28,9 @@ export const pricingPage: Copy['pricingPage'] = {
       'Ürün, mühendislik, UX, destek, pazarlama ve uyum ekipleri için uygulamalı Madde 50 atölyesi. Türkçe ya da İngilizce.',
     whiteLabel: 'Raporu kendi müşterilerine kendi markasıyla sunan ajanslar için.',
   },
+  /** Yalnızca Madde 50 İncelemesi girdisinin altında gösterilir. */
+  reviewScopeLimits:
+    'İnceleme; Yapay Zekâ Yasası kapsamında risk sınıflandırması, veri yönetişimi denetimi, hukuki görüş ya da uyum sertifikası sağlamaz. Hukuki sonuçlar nitelikli bir avukatı, daha geniş değerlendirmeler ilgili alanda yetkin uzmanları gerektirir.',
   how: {
     title: 'Fiyatlandırma nasıl işler',
     items: [

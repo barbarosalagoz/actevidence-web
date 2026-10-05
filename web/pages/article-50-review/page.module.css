@@ -90,6 +90,19 @@
 .two-col > div > h2 {
   font-size: var(--step-2);
 }
+.covers-more {
+  display: grid;
+  gap: 2.5rem;
+  margin-top: 2.5rem;
+  align-items: start;
+}
+@media (min-width: 64rem) {
+  .covers-more {
+    grid-template-columns: 1fr 1fr;
+    gap: 4rem;
+  }
+}
+
 .final-cta {
   margin-top: 2rem;
 }

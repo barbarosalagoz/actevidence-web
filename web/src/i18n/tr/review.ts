@@ -58,6 +58,56 @@ export const review: Copy['review'] = {
       text: 'Bulguları ekibinizle birlikte ele aldığımız, raporla ilgili sorularınızı yanıtladığımız bir görüşme.',
     },
   ],
+  // Uygulamanın ve 5 Ekim 2026 denetiminin desteklediği kapsam (docs/actevidence-capability-audit-2026-10-05.md).
+  // Üç tür kontrol ayrı tutulur: otomatik, bir kişinin değerlendirmesi, müşterinin beyanı.
+  covers: {
+    title: 'İnceleme bugün neleri kontrol ediyor',
+    intro:
+      'Raporda ayrı tutulan üç tür kontrol: aracımızın kaydettikleri, bir kişinin kanıttan değerlendirdikleri ve sizin beyan ettikleriniz. Madde atıfları, nitelikli bir avukatın incelemesi için taslak eşlemelerdir; hukuki sonuç değildir.',
+    groups: [
+      {
+        title: 'Otomatik kontrol, ardından insan incelemesi',
+        items: [
+          'Web sitesindeki sohbet asistanının ilk mesajında yapay zekâ bilgilendirmesi. Herkese açık web sitenizin bir sayfasını yalıtılmış bir masaüstü tarayıcıda açarız, sohbet aracını kendi düğmesiyle başlatırız. İlk görünen mesajın, aracın başlığının ya da düğmesinin ziyaretçiye bir yapay zekâ ile konuştuğunu söyleyip söylemediğini kaydederiz: İngilizce, Felemenkçe, Fransızca, İsveççe ya da Almanca olarak. Madde 50(1) ile birlikte Madde 50(5), zamanlama unsuru.',
+          'Kontrol edebileceğiniz kanıt: sohbet aracına kırpılmış, içindeki her görselin ve personel adının karartıldığı bir ekran görüntüsü, gösterildiği hâliyle metinler, sayfa adresi ve her öğenin SHA-256 özeti.',
+          'Hiçbir şey raporlanmadan önce bir kişi karar verir. Her gözlem bir inceleme kuyruğunda bekler; rapor yalnızca ekibimizden bir kişinin onayladığı gözlemlerden oluşturulur, ardından özetiyle onaylanır, yazılı bir onay cümlesiyle Türkçe ve İngilizce olarak yayımlanır. İnceleyen kişi ActEvidence ekibinin bir üyesidir; kim olduğu ve geçmişi Hakkımızda sayfasındadır.',
+        ],
+      },
+      {
+        title: 'Bir kişinin kanıttan değerlendirdikleri',
+        items: [
+          'Bilgilendirmenin açık ve ayırt edilebilir olup olmadığı ile nasıl yerleştirildiği; maskelenmiş masaüstü ekran görüntüsünden ve kaydedilen metinlerden (Madde 50(5)). Kontrast, yazı boyutu ve ekran okuyucu erişimi ölçülmez.',
+          'İncelenen sistem için sağlayıcı ya da uygulayıcı rolünüz; nitelikli bir avukatla teyit edilmek üzere varsayım olarak yazıya dökülür. İnceleme rolü belirlemez.',
+        ],
+      },
+      {
+        title: 'Sizin beyan ettiğiniz, bizim doğrulamadığımız konular',
+        items: [
+          'Duygu tanıma ya da biyometrik sınıflandırma kullanıp kullanmadığınız (Madde 50(3)). Beyanınızı bir soru formu kaydeder. Ne soru formu ne de web sitesi taraması böyle bir özelliğin bulunmadığını gösterir.',
+          'Deepfake içerik ya da kamu yararını ilgilendiren konularda kamuoyunu bilgilendirmek için yapay zekâ ile üretilmiş ya da değiştirilmiş metin yayımlayıp yayımlamadığınız (Madde 50(4)). Böyle bir içerik beyan ettiğinizde, onun için gösterdiğiniz bilgilendirmeyi kontrol ederiz. Bu fıkranın istisnaları vardır; örneğin insan incelemesinden ya da editoryal denetimden geçmiş içerik. Hangisine dayandığınızı kaydederiz, istisnanın uygulanıp uygulanmadığına karar vermeyiz. Bu, tüm yapay zekâ içerikleri için genel bir etiketleme zorunluluğu değildir.',
+        ],
+      },
+    ],
+    notCovered: {
+      title: 'Bugün kapsam dışı',
+      items: [
+        'Mobil web görünümleri ve yerel (native) uygulamalar. Masaüstü tarayıcı sonucu, mobil ya da uygulama sonucu değildir.',
+        'İncelenen sayfanın dışındaki sayfalar, giriş gerektiren alanlar, çok adımlı akışlar, sesli asistanlar ve telefon hatları.',
+        'Geç yüklenen, kaydırmayla ya da çerez onayından sonra açılan sohbet araçları. Araç görmediğimizde rapor o yüklemede görülmediğini söyler, asistan olmadığını değil.',
+        'Türkçe ya da yukarıdaki beş dilin dışındaki bilgilendirmeler. Kanıtı okuyan bir kişi bunları yine de not edebilir.',
+        'Ziyaretçi yazdıktan sonra asistanın söyledikleri. Bir sohbete hiçbir zaman yazmayız.',
+        'Yapay zekâ ile üretilmiş ses, görsel, video ya da metnin makine tarafından okunabilir işaretlenmesi (Madde 50(2)).',
+      ],
+    },
+    planned: {
+      title: 'Planlanan, bugün sunulmuyor',
+      items: [
+        'Otomatik kontrolde Türkçe bilgilendirme ifadeleri.',
+        'Otomatik kontrolde mobil web görünümü.',
+        'Görsel üst verisindeki yapay zekâ işaretinin okunması. Bu, bir dosyada işaretin bulunduğunu gösterir; sesi, videoyu ya da metni, Madde 50(2)’de tarif edilen dayanıklılığı ve birlikte çalışabilirliği kapsamaz.',
+      ],
+    },
+  },
   process: {
     title: 'İnceleme nasıl ilerler',
     // Ardından adım numarası gelir: "Adım 1".

@@ -91,6 +91,9 @@ export const home: Copy['home'] = {
     intro: 'Her inceleme yazılı bir raporla ve raporu birlikte ele aldığımız bir görüşmeyle biter.',
     cta: 'Örnek raporu görün',
     pricingCta: 'Fiyatları görün',
+    limitsTitle: 'İnceleme neleri sağlamaz',
+    limits:
+      'İnceleme; Yapay Zekâ Yasası kapsamında risk sınıflandırması, veri yönetişimi denetimi, hukuki görüş ya da uyum sertifikası sağlamaz. Hukuki sonuçlar nitelikli bir avukatı, daha geniş değerlendirmeler ilgili alanda yetkin uzmanları gerektirir.',
   },
   applicability: {
     eyebrow: 'Uygulama alanı',

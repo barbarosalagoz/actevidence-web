@@ -1,5 +1,6 @@
 import { SampleReportCard } from '@/components/report/SampleReportCard';
 import { ButtonLink } from '@/components/ui/ButtonLink';
+import { Callout } from '@/components/ui/Callout';
 import { Card } from '@/components/ui/Card';
 import { Section } from '@/components/ui/Section';
 import { SectionHeading } from '@/components/ui/SectionHeading';
@@ -103,6 +104,9 @@ export default function Page() {
           <a href={to('sampleReport')}>{c.receive.cta} →</a>
           <a href={to('pricing')}>{c.receive.pricingCta} →</a>
         </p>
+        <Callout title={c.receive.limitsTitle} tone="limits">
+          <p>{c.receive.limits}</p>
+        </Callout>
       </Section>
 
       <Section tone="white" labelledby="applicability-title">

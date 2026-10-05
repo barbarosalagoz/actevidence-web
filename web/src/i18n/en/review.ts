@@ -56,6 +56,56 @@ export const review = {
       text: 'A call to walk through the findings with your team and answer questions about the report.',
     },
   ],
+  // What the implementation and the audit of 5 October 2026 support (docs/actevidence-capability-audit-2026-10-05.md).
+  // Three kinds of check are kept apart: automated, judged by a person, declared by the client.
+  covers: {
+    title: 'What the review checks today',
+    intro:
+      'Three kinds of check, kept apart in the report: what our tool records, what a person judges from the evidence, and what you declare. Article references are draft mappings for review by qualified legal counsel, not legal conclusions.',
+    groups: [
+      {
+        title: 'Automated check, then human review',
+        items: [
+          'First-message AI disclosure in a website chat assistant. We load one page of your public website in an isolated desktop browser, open the chat widget by its own launcher, and record whether the first visible message, the widget header or the launcher says the visitor is talking to an AI, in English, Dutch, French, Swedish or German. Article 50(1) read with Article 50(5), the timing element.',
+          'Evidence you can check: a screenshot cropped to the widget with every image and staff name blacked out, the texts as shown, the page address, and a SHA-256 hash of each item.',
+          'A person decides before anything is reported. Every observation waits in a review queue; a report is built only from observations a member of our team has approved, then approved against its hash and released with a typed confirmation, in English and Turkish. The reviewer is a member of the ActEvidence team; who that is, and their background, is on the About page.',
+        ],
+      },
+      {
+        title: 'Judged by a person from the evidence',
+        items: [
+          'Whether the disclosure is clear and distinguishable, and how it is placed, from the masked desktop screenshot and the recorded texts (Article 50(5)). Contrast, font size and screen-reader exposure are not measured.',
+          'Your provider or deployer role for the reviewed system, written down as an assumption for confirmation with qualified legal counsel. The review does not determine roles.',
+        ],
+      },
+      {
+        title: 'Declared by you, not verified by us',
+        items: [
+          'Whether you use emotion recognition or biometric categorisation (Article 50(3)). A questionnaire records what you declare. Neither the questionnaire nor a website scan shows that such a feature is absent.',
+          'Whether you publish deepfakes, or AI-generated or manipulated text to inform the public on matters of public interest (Article 50(4)). Where you declare such content, we check the disclosure you show for it. The paragraph has exceptions, for example content that has undergone human review or editorial control: we record which one you rely on, we do not decide whether it applies. This is not a general labelling requirement for all AI content.',
+        ],
+      },
+    ],
+    notCovered: {
+      title: 'Not covered today',
+      items: [
+        'Mobile web viewports and native applications. A desktop browser result is not a mobile or app result.',
+        'Pages beyond the one reviewed, logged-in areas, multi-step journeys, voice agents and telephone lines.',
+        'Chat widgets that load late, on scroll or after cookie consent. When we see no widget, the report says none was seen in that load, not that there is no assistant.',
+        'Disclosures in Turkish or in other languages outside the five above. A person reading the evidence can still note them.',
+        'What the assistant says after a visitor writes to it. We never type into a chat.',
+        'Machine-readable marking of AI-generated audio, image, video or text (Article 50(2)).',
+      ],
+    },
+    planned: {
+      title: 'Planned, not available today',
+      items: [
+        'Turkish disclosure wording in the automated check.',
+        'A mobile web viewport in the automated check.',
+        'Reading an AI-generated mark in image metadata. That would show a mark is present in a file; it would not cover audio, video or text, or the robustness and interoperability that Article 50(2) describes.',
+      ],
+    },
+  },
   process: {
     title: 'How the review runs',
     // Followed by the step number: "Step 1".

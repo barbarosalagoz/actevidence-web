@@ -32,6 +32,7 @@ export default function Page() {
                 <p>{c.descriptions[item.id]}</p>
                 {item.note && <p className="muted">{item.note}</p>}
                 {launchOfferEnabled && item.id === 'review' && <p className={s.offer}>{pricing.launchOffer}</p>}
+                {item.id === 'review' && <p className="muted">{c.reviewScopeLimits}</p>}
               </div>
             </Card>
           ))}

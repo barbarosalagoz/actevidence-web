@@ -27,6 +27,9 @@ export const pricingPage = {
       'An applied Article 50 workshop for product, engineering, UX, support, marketing and compliance teams, in English or Turkish.',
     whiteLabel: 'For agencies that deliver the report to their own clients under their own brand.',
   },
+  /** Shown under the Article 50 Review entry only. */
+  reviewScopeLimits:
+    'The review does not provide AI Act risk classification, data-governance audits, legal opinions or a compliance certificate. Legal conclusions require qualified legal counsel; broader assessments require appropriately qualified specialists.',
   how: {
     title: 'How pricing works',
     items: [
