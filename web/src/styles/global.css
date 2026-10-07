@@ -1,31 +1,30 @@
-/* ActEvidence design system. Colours are the brand palette only; contrast pairs are checked in tests/tokens.test.ts.
-   Two colour schemes, chosen by the system setting (prefers-color-scheme) in CSS alone: no JavaScript, no storage,
-   no toggle. Every component reads these tokens, so the dark scheme is this file's second block and nothing else.
-   Roles: --ink is text and --paper the page; --white a raised surface (cards, inputs); --inverse-bg/--inverse-fg the
-   surfaces that are dark in both schemes (footer, ink sections), where --accent-on-dark is the accent. */
+/* ActEvidence design system. The dark brand palette is the default for every visitor, independent of the
+   device colour preference. Every component reads these tokens; no JavaScript, storage or toggle is needed.
+   Contrast pairs are checked in tests/tokens.test.ts. Roles: --ink is text and --paper the page; --white a
+   raised surface (cards, inputs); --inverse-bg/--inverse-fg the footer and ink sections. */
 :root {
-  --ink: #0e1726;
-  --paper: #f5f3ec;
-  --white: #ffffff;
-  --line: #dad6ca;
-  --muted: #3b4658;
-  --accent: #0f7b5f;
-  --on-accent: #ffffff;
+  --ink: #e9e6dd;
+  --paper: #0e1726;
+  --white: #182438;
+  --line: #2e3c54;
+  --muted: #aeb8c8;
+  --accent: #34d399;
+  --on-accent: #0e1726;
   --accent-on-dark: #34d399;
-  --inverse-bg: #0e1726;
-  --inverse-fg: #f5f3ec;
+  --inverse-bg: #070d18;
+  --inverse-fg: #e9e6dd;
 
-  --missing-bg: #fde8c8;
-  --missing-fg: #8a3f07;
-  --review-bg: #dce6fb;
-  --review-fg: #1e3a8a;
-  --done-bg: #d6efe6;
-  --done-fg: #0b5e48;
+  --missing-bg: #3b2306;
+  --missing-fg: #f5b86b;
+  --review-bg: #1b2a52;
+  --review-fg: #b4c6f5;
+  --done-bg: #11372c;
+  --done-fg: #7fe0b8;
 
   /* Form controls need 3:1 against their background (WCAG 1.4.11); the hairline colour does not reach that. */
   --control-border: var(--muted);
   --focus: var(--accent);
-  --shadow: rgb(14 23 38 / 0.35);
+  --shadow: rgb(0 0 0 / 0.6);
 
   --radius-sm: 12px;
   --radius-md: 16px;
@@ -46,36 +45,7 @@
   --font-body: 'IBM Plex Sans', system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 
-  color-scheme: light;
-}
-
-/* Dark scheme: the brand ink becomes the page, the paper becomes the text, the mint accent carries links and
-   buttons. Semantic tints are rebuilt for dark grounds. Each pair is checked in tests/tokens.test.ts and by axe in
-   e2e/pages.e2e.ts. */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --ink: #e9e6dd;
-    --paper: #0e1726;
-    --white: #182438;
-    --line: #2e3c54;
-    --muted: #aeb8c8;
-    --accent: #34d399;
-    --on-accent: #0e1726;
-    --accent-on-dark: #34d399;
-    --inverse-bg: #070d18;
-    --inverse-fg: #e9e6dd;
-
-    --missing-bg: #3b2306;
-    --missing-fg: #f5b86b;
-    --review-bg: #1b2a52;
-    --review-fg: #b4c6f5;
-    --done-bg: #11372c;
-    --done-fg: #7fe0b8;
-
-    --shadow: rgb(0 0 0 / 0.6);
-
-    color-scheme: dark;
-  }
+  color-scheme: dark;
 }
 
 *,
@@ -394,7 +364,7 @@ hr {
   background: var(--ink);
   color: var(--paper);
 }
-/* On the inverse surfaces (footer, ink sections), which stay dark in both schemes. */
+/* On the inverse surfaces (footer, ink sections). */
 .btn--primary.btn--on-dark {
   background: var(--accent-on-dark);
   color: var(--inverse-bg);

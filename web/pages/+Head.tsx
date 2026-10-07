@@ -19,8 +19,7 @@ export default function Head() {
       {alt && LOCALES.map((l) => <link key={l} rel="alternate" hrefLang={l} href={abs(alt[l])} />)}
       {alt && <link rel="alternate" hrefLang="x-default" href={abs(alt[DEFAULT_LOCALE])} />}
       {ctx.config.noindex && <meta name="robots" content="noindex" />}
-      <meta name="theme-color" content="#F5F3EC" media="(prefers-color-scheme: light)" />
-      <meta name="theme-color" content="#0E1726" media="(prefers-color-scheme: dark)" />
+      <meta name="theme-color" content="#0E1726" />
       <meta name="referrer" content="strict-origin-when-cross-origin" />
       <link rel="icon" href="/favicon.ico" sizes="32x32" />
       <link rel="icon" href="/favicon.svg" type="image/svg+xml" />

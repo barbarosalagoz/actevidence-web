@@ -1,4 +1,4 @@
-/* Dark in both colour schemes. */
+/* The footer uses the darker inverse surface. */
 .site-footer {
   background: var(--inverse-bg);
   color: var(--inverse-fg);
