@@ -48,6 +48,11 @@
     "vitest": "5.0.2",
     "wrangler": "4.145.0"
   },
+  "overrides": {
+    "miniflare@5.20260930.0-alpha": {
+      "sharp": "$sharp"
+    }
+  },
   "allowScripts": {
     "esbuild@0.28.2": true,
     "workerd@1.20260921.1": true,
