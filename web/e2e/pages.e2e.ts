@@ -48,12 +48,16 @@ for (const route of ROUTES) {
       await expect(page.locator('html')).toHaveAttribute('lang', route.startsWith('/tr/') ? 'tr' : 'en');
     });
 
-    // Both colour schemes: the dark one is a token layer under prefers-color-scheme, so axe's colour-contrast
-    // check on the real page is the proof that every pair holds there too.
+    // The site stays dark under either device preference. Check its rendered colours and accessibility in both.
     for (const colorScheme of ['light', 'dark'] as const) {
-      test(`has no WCAG 2.2 A/AA violations (${colorScheme} scheme)`, async ({ page }) => {
+      test(`stays dark with no WCAG 2.2 A/AA violations (${colorScheme} device preference)`, async ({ page }) => {
         await page.emulateMedia({ colorScheme });
         await page.goto(route);
+        await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(14, 23, 38)');
+        await expect(page.locator('body')).toHaveCSS('color', 'rgb(233, 230, 221)');
+        expect(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe('dark');
+        await expect(page.locator('meta[name="theme-color"]')).toHaveCount(1);
+        await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#0E1726');
         const results = await new AxeBuilder({ page })
           .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
           .analyze();
@@ -73,28 +77,27 @@ for (const route of ROUTES) {
 
 test('header, footer and favicon use the official mark files', async ({ page, request }) => {
   await page.goto('/');
-  await expect(page.locator('header img[data-official-mark="light"]')).toHaveAttribute(
+  await expect(page.locator('header img[data-official-mark="dark"]')).toHaveAttribute(
     'src',
-    '/brand/actevidence-mark.svg',
+    '/brand/actevidence-mark-on-dark.svg',
   );
   await expect(page.locator('footer img[data-official-mark="dark"]')).toHaveAttribute(
     'src',
     '/brand/actevidence-mark-on-dark.svg',
   );
   await expect(page.locator('link[rel="icon"][type="image/svg+xml"]')).toHaveAttribute('href', '/favicon.svg');
-  // In the dark scheme the header sits on the ink, so it shows the light tile; the footer is dark in both
-  // schemes and keeps its mark. The switch is a <picture> source: no script, no storage.
+  // Both dark grounds keep the same official on-dark mark when the device preference changes.
   const rendered = (scope: string) =>
     page
       .locator(`${scope} img[data-official-mark]`)
       .evaluate((img: HTMLImageElement) => new URL(img.currentSrc).pathname);
-  expect(await rendered('header')).toBe('/brand/actevidence-mark.svg');
+  expect(await rendered('header')).toBe('/brand/actevidence-mark-on-dark.svg');
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect.poll(() => rendered('header')).toBe('/brand/actevidence-mark-on-dark.svg');
   expect(await rendered('footer')).toBe('/brand/actevidence-mark-on-dark.svg');
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe('dark');
   await page.emulateMedia({ colorScheme: 'light' });
-  await expect.poll(() => rendered('header')).toBe('/brand/actevidence-mark.svg');
+  await expect.poll(() => rendered('header')).toBe('/brand/actevidence-mark-on-dark.svg');
   const pairs: [string, string][] = [
     ['/brand/actevidence-mark.svg', 'actevidence-mark.svg'],
     ['/brand/actevidence-mark-on-dark.svg', 'actevidence-mark-on-dark.svg'],

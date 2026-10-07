@@ -1,5 +1,6 @@
-// Generates PR screenshots in ../docs/screenshots/: every page, desktop and mobile, in the light scheme and
-// (under dark/) in the dark scheme. Run with `npm run screenshots`; skipped otherwise. PNGs are palette-quantised
+// Generates PR screenshots in ../docs/screenshots/: every page, desktop and mobile, with a light device
+// preference and (under dark/) a dark device preference. Both render the dark site. Run with `npm run screenshots`;
+// skipped otherwise. PNGs are palette-quantised
 // with sharp so the committed set stays small.
 import { expect, test, type Page } from '@playwright/test';
 import sharp from 'sharp';

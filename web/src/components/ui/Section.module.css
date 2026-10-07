@@ -8,7 +8,7 @@
   background: var(--white);
   border-block: 1px solid var(--line);
 }
-/* Dark in both colour schemes. */
+/* Ink sections use the darker inverse surface. */
 .section--ink {
   background: var(--inverse-bg);
   color: var(--inverse-fg);

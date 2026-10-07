@@ -1,14 +1,12 @@
-// Checks every text/background pair used by the design system against WCAG 2.2 AA, in both colour schemes:
-// the light tokens on :root and the dark block under @media (prefers-color-scheme: dark).
+// Checks every text/background pair in the default dark brand palette against WCAG 2.2 AA.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const css = readFileSync(new URL('../src/styles/global.css', import.meta.url), 'utf8');
-const darkStart = css.indexOf('@media (prefers-color-scheme: dark)');
-if (darkStart < 0) throw new Error('no dark scheme block in global.css');
+const root = css.match(/:root\s*\{([\s\S]*?)\n\}/)?.[1];
+if (!root) throw new Error('no root token block in global.css');
 const SCHEMES = {
-  light: css.slice(0, darkStart),
-  dark: css.slice(darkStart, css.indexOf('\n}\n', darkStart) + 3),
+  dark: root,
 } as const;
 type Scheme = keyof typeof SCHEMES;
 
@@ -30,7 +28,7 @@ export function contrast(a: string, b: string): number {
   return (hi! + 0.05) / (lo! + 0.05);
 }
 
-/** Every token that gets a colour in the light scheme must get one in the dark scheme too. */
+/** Every colour used by the design system must be defined in the default palette. */
 const COLOUR_TOKENS = [
   'ink',
   'paper',
@@ -88,9 +86,8 @@ describe.each(Object.keys(SCHEMES) as Scheme[])('%s scheme', (scheme) => {
   });
 });
 
-it('the dark scheme is the brand ink on the page and the mint accent, and sets color-scheme: dark', () => {
+it('the default scheme is the brand ink on the page and the mint accent, and sets color-scheme: dark', () => {
   expect(token('dark', 'paper')).toBe('#0e1726');
   expect(token('dark', 'accent')).toBe('#34d399');
   expect(SCHEMES.dark).toContain('color-scheme: dark');
-  expect(SCHEMES.light).toContain('color-scheme: light');
 });
