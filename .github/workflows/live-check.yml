@@ -1,12 +1,13 @@
 name: live-check
 
-# Read-only checks against the deployed site from a clean network: status codes, redirects, security
-# headers, third-party requests and CSP violations, plus screenshots. Manual; also runs on PRs that
-# change this file.
+# PRs verify the proposed production build locally, never the older production deployment.
+# After an owner-authorized deployment, manually dispatch this workflow at the deployed revision to
+# verify the real production routes, redirects, headers, privacy behavior and screenshots.
 on:
   workflow_dispatch:
   pull_request:
-    paths: [.github/workflows/live-check.yml, web/e2e/live.e2e.ts]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths: [.github/workflows/live-check.yml, "web/**"]
 
 permissions:
   contents: read
@@ -20,7 +21,48 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Retain the existing PR check id for branch-protection continuity; its target is now the proposed
+  # build. Default checkout uses the PR merge revision, not the default branch or production content.
   live:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      E2E_API: "0"
+      PUBLIC_ENV__CONTACT_FORM: "0"
+      PUBLIC_ENV__API_BASE: ""
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - name: Record the proposed revision
+        run: git rev-parse HEAD
+      - name: Build proposed production output (CSP, content, hreflang and draft-exclusion guards)
+        run: npm run build:production
+      - run: npx playwright install --with-deps chromium
+      - name: Verify proposed build locally (routes, headers, accessibility, privacy and draft 404s)
+        # LIVE_BASE must be unset so Playwright uses its loopback URL and starts a fresh static preview.
+        run: env -u LIVE_BASE npm run test:e2e
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: failure()
+        with:
+          name: proposed-build-failure
+          path: |
+            web/playwright-report/
+            web/test-results/
+          retention-days: 14
+
+  # Production is deliberately checked only by manual dispatch after deployment, not by a PR run.
+  # These are the existing strict live checks, including terms/artifact 404s and both edge redirects.
+  production:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
