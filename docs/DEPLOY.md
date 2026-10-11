@@ -252,6 +252,37 @@ sandbox is on (`browser.ready` with `"ok":true`) and that the worker authenticat
 The site can launch on its own, before the server (steps 3–12): as a static site, `/contact/` is an
 "Email us" block and nothing talks to the API.
 
+For ActEvidence 2.0, an inquiry-only launch still requires the open owner/counsel decisions in
+`PRE_LAUNCH_OWNER_DECISIONS.md`. PR approval, build success and draft exclusion do not close the legal,
+privacy, qualification, offer, billing or supervised-pilot gates. The default release keeps
+`PUBLIC_ENV__CONTACT_FORM` unset and `PUBLIC_ENV__API_BASE` empty. Any further push, merge and production
+deployment require their separate explicit owner authorizations; the commands below are release
+instructions, not evidence that a release was approved or performed.
+
+**Draft terms exclusion.** The draft is retained as `web/pages/terms/DraftPage.tsx` and
+`web/pages/terms/draftConfig.ts`, including its four counsel placeholders. These ordinary filenames
+prevent Vike page discovery. No terms HTML, pageContext JSON, route metadata, bundled draft text or
+source map containing the draft may enter `web/dist/client`, the only serving directory configured in
+`web/wrangler.jsonc`. Both build commands run `scripts/draft-exposure.mjs` through postbuild and fail on
+draft exposure. There is no `LEGAL_DRAFTS` exemption; production also fails on every `[TO COMPLETE]`
+marker in public HTML. Existing privacy, cookies and imprint pages remain published and subject to
+their unresolved review requirements. Publishing final terms requires explicit legal/owner approval
+before re-registering the page and deliberately updating the draft-output guard and 404 expectations.
+
+**Verification has two targets** in `.github/workflows/live-check.yml`:
+
+| Trigger / job | Target and checks |
+| --- | --- |
+| Relevant PR opened, synchronized, reopened or marked ready / `live` | Builds the proposed PR merge revision with `npm run build:production`, then runs the default browser suite on a fresh loopback static preview with `LIVE_BASE` unset, forms disabled and no API. Checks include EN/TR routes, navigation, headers, accessibility, privacy and draft-route/artifact 404s. This runs for draft PRs too; the separate existing heavy CI jobs still require the ready-for-review/full-CI process. |
+| Manual workflow dispatch after authorized deployment / `production` | Checks `https://actevidence.tech` using the workflow at the deployed source revision. Requires live route and draft-artifact status codes, security headers, no unexpected cookies, HTTP-to-HTTPS and www-to-apex redirects (including www path/query preservation), and live browser/privacy checks. |
+
+PR triggers require `web/**` or this workflow in the PR's changed-file set. A PR containing only
+documentation changes does not trigger it; PR #57 includes website/workflow changes, so a later
+documentation-only commit pushed to that PR still triggers proposed-build verification. PR checks use
+loopback output and do not publish a preview or inspect the older production website. Production
+verification stays manual. Before a release, review applicable CI for the exact revision, complete the
+existing full-CI review and obtain separate merge/deployment authorization. Do not bypass failed checks.
+
 **How wrangler authenticates.** Never use `wrangler login`: we use a scoped API token deliberately, not
 the OAuth session, which can do everything the account can. The token lives in
 `~/.config/actevidence/cloudflare-api-token` (mode 600) on the deploying machine and nowhere else. Load it
@@ -265,20 +296,31 @@ CLOUDFLARE_API_TOKEN="$(cat ~/.config/actevidence/cloudflare-api-token)" npx wra
 Run `whoami` first. If a deploy fails on a missing permission, add that permission to the token in the
 Cloudflare dashboard (My Profile → API Tokens); don't fall back to `wrangler login`.
 
-1. In `web/`: `npm run build:production` (fails on any `[TO COMPLETE]` marker outside `/terms/`, which
-   stays an unlisted draft until counsel approves it; the build log lists every marker by who must
-   resolve it, owner or counsel), then `npx wrangler deploy` with the token as above (Workers static
-   assets, `web/wrangler.jsonc`, which attaches the custom domain `actevidence.tech`).
+1. After authorization, check out the approved source revision. In `web/`, install with `npm ci` and
+   run `npm run build:production` with the default email-only settings above. Require zero public
+   placeholders and no draft exposure. Verify `/terms`, `/terms/`, `/terms.html`, `/terms/index.html`,
+   `/terms/index.pageContext.json`, `/terms.pageContext.json` and `/pages/terms/DraftPage.tsx` return 404
+   through the generated build's static preview; `/terms//` must normalize to `/terms/` and end in 404.
+   These checks are in `web/e2e/pages.e2e.ts`. Deploy only the verified `web/dist/client` output with
+   `npx wrangler deploy` and the token above (Workers static assets, `web/wrangler.jsonc`, which attaches
+   the custom domain `actevidence.tech`). Record the source SHA, deployed Wrangler version and previous
+   version for rollback as described below.
 2. Cloudflare → SSL/TLS → Edge Certificates: *Always Use HTTPS* on.
 3. www → apex: DNS → `AAAA www 100::`, **proxied**; Rules → Redirect Rules → template *Redirect from WWW to
    Root* (301, preserve path and query).
 4. HSTS is `max-age=31536000; includeSubDomains` without preload (`web/public/_headers`): one day from
    26 September 2026, raised to one year on 4 October 2026 after a clean week. Preload comes later, and
    only as a deliberate decision: it is hard to undo and binds every subdomain to HTTPS.
-5. **After every deploy:** Actions → *live-check* → *Run workflow*. It checks every page in both
-   languages, `/pricing/` included, on the live site. (The Turkish site and `/pricing/` were first deployed
-   on 1 October 2026; the temporary `new_pages` switch is gone.)
-6. **When the API is live:** update the privacy notice for the form first, then
+5. **After every authorized deploy:** Actions → *live-check* → *Run workflow*, selecting the ref for the
+   exact deployed source revision, and record the source/deployment/run association. The `production`
+   job must pass live EN/TR routes, `/pricing/`, security headers, redirects, privacy checks and strict
+   draft-route/direct-artifact 404s. `/terms/` must be inaccessible, not merely unlisted or noindex.
+   Investigate a failure; do not weaken checks to accommodate an older deployment. The `live` PR job is
+   skipped during manual dispatch. (The Turkish site and `/pricing/` were first deployed on 1 October
+   2026; the temporary `new_pages` switch is gone.)
+6. **Future form phase, separately authorized:** obtain owner/counsel approval of EN/TR privacy notices
+   and processing/retention arrangements, and confirm API, SMTP relay and fulfillment readiness before
+   enabling intake. Then, only for that approved phase,
    `PUBLIC_ENV__CONTACT_FORM=1 PUBLIC_ENV__API_BASE=https://api.actevidence.tech npm run build:production`
    and deploy. Submit the contact form and a scan request on the live site; the notification arrives; the
    lead is in the staff API.
@@ -330,8 +372,11 @@ hash is printed on every page.
   hash but should be restarted). Verify `browser.ready` with `"ok":true`, the worker's version and the
   credential's `lastUsedAt`. Rollback: `infra/deploy/engine-rollback.sh <old version>`.
 - **Website release:** record the current version with `npx wrangler deployments list` before `npx wrangler
-  deploy`; rollback is `npx wrangler rollback <previous version id>` (token as in step 13), then the live-check
-  workflow.
+  deploy` (step 13), and record the approved source SHA and new Wrangler version. Rollback is
+  `npx wrangler rollback <previous version id>` (token as in step 13); the selected version must also
+  satisfy draft exclusion and terms/artifact 404s. After either authorized operation, manually run
+  `live-check` at its deployed source revision and require the `production` job to pass. PR build
+  verification does not replace this live check.
 - **Credential or token leak:** revoke the engine credential (staff API) or rotate the staff token
   (`sudo rm /etc/actevidence/secrets/staff_token_sha256 && sudo actevidence-secrets`, restart); rotate a
   database password by editing both files and running `ALTER ROLE … PASSWORD` as the superuser.
@@ -414,9 +459,14 @@ Dates are the day the item was checked, all in 2026.
         `browser.ready` with the sandbox verified, worker authenticated. **Open:** one approved scan of a
         site you own end to end (finding in the review queue, evidence visible to staff): needs the
         lead-forms phase (Turnstile on the public route, or a staff route to create a request).
-15. [ ] Legal pages final (privacy with the retention periods, cookies, terms), every `[TO COMPLETE]`
-        marker resolved and `/terms/` taken out of `LEGAL_DRAFTS` in `web/scripts/postbuild.mjs`,
-        `build:production` passes; site deployed; custom domains attached.
+15. [ ] Legal pages and engagement arrangements approved by owner/counsel (privacy with the retention
+        periods, cookies, imprint and terms). Until final terms are explicitly approved for publication,
+        keep the draft source/placeholders unregistered and excluded from every public artifact;
+        `/terms/` and direct artifacts must return 404. Owner/counsel must decide whether this permits a
+        limited inquiry-only launch; the legal gate remains open. Require zero public placeholders, a
+        passing `build:production`, separate deployment authorization and passing manual production
+        verification after deployment; confirm custom domains. There is no `LEGAL_DRAFTS` exemption to
+        remove. Final terms publication needs the deliberate source/guard/test update in step 13.
 16. [ ] Live test: contact form and scan request, notification received (needs the SMTP relay), lead and
         request visible on the staff listener; `https://actevidence.tech/.well-known/security.txt` correct.
 17. [ ] Enable Dependabot security updates and secret scanning in the repository settings (and GitHub

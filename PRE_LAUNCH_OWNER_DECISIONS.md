@@ -16,7 +16,7 @@ The default contact experience remains email-only, with no new collection, stora
 | Form-phase privacy and data collection | The default site has no enabled web form. The unpublished `docs/legal/PRIVACY_NOTICE_DRAFT_EN.md` contains 13 open owner/counsel decisions; its approved Turkish twin is pending. | Keep `PUBLIC_ENV__CONTACT_FORM` unset. Before any future form/API-backed intake, separately authorize that phase, finalize and publish approved EN/TR notices, verify processing/retention/processor arrangements and test fulfillment. No form enablement or new processing is approved by this remediation. | OPEN — separate future phase |
 | Supervised pilot readiness | `docs/PILOT_CHECKLIST.md` describes a supervised, manually arranged service, not an instant self-service scan. Historical checklist entries do not establish current readiness. | Name reviewer and supervisor in writing; verify the candidate page and supported scope, current system health and permissions through separately authorized operational checks; obtain written scope/customer approval, confirm price and availability, and demonstrate review, approved EN/TR report delivery and retention handling. Record outcomes privately. Do not promise a pilot date or advanced technical delivery without capacity and evidence. | OPEN — owner + reviewer/supervisor |
 | Training / specialist availability | Three corporate programs are proposals with separate scope and quotations. Advanced evaluation/model-specific labs depend on suitable specialist expertise and confirmed arrangements. No institutional partner is claimed. | Confirm instructor fit, delivery capacity and any specialist arrangement before promising a specific engagement. Approve marketing and delivery scope; do not convert a partnership invitation into a confirmed affiliation. | OPEN — owner |
-| CI and production verification | Local checks establish behavior of the generated static build. They do not establish a GitHub Actions pass, deployed-site behavior, current Cloudflare settings, production health or real email/report delivery. | After separate authorization to push, review actual CI results, including the website's draft-output/404 checks and unchanged verification requirements. After separate authorization to deploy, verify live EN/TR routes, metadata, headers, draft-route/artifact 404s, privacy behavior and owner-controlled mailto handling. Production credentials, infrastructure and backend operations are outside this remediation. | OPEN — owner authorization required |
+| CI and production verification | Local and GitHub PR build checks establish behavior of the generated static build. The PR `live-check / live` job tests the proposed PR merge revision on loopback, with forms/API disabled; draft-mode heavy-job skips do not establish a full-CI pass. PR checks do not verify deployed-site behavior, current Cloudflare settings, production health or real email/report delivery. | Review actual applicable CI results for the exact proposed revision, including draft-output/404 checks and the existing ready-for-review/full-CI requirements; do not bypass failures. Any further push, merge or deployment needs separate explicit owner authorization. After authorized deployment, manually dispatch `live-check` at the deployed source revision and require its `production` job to pass live EN/TR routes, metadata, security headers, redirects, draft-route/artifact 404s and privacy checks; verify owner-controlled mailto handling separately. Production credentials, infrastructure and backend operations remain outside this documentation task. | OPEN — owner authorization required |
 
 ## Requirements for a limited inquiry-only public launch
 
@@ -35,10 +35,12 @@ The default contact experience remains email-only, with no new collection, stora
 - [ ] Owner confirms who answers email and actual training/review availability. Requests are scoped
       manually; no automatic scan, advanced service or completed pilot is implied by publication.
 - [ ] Local lint, TypeScript, unit tests, production build, route/browser checks, exposure checks and
-      protected-path comparison pass for the reviewed revision; remote CI is subsequently verified.
-- [ ] Owner separately authorizes push, merge and deployment of the exact reviewed revision. Existing
-      release procedures and production configuration remain unchanged. Run live verification only
-      after that authorization; do not treat a local commit as permission to publish.
+      protected-path comparison pass for the reviewed revision; applicable GitHub PR checks and the
+      existing ready-for-review/full-CI requirements are verified for that exact revision.
+- [ ] Owner separately authorizes any further push, merge and deployment of the exact reviewed revision.
+      Existing release procedures and production configuration remain unchanged. After authorized
+      deployment, run manual production verification at its source revision; a local commit or PR build
+      pass does not authorize publication.
 
 ## Technical status of the draft
 
@@ -48,18 +50,39 @@ client metadata generation. Every normal build also rejects draft artifacts, rou
 distinctive text anywhere under `web/dist/client`, including source maps and unexpected file types.
 No draft is approved automatically when placeholders disappear.
 
-Older audit records and `docs/DEPLOY.md` describe an unlisted terms page and `LEGAL_DRAFTS` exemption.
-This remediation replaces that technical exemption with complete public-output exclusion. Their open
-legal/pilot requirements and existing release procedures remain in force; no historical checklist is
-silently marked complete. The authorized live-check change expects terms to return 404 while all other
-existing status, security, privacy and browser checks remain required.
+The former unlisted-page and `LEGAL_DRAFTS` exemption has been replaced by complete public-output
+exclusion. `docs/DEPLOY.md` describes the current website build and manual deployment flow. Historical
+records do not establish current legal/pilot approval; all open requirements and existing release
+procedures remain in force, and no checklist is marked complete by this alignment. Terms and direct
+artifacts must return 404 while all other existing status, security, privacy and browser checks remain
+required. Final terms publication still requires explicit legal/owner approval and deliberate
+source/guard/test updates.
 
-The live-check workflow also runs for pull requests changing its workflow or live browser tests, and
-checks the deployed site rather than the branch's local build. Its new terms-404 assertions will fail
-if production still serves an older terms page. No live state was checked here. Owner review must
-distinguish that deployment-state mismatch from a branch regression; do not weaken the assertions or
-treat the mismatch as authorization to deploy. Re-run live verification after a separately authorized
-publication of the reviewed revision.
+## PR build and production verification
+
+`.github/workflows/live-check.yml` runs on relevant PR opened/synchronize/reopened/ready-for-review
+events when `web/**` or the workflow changes. Its `live` job builds the proposed PR merge revision and
+runs the default browser suite against a fresh loopback static preview (`LIVE_BASE` unset,
+`PUBLIC_ENV__CONTACT_FORM=0`, API base empty and `E2E_API=0`). This runs on draft PRs too; documentation-only
+PRs without either path do not trigger it. Paths are evaluated against the PR's changed-file set, so a
+later documentation-only commit pushed to PR #57 still triggers this check because its website/workflow
+changes remain in the PR. The existing heavy CI jobs still need the separate ready-for-review/full-CI
+process. No preview deployment or assumption about the older production revision is involved.
+
+At the pre-alignment HEAD `ca3dea23871e492546a88a129e6d02268fb995a3`, Draft PR #57's proposed-build check
+and draft-policy CI passed (seven workflows succeeded; images was skipped). Those results apply to that
+revision and do not close this register's full-CI, owner, legal or production gates. GitHub reported main
+unprotected, with no required checks or rulesets; owner review must address the verification/enforcement
+requirements without bypassing checks. A subsequent documentation commit still requires separate push
+authorization and review of applicable checks for its exact revision.
+
+Only manual `workflow_dispatch` runs the `production` job against `https://actevidence.tech`; the PR
+`live` job is skipped on that event. After a separately authorized deployment, select the ref for the
+deployed source revision, record its source/deployment/workflow association and require the strict live
+route/artifact 404, security-header, redirect, privacy and browser checks to pass. Production may still
+serve an older revision before deployment; PR checks do not inspect or approve that state. No live
+verification or deployment is performed by this documentation alignment, and failures must not be
+weakened or treated as permission to deploy.
 
 Decision log: add dated owner/counsel decisions and evidence references here when supplied. Do not put
 credential secrets, customer data, emails or private credential documents in this file.
