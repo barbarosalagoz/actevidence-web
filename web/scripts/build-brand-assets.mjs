@@ -70,9 +70,9 @@ function ogBackground() {
   const size = 34;
   const capHeight = (plex.tables.os2.sCapHeight / plex.unitsPerEm) * size;
   const word = wordmark(OG.mark.x + OG.mark.size + 18, OG.mark.y + OG.mark.size / 2 + capHeight / 2, size, 'light');
-  const h1a = text(newsreader, 'Make AI transparency', pad, 330, 92, C.ink, -0.01);
-  const h1b = text(newsreader, 'visible.', pad, 432, 92, C.ink, -0.01);
-  const sub = text(plex, 'Article 50 training and transparency reviews for customer-facing AI', pad, 500, 28, C.muted);
+  const h1a = text(newsreader, 'Build AI capability', pad, 330, 88, C.ink, -0.01);
+  const h1b = text(newsreader, 'your teams can use.', pad, 432, 88, C.ink, -0.01);
+  const sub = text(plex, 'Practical training. Responsible adoption. Evidence-based learning.', pad, 500, 28, C.muted);
   const domain = text(plex, 'actevidence.tech', pad, H - 60, 24, C.accent);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
 <rect width="${W}" height="${H}" fill="${C.paper}"/>

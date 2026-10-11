@@ -4,6 +4,7 @@ export const PAIRS = [
   ['/article-50-review/', '/tr/madde-50-incelemesi/'],
   ['/pricing/', '/tr/fiyatlar/'],
   ['/team-training/', '/tr/ekip-egitimi/'],
+  ['/partnerships/', '/tr/is-birlikleri/'],
   ['/sample-report/', '/tr/ornek-rapor/'],
   ['/about/', '/tr/hakkimizda/'],
   ['/resources/', '/tr/kaynaklar/'],

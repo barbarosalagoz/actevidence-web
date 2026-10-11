@@ -18,7 +18,16 @@ Local branch: `feat/actevidence-training-positioning-v1`, based on `822d298`. No
 
 ### UI and verification
 
-Layout/CSS refinements, social image and local verification evidence are recorded below after checks complete. No dependencies or hosting settings are added.
+| Files | Change and rationale |
+| --- | --- |
+| `web/pages/index/page.module.css` | Training learning-path panel, program cards and responsive review section; use established design tokens, fonts and color schemes. |
+| `web/pages/team-training/page.module.css` | Responsive program descriptions with clear proposed-status labels, learning outcomes and deliverables; visually separate legacy workshop pricing. |
+| `web/pages/contact/page.module.css` | Distinct inquiry cards with target highlighting and wrapping mobile CTAs. |
+| `web/src/components/layout/SiteHeader.module.css` | Fit five priority navigation links in English and Turkish; preserve native keyboard-operable mobile menu. |
+| `web/scripts/build-brand-assets.mjs`, `web/public/og/actevidence-og.png` | Training-led social image using the unchanged official mark and existing font outlines. Other regenerated brand assets remain byte-identical. |
+| `web/e2e/routes.ts`, `web/e2e/screenshots.e2e.ts`, `web/e2e/training-positioning.e2e.ts` | Add the partnership route pair to existing page/accessibility/SEO coverage and screenshot inventory. Check training-first hero routing, scoped programs, distinct no-JS mailto journeys, translation links and tablet/desktop overflow. |
+
+No dependencies or hosting settings are added. Local lint, typecheck, 132 unit tests, production build, 155 default browser tests and 160 optional-form browser tests passed. Ninety-six responsive screenshot captures have zero horizontal overflow. See [VERIFICATION.md](VERIFICATION.md) for commands, preserved-content comparisons, limitations, preview instructions and the deployment checklist.
 
 ### Preserved boundaries
 
