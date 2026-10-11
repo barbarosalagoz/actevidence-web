@@ -75,7 +75,7 @@ export default function Page() {
       </Callout>
 
       <div className={s.articleCta}>
-        <ButtonLink href={`${to('contact')}?topic=review`}>{c.cta.review}</ButtonLink>
+        <ButtonLink href={`${to('contact')}?topic=review#review-inquiry`}>{c.cta.review}</ButtonLink>
         <ButtonLink href={to('training')} variant="secondary">
           {c.cta.training}
         </ButtonLink>

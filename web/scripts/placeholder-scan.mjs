@@ -1,7 +1,6 @@
 // Finds unfinished-content markers in built HTML. Kept free of framework imports so it is unit-testable.
-// Production builds fail while a marker remains outside the legal drafts listed in postbuild.mjs
-// (LEGAL_DRAFTS); the exemption goes once counsel has approved those drafts. Every marker names who
-// must resolve it: the site owner or legal counsel.
+// Public production builds pass no allowed prefixes: every marker blocks release. Optional prefixes
+// remain useful for inspecting private drafts. Every marker names who must resolve it: owner or counsel.
 
 /** Rendered by <Placeholder>: the label and who must resolve it. */
 const COMPONENT = /data-placeholder="([^"]*)"(?:\s+data-placeholder-owner="([^"]*)")?/g;

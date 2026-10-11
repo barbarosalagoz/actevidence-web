@@ -7,6 +7,7 @@ const journeys = [
     partnerships: '/partnerships/',
     contact: '/contact/',
     review: '/article-50-review/',
+    reviewEntries: ['/article-50-review/', '/pricing/', '/sample-report/', '/resources/article-50-in-practice/'],
   },
   {
     home: '/tr/',
@@ -14,10 +15,65 @@ const journeys = [
     partnerships: '/tr/is-birlikleri/',
     contact: '/tr/iletisim/',
     review: '/tr/madde-50-incelemesi/',
+    reviewEntries: [
+      '/tr/madde-50-incelemesi/',
+      '/tr/fiyatlar/',
+      '/tr/ornek-rapor/',
+      '/tr/kaynaklar/uygulamada-madde-50/',
+    ],
   },
 ];
 
 for (const paths of journeys) {
+  for (const [device, viewport] of Object.entries({
+    desktop: { width: 1440, height: 1000 },
+    mobile: { width: 390, height: 844 },
+  })) {
+    for (const javaScriptEnabled of [true, false]) {
+      test(`${paths.home} review CTAs target the review card on ${device}, JavaScript ${javaScriptEnabled}`, async ({
+        browser,
+      }) => {
+        const context = await browser.newContext({ javaScriptEnabled, viewport, reducedMotion: 'reduce' });
+        try {
+          const page = await context.newPage();
+          const destination = `${paths.contact}?topic=review#review-inquiry`;
+          for (const entry of paths.reviewEntries) {
+            await page.goto(entry);
+            const links = page.locator('main a[href*="?topic=review"]');
+            const count = await links.count();
+            expect(count, entry).toBe(entry === paths.review ? 2 : 1);
+            for (let i = 0; i < count; i++) {
+              await page.goto(entry);
+              await expect(links.nth(i)).toHaveAttribute('href', destination);
+              await links.nth(i).click();
+              const url = new URL(page.url());
+              expect(`${url.pathname}${url.search}${url.hash}`).toBe(destination);
+              const card = page.locator('#review-inquiry');
+              await expect(card).toBeInViewport();
+              await expect(card).toHaveJSProperty('id', 'review-inquiry');
+              await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+              // The heading must be inside the viewport and clear of the sticky header, not merely
+              // somewhere on the contact page. Browser automation can inspect a no-JS document.
+              await expect
+                .poll(async () => {
+                  const heading = (await card.locator('h2').boundingBox())!;
+                  const header = (await page.getByRole('banner').boundingBox())!;
+                  return heading.y >= header.y + header.height && heading.y + heading.height <= viewport.height;
+                })
+                .toBe(true);
+              await expect(card.locator('a[href^="mailto:"]')).toHaveAttribute(
+                'href',
+                /^mailto:barbaros@actevidence\.tech\?subject=.+/,
+              );
+            }
+          }
+        } finally {
+          await context.close();
+        }
+      });
+    }
+  }
+
   test(`${paths.home} offers training first and keeps review as its second hero journey`, async ({ page }) => {
     await page.goto(paths.home);
     const heroLinks = page.locator('section[aria-labelledby="hero-title"] .btn');

@@ -15,8 +15,19 @@ export const PAIRS = [
   ['/imprint/', '/tr/kunye/'],
 ] as const;
 
-/** English only: the form's thank-you page and the unlisted terms draft. */
-export const ENGLISH_ONLY = ['/contact/thanks/', '/terms/'] as const;
+/** English only: the optional form's thank-you page. Draft terms are not public routes. */
+export const ENGLISH_ONLY = ['/contact/thanks/'] as const;
+
+/** Draft route and direct artifacts must remain inaccessible through static-host URL handling. */
+export const UNPUBLISHED_PATHS = [
+  '/terms',
+  '/terms/',
+  '/terms.html',
+  '/terms/index.html',
+  '/terms/index.pageContext.json',
+  '/terms.pageContext.json',
+  '/pages/terms/DraftPage.tsx',
+] as const;
 
 export const TURKISH_ROUTES = PAIRS.map(([, tr]) => tr);
 export const ROUTES = [...PAIRS.map(([en]) => en), ...ENGLISH_ONLY, ...TURKISH_ROUTES];

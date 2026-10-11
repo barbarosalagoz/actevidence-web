@@ -24,7 +24,6 @@ const PAGES = {
   privacy: '/privacy/',
   cookies: '/cookies/',
   imprint: '/imprint/',
-  terms: '/terms/',
   // Every Turkish page, under docs/screenshots/tr/.
   'tr/ana-sayfa': '/tr/',
   'tr/madde-50-incelemesi': '/tr/madde-50-incelemesi/',

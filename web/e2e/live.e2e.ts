@@ -1,6 +1,6 @@
 // Runs only with LIVE_BASE set (the live-check workflow): the deployed site in a real browser.
 import { expect, test } from '@playwright/test';
-import { ROUTES } from './routes';
+import { ROUTES, UNPUBLISHED_PATHS } from './routes';
 
 const BASE = process.env.LIVE_BASE ?? '';
 const HOST = BASE && new URL(BASE).hostname;
@@ -31,6 +31,14 @@ test('live 404 page', async ({ page }) => {
   const res = await page.goto('/does-not-exist/');
   expect(res?.status()).toBe(404);
   await expect(page.locator('h1')).toHaveText('This page does not exist.');
+});
+
+test('live draft terms and direct artifacts are unavailable', async ({ request }) => {
+  for (const path of UNPUBLISHED_PATHS) {
+    const response = await request.get(path, { maxRedirects: 0 });
+    expect(response.status(), path).toBe(404);
+    expect(await response.text(), path).not.toMatch(/\[TO COMPLETE|data-placeholder|Draft pending legal review/);
+  }
 });
 
 const VIEWPORTS = { desktop: { width: 1280, height: 900 }, mobile: { width: 390, height: 844 } } as const;

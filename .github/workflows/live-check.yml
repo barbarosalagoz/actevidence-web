@@ -35,7 +35,7 @@ jobs:
           set -u
           fail=0
           paths="/ /article-50-review/ /team-training/ /sample-report/ /about/ /resources/
-            /resources/article-50-in-practice/ /contact/ /privacy/ /cookies/ /imprint/ /terms/
+            /resources/article-50-in-practice/ /contact/ /privacy/ /cookies/ /imprint/
             /pricing/ /tr/ /tr/madde-50-incelemesi/ /tr/fiyatlar/ /tr/ekip-egitimi/ /tr/ornek-rapor/
             /tr/hakkimizda/ /tr/kaynaklar/ /tr/kaynaklar/uygulamada-madde-50/ /tr/iletisim/ /tr/gizlilik/
             /tr/cerezler/ /tr/kunye/ /sitemap.xml /robots.txt /.well-known/security.txt"
@@ -43,8 +43,11 @@ jobs:
             code=$(curl -s -o /dev/null -w '%{http_code}' "$LIVE_BASE$p")
             echo "$code $p"; [ "$code" = 200 ] || fail=1
           done
-          code=$(curl -s -o /dev/null -w '%{http_code}' "$LIVE_BASE/does-not-exist/")
-          echo "$code /does-not-exist/"; [ "$code" = 404 ] || fail=1
+          for p in /does-not-exist/ /terms /terms/ /terms.html /terms/index.html \
+            /terms/index.pageContext.json /terms.pageContext.json; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "$LIVE_BASE$p")
+            echo "$code $p"; [ "$code" = 404 ] || fail=1
+          done
           echo "::group::curl -I https://actevidence.tech/"; curl -sI "$LIVE_BASE/"; echo "::endgroup::"
           echo "::group::curl -I https://actevidence.tech/contact/"; curl -sI "$LIVE_BASE/contact/"; echo "::endgroup::"
           echo "::group::curl -I http://actevidence.tech/"; curl -sI http://actevidence.tech/; echo "::endgroup::"

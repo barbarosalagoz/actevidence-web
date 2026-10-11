@@ -60,7 +60,7 @@ export default function Page() {
         <h2 id="final-title">{c.final.title}</h2>
         <p className="lede">{c.final.text}</p>
         <div className={`btn-row ${s.finalCta}`}>
-          <ButtonLink href={`${to('contact')}?topic=review`} onDark>
+          <ButtonLink href={`${to('contact')}?topic=review#review-inquiry`} onDark>
             {c.final.cta}
           </ButtonLink>
           <ButtonLink href={to('review')} variant="secondary" onDark>
