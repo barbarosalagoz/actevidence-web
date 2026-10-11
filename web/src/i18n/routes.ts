@@ -11,6 +11,7 @@ export const routes = {
   review: { en: '/article-50-review/', tr: '/tr/madde-50-incelemesi/' },
   pricing: { en: '/pricing/', tr: '/tr/fiyatlar/' },
   training: { en: '/team-training/', tr: '/tr/ekip-egitimi/' },
+  partnerships: { en: '/partnerships/', tr: '/tr/is-birlikleri/' },
   sampleReport: { en: '/sample-report/', tr: '/tr/ornek-rapor/' },
   about: { en: '/about/', tr: '/tr/hakkimizda/' },
   resources: { en: '/resources/', tr: '/tr/kaynaklar/' },

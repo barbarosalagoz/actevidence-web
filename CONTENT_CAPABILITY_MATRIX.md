@@ -1,0 +1,21 @@
+# Content and capability matrix
+
+Website positioning revision, 11 October 2026. “Implemented” refers to repository implementation, not proof of a production customer result. No new regulatory statements are introduced.
+
+| Claim / offer | Evidence and status | Website treatment / boundary |
+| --- | --- | --- |
+| Bilingual AI training and learning design | Founder’s education/training background supplied by the owner; existing About copy records teaching qualifications and developer cohort teaching. | Training-led EN/TR home and About. Sixteen years qualifies professional English-language teaching only. No senior engineering duration or new credentials. |
+| Enterprise AI Literacy & Safe Use | Proposed curriculum, not a released course or evidenced client outcome. | Audience, objectives, suggested workshop format, intended outcomes and proposed materials; scope, instructor fit, timing and fee by proposal. |
+| Applied AI for Business Teams | Proposed curriculum aligned to guided practice and learning design. | Public/fictional material, human review, workflow exercises; tools and prerequisites agreed first. No tool integration or business performance promise. |
+| LLM Evaluation & Responsible AI Foundations | Proposed foundations content. No verified advanced lab delivery arrangement or partner. | Explicit specialist/partner availability dependency. Coding/model-specific work requires a suitable technical specialist. No confirmed partner or production evaluation/audit claim. |
+| Institutional collaboration | Discussions are exploratory; owner explicitly says institutions are not confirmed partners/customers. | Invitation with possible collaboration models only. No names, logos, testimonials or partner/customer counts. |
+| Learning evidence | Proposed diagnostic questions, exercises and reflection. No measured customer outcomes supplied. | Intended learning outcomes and agreed learning checks; no certification, productivity figures or result claims. |
+| Article 50 review | `docs/actevidence-capability-audit-2026-10-05.md` post-fix note; engine 0.2.0, API/report implementation. | Preserve detailed review page: one public page, desktop, recognised widget, first visible message/header/launcher, six supported phrase-list languages, human approval. No broader compliance conclusion. |
+| Vendor support | Existing review page lists recognised vendors; audit warns signatures use synthetic fixtures, with vendor-specific limits. | No universal vendor compatibility claim. Scope confirmation before acceptance. Unsupported/late/consent-dependent widgets retain existing limitations. |
+| Evidence and reports | Existing masking, SHA-256, approval/release and EN/TR PDF pipeline. | Review page and fictional sample unchanged. No change to rendering, hashes, privacy or retention. Delivery remains arranged manually. |
+| Free scan | Pilot checklist documents supervised, staff-created intake; public scan UI is not enabled. First supervised production pilot remains an operational prerequisite. | Existing zero price retained. Email request, scope/availability confirmation, human review and manual delivery; explicitly no instant self-service scan. |
+| Article 50 pricing | `web/src/config/pricing.ts` reviewed baseline. | All amounts, launch-offer flag/text, tax labels, units and workshop duration/group limit preserved. Legacy training item renamed Article 50 team workshop. New programs have no fixed price. |
+| Contact | Existing canonical business email and optional English review form. | Two static mailto journeys with distinct translated subjects, safe information prompts and stable anchors. Existing form/API schema and feature flag retained; no new backend dependency. |
+| Company identity | Existing `site.legalEntity`, MERSIS and imprint. | Blockforge Akademi Eğitim Ltd. Şti. name, legal address and identifier unchanged. Legal/privacy/cookie/imprint pages preserved. |
+
+Regulatory scope and legal notices remain the established review wording. The new training pages do not state applicability dates, legal duties or Article 4 compliance. A future addition of regulatory statements requires official-source verification and appropriately qualified legal review.

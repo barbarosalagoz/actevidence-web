@@ -1,5 +1,6 @@
 import { ReviewForm } from '@/components/form/ReviewForm';
 import { PageHero } from '@/components/layout/PageHero';
+import { ButtonLink } from '@/components/ui/ButtonLink';
 import { contactFormEnabled } from '@/config/features';
 import { site } from '@/config/site';
 import { type Copy, useCopy, useLocale, useRoutes } from '@/i18n';
@@ -9,19 +10,25 @@ const mail = <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>;
 
 function EmailUs({ c }: { c: Copy['contact'] }) {
   return (
-    <section className={s.emailUs} aria-labelledby="email-title">
-      <h2 id="email-title">{c.email.title}</h2>
+    <div className="stack">
+      {(['training', 'review'] as const).map((key) => {
+        const journey = c.journeys[key];
+        return (
+          <section key={key} id={`${key}-inquiry`} className={s.emailUs} aria-labelledby={`${key}-title`}>
+            <p className="eyebrow">0{key === 'training' ? 1 : 2}</p>
+            <h2 id={`${key}-title`}>{journey.title}</h2>
+            <p>{journey.text}</p>
+            <ButtonLink href={`mailto:${site.contactEmail}?subject=${encodeURIComponent(journey.subject)}`}>
+              {journey.cta}
+            </ButtonLink>
+          </section>
+        );
+      })}
       <p className={s.emailUsAddress}>
         {c.email.text} {mail}
       </p>
-      <p>{c.email.include}</p>
-      <ul>
-        {c.email.items.map((i) => (
-          <li key={i}>{i}</li>
-        ))}
-      </ul>
       <p>{c.email.sensitive}</p>
-    </section>
+    </div>
   );
 }
 
@@ -49,7 +56,10 @@ export default function Page() {
     <>
       <PageHero eyebrow={c.hero.eyebrow} title={c.hero.title} lede={c.hero.lede} />
       <div className={`container ${s.contact}`}>
-        <div>{showForm ? <RequestForm c={c} /> : <EmailUs c={c} />}</div>
+        <div className="stack">
+          <EmailUs c={c} />
+          {showForm && <RequestForm c={c} />}
+        </div>
         <aside className={s.contactAside} aria-labelledby="next-title">
           <h2 id="next-title">{c.aside.title}</h2>
           <ol>

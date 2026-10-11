@@ -4,16 +4,30 @@ import type { Copy } from '..';
 // the Turkish page yet. They are translated so the form can be switched on in Turkish later.
 export const contact: Copy['contact'] = {
   meta: {
-    title: 'İnceleme talep edin',
+    title: 'Eğitim, İş Birliği ve İnceleme Talepleri',
     description:
-      'ActEvidence’ten Madde 50 kapsam kontrolü isteyin ya da ekip atölyesi planlayın. Form kısadır, hassas veri gerekmez.',
+      'ActEvidence ile kurumsal yapay zekâ eğitimini, eğitim iş birliklerini veya kapsamı belirli Madde 50 incelemesini görüşün. Hassas veri gerekmez.',
     emailDescription:
-      'ActEvidence’ten e-postayla Madde 50 kapsam kontrolü isteyin ya da ekip atölyesi planlayın. Hassas veri gerekmez.',
+      'Kurumsal yapay zekâ eğitimi, eğitim iş birliği veya Madde 50 incelemesi için ActEvidence’e e-posta gönderin. İki ayrı başvuru yolu; hassas veri gerekmez.',
   },
   hero: {
     eyebrow: 'İletişim',
-    title: 'İnceleme ya da atölye talep edin.',
-    lede: 'Bize yapay zekâ sisteminizi ya da ekibinizi anlatın. E-postayla yanıt veririz. Genellikle netleştirmek için birkaç soru sorar, bir kapsam öneririz.',
+    title: 'İhtiyacınızdan başlayalım.',
+    lede: 'Eğitim ya da iş birliği için görüşelim veya Madde 50 incelemesini konuşalım. Kapsamı ve sonraki adımları netleştirmek için e-postayla yanıt veririz.',
+  },
+  journeys: {
+    training: {
+      title: 'Kurumsal eğitim / iş birliği talebi',
+      text: 'Katılımcıları, öğrenme hedeflerini, yaklaşık kişi sayısını, tercih ettiğiniz dili ve zamanı anlatın. İş birliği için kurumunuzu kısaca tanıtın, düşündüğünüz modeli ekleyin.',
+      subject: 'Kurumsal eğitim / iş birliği talebi',
+      cta: 'Eğitim veya iş birliği için e-posta gönderin',
+    },
+    review: {
+      title: 'Madde 50 incelemesi talebi',
+      text: 'Herkese açık sayfanın adresini, biliyorsanız sohbet aracı tedarikçisini ve hedef pazarlarınızı paylaşın. Başlamadan önce masaüstü/herkese açık sayfa/desteklenen araç kapsamını, uygunluğu ve fiyatı teyit ederiz. Ücretsiz ön tarama da bu e-posta görüşmesiyle başlar.',
+      subject: 'Madde 50 incelemesi / ücretsiz ön tarama talebi',
+      cta: 'Madde 50 incelemesi için e-posta gönderin',
+    },
   },
   email: {
     title: 'Bize e-posta gönderin',
@@ -114,7 +128,7 @@ export const contact: Copy['contact'] = {
     title: 'Bundan sonra ne olur',
     items: [
       'Talebinizi okur, e-postayla yanıt veririz.',
-      'İnceleme için kapsamı ve fiyatı öneririz.',
+      'Eğitim ihtiyacını ya da inceleme kapsamını görüşür, sonraki adımları ve fiyatı öneririz.',
       'Siz onaylamadan hiçbir şey planlanmaz, hiçbir ücret alınmaz.',
     ],
     privacy: 'Bilgilerinizi nasıl kullandığımızı okuyun:',

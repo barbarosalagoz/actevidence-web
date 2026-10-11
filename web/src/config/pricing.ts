@@ -55,7 +55,13 @@ export const pricing: Record<Locale, Pricing> = {
         amount: '€2,500–4,900',
         note: 'Fixed quote after the review.',
       },
-      { id: 'training', name: 'Team training', price: '€1,500', amount: '€1,500', note: 'Half day, up to 15 people.' },
+      {
+        id: 'training',
+        name: 'Article 50 team workshop',
+        price: '€1,500',
+        amount: '€1,500',
+        note: 'Half day, up to 15 people.',
+      },
     ],
     launchOffer: 'Launch price for our first 10 clients: €690',
   },
@@ -82,7 +88,7 @@ export const pricing: Record<Locale, Pricing> = {
       },
       {
         id: 'training',
-        name: 'Ekip eğitimi',
+        name: 'Madde 50 ekip atölyesi',
         price: '39.900 TL',
         amount: '39.900 TL',
         note: 'Yarım gün, 15 kişiye kadar.',

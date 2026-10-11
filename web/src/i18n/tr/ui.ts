@@ -3,8 +3,8 @@ import type { Copy } from '..';
 export const ui: Copy['ui'] = {
   dateLocale: 'tr-TR',
   ogLocale: 'tr_TR',
-  ogImageAlt: 'ActEvidence: Yapay zekâ şeffaflığını görünür kılın.',
-  tagline: 'Yapay zekâ şeffaflığını görünür kılın.',
+  ogImageAlt: 'ActEvidence: Ekibinize uygulamalı yapay zekâ yetkinliği kazandırın.',
+  tagline: 'Uygulamalı Yapay Zekâ Eğitimi, Sorumlu Kullanım ve Kanıta Dayalı Öğrenme.',
   skipLink: 'İçeriğe geç',
   homeLabel: 'ActEvidence ana sayfa',
   nav: {
@@ -14,16 +14,18 @@ export const ui: Copy['ui'] = {
     menu: 'Menü',
     review: 'Madde 50 İncelemesi',
     pricing: 'Fiyatlar',
-    training: 'Ekip Eğitimi',
+    training: 'Kurumsal Eğitim',
+    partnerships: 'İş Birlikleri',
     sampleReport: 'Örnek Rapor',
     resources: 'Kaynaklar',
     about: 'Hakkımızda',
     contact: 'İletişim',
-    cta: 'İnceleme talep edin',
+    cta: 'Görüşelim',
   },
   languageSwitch: { label: 'English', lang: 'en' },
   footer: {
-    intro: 'AB Yapay Zekâ Yasası’nın şeffaflık yükümlülükleri için bağımsız eğitim ve teknik hazırlık incelemesi.',
+    intro:
+      'Türkçe ve İngilizce uygulamalı yapay zekâ eğitimi ve sorumlu kullanım. Madde 50 teknik hazırlık incelemesi, ayrı ve kapsamı belirli bir hizmettir.',
     // Onaylı metin. scripts/content-rules.mjs bu cümleyi her Türkçe sayfada birebir arar.
     disclaimer: 'Hukuki görüş, resmî denetim ya da uyum sertifikası değildir.',
     services: 'Hizmetler',

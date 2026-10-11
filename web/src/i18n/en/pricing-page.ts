@@ -2,21 +2,21 @@
 // src/config/pricing.ts and the page reads them with usePricing(). Never type a price in this file.
 export const pricingPage = {
   meta: {
-    title: 'Pricing',
+    title: 'Article 50 Service Pricing',
     description:
-      'What ActEvidence services cost: free scan, Article 50 Review, implementation support and team training. Confirmed in writing before work begins.',
+      'Established prices for the Article 50 review, supervised free scan, implementation support and Article 50 workshop. Broader corporate AI training is quoted separately.',
   },
   hero: {
     eyebrow: 'Pricing',
-    title: 'Every service and its price, on one page.',
-    lede: 'Start with a free scan, or go straight to a review of one system. Each service is listed below with what it covers and what it costs.',
+    title: 'Article 50 services and established prices.',
+    lede: 'These prices apply to our scoped Article 50 services. The new corporate AI programs use custom proposals; the workshop price below does not apply to them.',
   },
   list: {
     title: 'Services and prices',
   },
   /** One sentence per price, keyed by the price id in src/config/pricing.ts. */
   descriptions: {
-    scan: 'A first look at whether the chat assistant on your public homepage says it is an AI in its first message, reviewed by a member of our team before it is released.',
+    scan: 'Request a supervised first look by email. We confirm availability, the public page and supported widget before proceeding. This is not an instant self-service scan; a person reviews the evidence before release and delivery is arranged manually.',
     review:
       'The chat assistant on one public page of your website, recorded in an isolated desktop browser and reviewed by a member of our team. You receive the hash-locked findings and evidence report in English and Turkish.',
     additionalSystem: 'For each further page reviewed in the same engagement.',
@@ -24,7 +24,7 @@ export const pricingPage = {
       'We support your team while you change the first message, for example by reading the new wording or re-checking the page after release.',
 
     training:
-      'An applied Article 50 workshop for product, engineering, UX, support, marketing and compliance teams, in English or Turkish.',
+      'The existing applied Article 50 workshop in English or Turkish. This fixed price applies only to that workshop; broader corporate AI programs are quoted separately.',
   },
   /** Future capabilities, listed without prices. */
   future: {
@@ -50,6 +50,6 @@ export const pricingPage = {
     text: 'Tell us the page with the chat assistant you want reviewed. We reply with the proposed scope and the price.',
     cta: 'Request a scope check',
     reviewLink: 'About the Article 50 Review',
-    trainingLink: 'About team training',
+    trainingLink: 'Corporate training · request a proposal',
   },
 } as const;

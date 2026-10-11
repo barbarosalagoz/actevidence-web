@@ -1,66 +1,112 @@
 export const training = {
   meta: {
-    title: 'Team Training',
+    title: 'Corporate AI Training',
     description:
-      'An applied EU AI Act Article 50 workshop for product, engineering, UX, customer support, marketing and compliance teams. Delivered in English or Turkish.',
+      'Explore proposed corporate AI literacy, applied AI and LLM evaluation programs in English and Turkish. Audience, learning outcomes and delivery scope agreed by proposal.',
   },
   hero: {
-    eyebrow: 'Team Training',
-    title: 'An applied Article 50 workshop for the teams who ship customer-facing AI.',
-    lede: 'Practical, scenario-based training on EU AI Act transparency obligations: who is responsible for what, what users need to be told, and how to turn that into work your team can plan.',
-    cta: 'Book a team workshop',
+    eyebrow: 'Corporate training',
+    title: 'Practical AI learning, shaped around your team.',
+    lede: 'Build a shared foundation, practise useful workflows and learn to question the output. We design the learning around your roles, starting point and goals.',
+    cta: 'Request a training proposal',
   },
   audiences: {
-    title: 'Who it is for',
-    items: ['Product', 'Engineering', 'UX and design', 'Customer support', 'Marketing and content', 'Compliance'],
+    title: 'Designed for',
+    items: ['HR & L&D', 'Team managers', 'Business teams', 'SaaS & product teams', 'Training organizations'],
   },
-  curriculum: {
-    title: 'Curriculum',
-    intro: 'The workshop follows the structure of Article 50 and ends with a plan your team can use.',
-    modules: [
-      {
-        title: 'Provider and deployer roles',
-        text: 'How to identify who is the provider and who is the deployer for your system, and why that changes which obligations are relevant.',
-      },
-      {
-        title: 'AI interaction disclosure',
-        text: 'When people must be informed that they are interacting with an AI system, and what “clear and distinguishable, at the latest at the first interaction” looks like in real interfaces.',
-      },
-      {
-        title: 'Synthetic-content marking',
-        text: 'What machine-readable marking and detectability of AI-generated audio, image, video and text mean for providers, and where they show up in a product.',
-      },
-      {
-        title: 'The narrow cases',
-        text: 'Emotion recognition, biometric categorisation, deepfakes and text published to inform the public on matters of public interest: what each covers, what it does not, and the exceptions.',
-      },
-      {
-        title: 'Practical scenario exercise',
-        text: 'Teams work through an illustrative product scenario and decide which questions apply, what to check and who owns it.',
-      },
-      {
-        title: 'Action plan',
-        text: 'A short list of next steps, owners and open questions to take back to your team and your legal counsel.',
-      },
-    ],
-  },
-  format: {
-    title: 'Format',
+  programs: {
+    title: 'Three proposed program directions',
+    intro:
+      'These are initial program outlines. Curriculum, trainer fit, language, schedule and fees are confirmed in writing before any booking. Advanced technical delivery depends on specialist or partner availability.',
+    labels: {
+      audience: 'For whom',
+      objectives: 'Objectives',
+      format: 'Proposed format',
+      outcomes: 'Intended learning outcomes',
+      deliverables: 'Proposed deliverables',
+    },
     items: [
-      'Delivered in English or Turkish',
-      'The date and the format are agreed with you in advance',
-      'Examples are illustrative; your own flows can be used as the scenario if agreed',
+      {
+        title: 'Enterprise AI Literacy & Safe Use',
+        status: 'Proposed · scoped on request',
+        audience: 'Employees, managers and HR/L&D teams building a shared AI foundation.',
+        objectives:
+          'Understand common AI capabilities and limitations; recognise sensitive information and situations requiring human judgement.',
+        format:
+          'An introductory instructor-led workshop with guided scenarios; duration and online or on-site delivery agreed in the proposal.',
+        outcomes: [
+          'Explain useful AI use cases and common failure modes in plain language.',
+          'Choose public or fictional inputs and identify when to escalate a task.',
+          'Review a generated answer for unsupported claims and missing context.',
+        ],
+        deliverables: [
+          'Participant reference guide',
+          'Scenario exercises and learning checks',
+          'Draft team safe-use checklist for internal review',
+        ],
+      },
+      {
+        title: 'Applied AI for Business Teams',
+        status: 'Proposed · scoped on request',
+        audience: 'Operations, support, marketing and other business teams exploring everyday workflows.',
+        objectives:
+          'Break tasks into clear steps, practise prompting and build repeatable checks around AI-assisted work.',
+        format:
+          'A facilitated practical workshop or short series, using public or fictional documents; tools and prerequisites agreed in advance.',
+        outcomes: [
+          'Draft and refine a prompt with a clear task, context and output format.',
+          'Compare outputs using a simple quality checklist.',
+          'Document a workflow with a human review point and clear boundaries.',
+        ],
+        deliverables: [
+          'Reusable prompt examples',
+          'Workflow worksheet and output-review checklist',
+          'Team action plan and resource list',
+        ],
+      },
+      {
+        title: 'LLM Evaluation & Responsible AI Foundations',
+        status: 'Proposed · specialist/partner delivery to be confirmed',
+        audience: 'SaaS, product and technical learning teams exploring evaluation concepts.',
+        objectives:
+          'Understand evaluation questions, small test sets and the limits of model-generated answers; connect responsible use to practical review habits.',
+        format:
+          'A foundations seminar and guided evaluation exercise. Coding labs or model-specific evaluation work require a suitable technical specialist; no delivery partner is confirmed.',
+        outcomes: [
+          'Define a task and observable criteria for assessing its output.',
+          'Discuss a small illustrative test set and failure categories.',
+          'Identify limitations and questions requiring technical or legal specialists.',
+        ],
+        deliverables: [
+          'Illustrative evaluation worksheet',
+          'Draft evaluation rubric',
+          'Learning roadmap and specialist follow-up questions',
+        ],
+      },
     ],
-    literacy:
-      'General AI literacy can be included as optional supporting context where it helps the group, but the focus stays on Article 50 transparency.',
-    allPrices: 'All prices',
   },
-  limitsTitle: 'Education, not legal advice',
+  approach: {
+    title: 'Agree the learning evidence before the session.',
+    text: 'We can use short diagnostic questions, guided exercises and participant reflection to see what learners understand and can apply. The proposal defines which activities and materials are included.',
+    items: [
+      'English or Turkish delivery',
+      'Public or fictional practice material by default',
+      'Audience, accessibility needs and tool access agreed in advance',
+      'A custom proposal for every new corporate program',
+    ],
+  },
+  workshop: {
+    eyebrow: 'Existing scoped workshop',
+    title: 'Article 50 team workshop',
+    text: 'Our existing educational workshop focuses on Article 50 transparency questions, provider/deployer roles, illustrative scenarios and an action plan. The established half-day price below applies only to this workshop.',
+    pricingLink: 'Article 50 service pricing',
+  },
+  limitsTitle: 'Learning with clear boundaries',
   limits:
-    'The workshop is education, not legal advice. It helps teams ask the right questions and prepare for a conversation with their legal counsel.',
+    'Training is educational. Program outlines describe intended learning, not proven organizational results. Legal conclusions require qualified legal counsel. Advanced technical labs are offered only after suitable expertise and delivery arrangements are confirmed.',
   final: {
-    title: 'Plan a workshop for your team.',
-    text: 'Tell us who will attend, which products are in focus and your preferred language.',
-    cta: 'Book a team workshop',
+    title: 'Start with your learning needs.',
+    text: 'Share the audience, approximate group size, preferred language, topics and timing. We will discuss a scope and proposal; no booking is made by sending an inquiry.',
+    cta: 'Request a training proposal',
   },
 } as const;

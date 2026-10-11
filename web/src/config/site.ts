@@ -3,7 +3,7 @@
 
 export const site = {
   name: 'ActEvidence',
-  tagline: 'Make AI transparency visible.',
+  tagline: 'Practical AI Training, Responsible Adoption & Evidence-Based Learning.',
   url: 'https://actevidence.tech',
   domain: 'actevidence.tech',
   contactEmail: 'barbaros@actevidence.tech',
@@ -22,7 +22,7 @@ export const site = {
   },
   founder: {
     name: 'Barbaros Emre Alagöz',
-    role: 'Forward Deployed AI Engineer',
+    role: 'Educator & AI/technology practitioner',
     barkeepUrl: 'https://github.com/barbarosalagoz/barkeep-arc',
   },
 } as const;

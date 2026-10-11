@@ -1,18 +1,112 @@
 export const home = {
   meta: {
-    title: 'ActEvidence · Article 50 training and transparency reviews',
+    title: 'ActEvidence · Practical AI Training & Responsible Adoption',
     description:
-      'Practical EU AI Act Article 50 training, and a review of the chat assistant on one public page of your website with human review before release. Educational and technical readiness service, not legal advice.',
+      'Practical corporate AI training, responsible adoption and evidence-based learning in English and Turkish for teams in Turkey and Europe. Explore proposed programs and scoped Article 50 transparency reviews.',
   },
   hero: {
-    eyebrow: 'EU AI Act · Article 50 transparency',
-    title: 'Practical Article 50 training and transparency reviews for customer-facing AI.',
-    lede: 'ActEvidence helps teams understand which Article 50 transparency questions are relevant to their AI system, records what the chat assistant on one public page shows to visitors, and keeps hash-locked evidence of what was reviewed.',
-    primaryCta: 'Request an Article 50 review',
-    secondaryCta: 'Book a team workshop',
-    note: 'Educational and technical readiness service. Not legal advice.',
+    eyebrow: 'AI training · Responsible adoption',
+    title: 'Build AI Capability Your Teams Can Actually Use.',
+    lede: 'Practical AI training, responsible adoption and evidence-based learning for modern organizations.',
+    primaryCta: 'Request Corporate Training',
+    secondaryCta: 'Explore AI Transparency Review',
+    note: 'English & Turkish · For organizations in Turkey and Europe',
   },
-  // The report preview in the hero. One text per finding, in the order of the rows in SampleReportCard.
+  path: {
+    eyebrow: 'From understanding to practice',
+    title: 'Learning that becomes a way of working.',
+    items: [
+      {
+        title: 'Understand',
+        text: 'Know where AI helps, where it falls short and when to ask for a human decision.',
+      },
+      {
+        title: 'Apply',
+        text: 'Practise with realistic tasks and build workflows your team can explain.',
+      },
+      {
+        title: 'Evaluate',
+        text: 'Check the output, document decisions and identify the next learning need.',
+      },
+    ],
+    note: 'A proposed learning approach, adapted to your team. No customer results are implied.',
+  },
+  audiences: {
+    eyebrow: 'Who we help',
+    title: 'For people building AI capability across an organization.',
+    items: [
+      {
+        title: 'HR & learning leaders',
+        text: 'Plan learning around roles, team needs and observable progress.',
+      },
+      {
+        title: 'Managers & business teams',
+        text: 'Explore useful workflows with clear boundaries for safe use and human judgement.',
+      },
+      {
+        title: 'SaaS & product teams',
+        text: 'Build shared language around AI output quality, evaluation and transparency.',
+      },
+      {
+        title: 'Training organizations',
+        text: 'Explore bilingual workshops, instructor-led programs and curriculum collaboration.',
+      },
+    ],
+  },
+  programs: {
+    eyebrow: 'Corporate training',
+    title: 'Start with the work your team needs to do.',
+    intro:
+      'Three proposed program directions, scoped with you before delivery. Advanced technical topics depend on suitable specialists or partners.',
+    cta: 'Explore programs & learning outcomes',
+  },
+  steps: {
+    eyebrow: 'Evidence-based learning',
+    title: 'A practical path from needs to next steps.',
+    items: [
+      {
+        name: 'Define',
+        text: 'Agree audience, tasks, current knowledge and a small set of learning objectives.',
+      },
+      {
+        name: 'Practise',
+        text: 'Work through guided examples using public or fictional material.',
+      },
+      {
+        name: 'Reflect',
+        text: 'Use short exercises and output reviews to discuss what participants can now do.',
+      },
+      {
+        name: 'Take forward',
+        text: 'Leave with agreed resources, workflow notes and an action plan.',
+      },
+    ],
+  },
+  reviewed: {
+    eyebrow: 'Specialized technical service',
+    title: 'AI transparency, with a clearly defined scope.',
+    intro:
+      'Alongside training, our Article 50 review records what a chat assistant shows on one public page in a desktop browser. Evidence is reviewed by a person before release.',
+    items: [
+      'One public page, loaded once in an isolated desktop browser',
+      'A supported chat widget’s first visible message, header and launcher',
+      'Masked evidence and a report in English and Turkish, after human approval',
+    ],
+    cta: 'Explore the review',
+    pricingCta: 'Article 50 service pricing',
+  },
+  partnerships: {
+    eyebrow: 'Collaboration',
+    title: 'Bring practical AI learning to your community.',
+    text: 'We welcome conversations with training providers, accelerators, technology teams and enterprise education collaborators. Joint delivery is agreed case by case.',
+    cta: 'Explore collaboration models',
+  },
+  final: {
+    title: 'What should your team be able to do with AI?',
+    text: 'Tell us about your audience, learning needs and preferred language. We will discuss a suitable scope and proposal.',
+    primaryCta: 'Request Corporate Training',
+    secondaryCta: 'Discuss a partnership',
+  },
   reportCard: {
     title: 'Chat assistant on the homepage',
     meta: 'Example Retail (fictional) · one public page · desktop',
@@ -25,112 +119,5 @@ export const home = {
     ],
     caption: 'Illustrative example with fictional data.',
     captionLink: 'See the full sample report',
-  },
-  audiences: {
-    eyebrow: 'Who it helps',
-    title: 'For the teams who put AI in front of customers.',
-    items: [
-      {
-        title: 'Product and UX',
-        text: 'See where and when users meet the AI system, and whether that moment is clear to them.',
-      },
-      {
-        title: 'Engineering',
-        text: 'Understand what a first-message disclosure means in the build, and which questions sit with the chat vendor.',
-      },
-      {
-        title: 'Customer support',
-        text: 'Know what to say when customers ask whether they are talking to a person or an AI system.',
-      },
-      {
-        title: 'Marketing and content',
-        text: 'Separate the narrow cases Article 50 covers from everyday AI-assisted content that it does not.',
-      },
-      {
-        title: 'Compliance and legal',
-        text: 'Get a structured, evidence-based starting point to discuss with your legal counsel.',
-      },
-    ],
-  },
-  reviewed: {
-    eyebrow: 'What is reviewed',
-    title: 'The chat assistant on one public page, as a visitor sees it.',
-    intro: 'The review looks at what the page shows rather than at a policy document:',
-    items: [
-      'One public page of your website, loaded once in an isolated desktop browser',
-      'The chat widget, opened by its own launcher, from a vendor our tool recognises',
-      'Its first message, header and launcher wording, in English, Dutch, French, Swedish, German or Turkish',
-      'A masked screenshot and the texts as evidence, reviewed by a member of our team before release',
-    ],
-  },
-  steps: {
-    eyebrow: 'How it works',
-    title: 'Scan → Verify → Fix → Prove',
-    items: [
-      {
-        name: 'Scan',
-        text: 'Our tool loads the page and opens the chat widget in an isolated desktop browser.',
-      },
-      {
-        name: 'Verify',
-        text: 'A member of our team reads the evidence and approves or rejects the observation.',
-      },
-      {
-        name: 'Fix',
-        text: 'You decide what to change in the first message. We can re-check the page afterwards.',
-      },
-      {
-        name: 'Prove',
-        text: 'Keep the hash-locked findings and evidence report, in English and Turkish.',
-      },
-    ],
-  },
-  receive: {
-    eyebrow: 'What you receive',
-    title: 'A report your team can act on.',
-    intro:
-      'Every review ends with a written report: the observation, the evidence with hashes, released after human approval.',
-    cta: 'See the sample report',
-    pricingCta: 'See pricing',
-    limitsTitle: 'What the review does not provide',
-    limits:
-      'The review does not provide AI Act risk classification, data-governance audits, legal opinions or a compliance certificate. Legal conclusions require qualified legal counsel; broader assessments require appropriately qualified specialists.',
-  },
-  applicability: {
-    eyebrow: 'Applicability',
-    title: 'Article 50 does not apply to every AI use in the same way.',
-    text: 'Whether an obligation is relevant depends on three things. The review does not decide them: write them down and check them with your legal counsel.',
-    factors: [
-      {
-        title: 'The system',
-        text: 'What it does: interacting directly with people, generating synthetic content, recognising emotions, categorising people using biometric data, or producing deepfakes or public-interest text.',
-      },
-      {
-        title: 'The role',
-        text: 'Article 50 places some obligations on providers of AI systems and others on deployers. The same company can be one, the other, or both.',
-      },
-      {
-        title: 'The use case',
-        text: 'Context matters. There are exceptions, for example where it is obvious that someone is interacting with an AI system, or where AI-generated text has undergone human review or editorial control.',
-      },
-    ],
-    timing:
-      'Article 50 has applied since 2 August 2026. According to the European Commission, a limited grace period applies only to the machine-readable marking obligation in Article 50(2), for AI systems placed on the market before 2 August 2026: providers of those systems must comply from 2 December 2026.',
-    sourceLabel: 'Source:',
-    // Followed by the date the FAQ page was last updated (officialSources in src/config/site.ts).
-    timingSource: 'European Commission FAQ, page updated',
-    link: 'Read: Article 50 in practice',
-  },
-  training: {
-    eyebrow: 'Team training',
-    title: 'Build shared understanding before you build the fix.',
-    text: 'An applied workshop for product, engineering, UX, support, marketing and compliance teams, in English or Turkish.',
-    cta: 'Explore the workshop',
-  },
-  final: {
-    title: 'Start with one page.',
-    text: 'Tell us the page with the chat assistant. We start with a scope check to confirm the page, the widget and the price.',
-    primaryCta: 'Request an Article 50 review',
-    secondaryCta: 'Book a team workshop',
   },
 } as const;

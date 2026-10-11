@@ -1,6 +1,6 @@
 # ActEvidence
 
-Monorepo for **ActEvidence** (actevidence.tech): EU AI Act Article 50 education and human-reviewed transparency reviews. Tagline: _Make AI transparency visible._
+Monorepo for **ActEvidence** (actevidence.tech): practical corporate AI training, responsible adoption and evidence-based learning, with a separate human-reviewed Article 50 transparency review service. See [SITE_AUDIT.md](SITE_AUDIT.md), [POSITIONING_V2.md](POSITIONING_V2.md), [CONTENT_CAPABILITY_MATRIX.md](CONTENT_CAPABILITY_MATRIX.md) and [CHANGELOG.md](CHANGELOG.md) for the website evolution and its boundaries.
 
 | Folder | What | Status |
 |---|---|---|
