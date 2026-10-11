@@ -19,12 +19,18 @@ cd web
 npm ci
 npm run dev                # local dev server
 npm run build              # prerender + CSP audit + content rules + hreflang check + sitemap; [TO COMPLETE] markers warn
-npm run build:production   # same, but fails on any [TO COMPLETE] marker outside /terms/ (under review)
+npm run build:production   # same, but public [TO COMPLETE] markers block the production build
 npm run preview            # serves dist/client with Cloudflare's static-asset rules (wrangler)
 npm run lint && npm run check && npm test
 npm run test:e2e           # Playwright + axe, against the preview server (build first)
 npm run brand              # regenerate lockups, favicons and OG image from ../brand/
 ```
+
+Both builds exclude draft terms from all generated public output, including HTML, pageContext JSON,
+route metadata and bundled draft text. Draft source and unresolved counsel placeholders remain in the
+private repository; `/terms/` and its direct artifacts must return 404. Production permits no public
+placeholder exemption. See the [deploy runbook](docs/DEPLOY.md#13-the-website) and
+[owner decision register](PRE_LAUNCH_OWNER_DECISIONS.md) for verification and unresolved release gates.
 
 Pages ship **no JavaScript** except `/contact/`. The build fails if any page needs inline scripts or styles, which keeps the CSP at `'self'`.
 

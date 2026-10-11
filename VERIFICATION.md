@@ -1,5 +1,11 @@
 # Local website verification — 11 October 2026
 
+**Historical snapshot:** the executed checks, counts, dates and preview records below describe the
+initial positioning verification, before draft-terms exclusion and the later reconciliation/PR checks.
+They are preserved as recorded and do not claim tests or a running preview for the current HEAD. The
+current draft status and unresolved release requirements are recorded separately at the end of this
+document.
+
 Branch: `feat/actevidence-training-positioning-v1`. Baseline: local `main` at `822d298`. Runtime: Node 22.23.3, existing lockfile/dependencies. No GitHub Actions run was started or inspected, so these are **local results only**, not a CI pass.
 
 ## Executed checks
@@ -26,7 +32,8 @@ The filesystem sandbox initially prevented Wrangler from reading network interfa
 
 ## Preview
 
-The default production build is available locally at `http://127.0.0.1:4321/`, with Turkish at `/tr/`. Key pages:
+During that historical verification, the default production build was available locally at
+`http://127.0.0.1:4321/`, with Turkish at `/tr/`. Key pages:
 
 - `/team-training/` and `/tr/ekip-egitimi/`
 - `/partnerships/` and `/tr/is-birlikleri/`
@@ -54,6 +61,25 @@ Screenshots and capture measurements are saved in the current chat's `actevidenc
 - [ ] Owner reviews positioning, program scope and proposed delivery arrangements before publication.
 - [ ] Explicit authorization required before any push, PR merge, release or deployment. **No production action has been taken.**
 
-Existing operational limits remain: the unlisted, noindex `/terms/` draft has four allowed counsel-review placeholders; the first supervised customer pilot and connected public intake remain open in the existing deployment/pilot records. The free scan is therefore presented as a supervised email request subject to scope and availability confirmation. No new claim of pilot completion, customer results or instant self-service fulfillment is made.
+The first supervised customer pilot and connected public intake remain open in the existing deployment/pilot records. The free scan is therefore presented as a supervised email request subject to scope and availability confirmation. No new claim of pilot completion, customer results or instant self-service fulfillment is made.
 
-Not run: GitHub Actions, live-site checks, API-backed form delivery, engine/API/database/report suites or production scans. Protected product code was unchanged; this task verifies website behavior and baseline rendering, not production operations. Mailto subjects and destinations were checked without sending email. Legal copy and its existing review status are preserved, not newly approved.
+Not run during that historical verification: GitHub Actions, live-site checks, API-backed form delivery, engine/API/database/report suites or production scans. Protected product code was unchanged; that task verified website behavior and baseline rendering, not production operations. Mailto subjects and destinations were checked without sending email. Legal copy and its existing review status were preserved, not newly approved.
+
+## Current draft status and release requirements — 12 October 2026
+
+Draft terms are retained privately as `web/pages/terms/DraftPage.tsx` and
+`web/pages/terms/draftConfig.ts`, with all four counsel placeholders unresolved. The page is unregistered
+and excluded from generated public HTML, pageContext JSON, route metadata, bundled draft text and source
+maps. Both build commands reject draft exposure; public `[TO COMPLETE]` markers block production builds.
+`/terms/` and direct draft artifacts must return 404. Exclusion does not approve legal text or clear any
+release gate.
+
+The current PR `live-check / live` job tests the proposed merge revision's production build on loopback,
+with forms/API disabled. Full security and other heavy CI still require the ready-for-review process.
+After a separately authorized deployment, manual `live-check / production` verifies the actual deployed
+site, including strict draft-route/artifact 404s, headers, redirects and privacy checks. See the
+[deploy runbook](docs/DEPLOY.md#13-the-website) and
+[owner decision register](PRE_LAUNCH_OWNER_DECISIONS.md) for current verification and every unresolved
+owner, business, legal, privacy and pilot requirement. The historical results above are not a new test
+run or full-CI pass for a later revision; this documentation alignment does not perform application
+tests, live verification, deployment or legal approval.
