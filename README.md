@@ -44,7 +44,7 @@ English lives at the root and Turkish under `/tr/`, with Turkish addresses (`/tr
 
 ### Prices
 
-`web/src/config/pricing.ts` is the only place prices live, stored as text for each language (EUR excluding VAT, TL plus KDV). `launchOfferEnabled` in the same file switches the launch offer on the Article 50 Review on or off everywhere.
+`web/src/config/pricing.ts` is the only place prices live, stored as text for each language (EUR excluding VAT, TL plus KDV). The first-ten-client promotion is discontinued; standard Article 50 Review prices remain the source of truth.
 
 ### Content rules
 

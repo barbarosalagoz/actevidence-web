@@ -3,7 +3,6 @@ import { ButtonLink } from '@/components/ui/ButtonLink';
 import { Card } from '@/components/ui/Card';
 import { Section } from '@/components/ui/Section';
 import { SectionHeading } from '@/components/ui/SectionHeading';
-import { launchOfferEnabled } from '@/config/pricing';
 import { useCopy, usePricing, useRoutes } from '@/i18n';
 import s from './page.module.css';
 
@@ -31,7 +30,6 @@ export default function Page() {
               <div className={s.body}>
                 <p>{c.descriptions[item.id]}</p>
                 {item.note && <p className="muted">{item.note}</p>}
-                {launchOfferEnabled && item.id === 'review' && <p className={s.offer}>{pricing.launchOffer}</p>}
                 {item.id === 'review' && <p className="muted">{c.reviewScopeLimits}</p>}
               </div>
             </Card>

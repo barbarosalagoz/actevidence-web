@@ -308,7 +308,7 @@ test('the pricing pages list every price, with the launch offer on the review on
   for (const text of ['€990', 'from · per system', '+€390', '€2,500–4,900', '€1,500', 'excluding VAT']) {
     await expect(main).toContainText(text);
   }
-  await expect(main.getByText('Launch price for our first 10 clients: €690')).toHaveCount(1);
+  await expect(main).not.toContainText('Launch price for our first 10 clients: €690');
   await page.goto('/tr/fiyatlar/');
   for (const text of [
     '24.900 TL',
@@ -320,7 +320,7 @@ test('the pricing pages list every price, with the launch offer on the review on
   ]) {
     await expect(main).toContainText(text);
   }
-  await expect(main.getByText('İlk 10 müşterimize lansman fiyatı: 19.900 TL + KDV')).toHaveCount(1);
+  await expect(main).not.toContainText('İlk 10 müşterimize lansman fiyatı: 19.900 TL + KDV');
   // The large figure is the amount alone and stays on one line, on a phone too.
   for (const width of [360, 1280]) {
     await page.setViewportSize({ width, height: 800 });

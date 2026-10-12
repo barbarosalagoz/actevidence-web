@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { launchOfferEnabled, pricing } from '@/config/pricing';
+import { pricing } from '@/config/pricing';
 import { en } from '@/i18n/en';
 import { routes } from '@/i18n/routes';
 import { tr } from '@/i18n/tr';
@@ -159,9 +159,8 @@ describe('pricing config', () => {
     expect(pricing.tr.taxNote).toMatch(/KDV/);
   });
 
-  it('the launch offer is on, names no deadline and no remaining places', () => {
-    expect(launchOfferEnabled).toBe(true);
-    expect(pricing.en.launchOffer).toBe('Launch price for our first 10 clients: €690');
-    expect(pricing.tr.launchOffer).toBe('İlk 10 müşterimize lansman fiyatı: 19.900 TL + KDV');
+  it('has no retired first-ten-client promotional pricing in either locale', () => {
+    expect('launchOffer' in pricing.en).toBe(false);
+    expect('launchOffer' in pricing.tr).toBe(false);
   });
 });

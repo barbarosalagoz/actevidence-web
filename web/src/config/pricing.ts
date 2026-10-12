@@ -3,9 +3,6 @@
 // prices are in TL plus KDV. scripts/content-rules.mjs fails the build if the old starting price returns.
 import type { Locale } from '@/i18n/routes';
 
-/** The launch offer on the Article 50 Review. Set to false to remove it from every page. */
-export const launchOfferEnabled = true;
-
 export type PriceId = 'scan' | 'review' | 'additionalSystem' | 'implementation' | 'training';
 
 export interface PriceItem {
@@ -29,8 +26,6 @@ export interface Pricing {
   /** Appended to a single price quoted outside the list. Empty in English: the tax note covers it. */
   taxSuffix: string;
   items: readonly PriceItem[];
-  /** Article 50 Review only. No countdown and no remaining-places number, by design. */
-  launchOffer: string;
 }
 
 export const pricing: Record<Locale, Pricing> = {
@@ -63,7 +58,6 @@ export const pricing: Record<Locale, Pricing> = {
         note: 'Half day, up to 15 people.',
       },
     ],
-    launchOffer: 'Launch price for our first 10 clients: €690',
   },
   tr: {
     taxNote: 'Fiyatlar Türk lirasıdır. KDV ayrıca eklenir.',
@@ -94,7 +88,6 @@ export const pricing: Record<Locale, Pricing> = {
         note: 'Yarım gün, 15 kişiye kadar.',
       },
     ],
-    launchOffer: 'İlk 10 müşterimize lansman fiyatı: 19.900 TL + KDV',
   },
 };
 
