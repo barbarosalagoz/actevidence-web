@@ -216,9 +216,24 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # Browser image is large; free space on this disposable runner, not in production.
+      - name: Free browser scanner runner disk space
+        if: matrix.name == 'browser'
+        run: |
+          set -euo pipefail
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+          df -h /
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Build (production target)
         run: docker buildx build --load -t "actevidence-${{ matrix.name }}:scan" -f "${{ matrix.dockerfile }}" "${{ matrix.context }}"
+      - name: Discard disposable browser BuildKit cache before Trivy
+        if: matrix.name == 'browser'
+        run: |
+          set -euo pipefail
+          docker buildx prune --all --force
+          docker image inspect actevidence-browser:scan >/dev/null
+          df -h /
       - name: Install trivy (checksum-verified)
         run: |
           curl -sSfL -o trivy.tar.gz "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
