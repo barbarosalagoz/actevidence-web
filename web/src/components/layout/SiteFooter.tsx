@@ -3,7 +3,7 @@ import { site } from '@/config/site';
 import { useCopy, useRoutes } from '@/i18n';
 import { LanguageLink } from './LanguageLink';
 import s from './SiteFooter.module.css';
-import { NAV } from './SiteHeader';
+import { FOOTER_NAV } from './SiteHeader';
 
 export function SiteFooter() {
   const a = site.legalEntity.address;
@@ -22,7 +22,7 @@ export function SiteFooter() {
         <nav aria-label={nav.footer}>
           <h2 className={s.siteFooterHeading}>{footer.services}</h2>
           <ul className="plain-list">
-            {NAV.map((key) => (
+            {FOOTER_NAV.map((key) => (
               <li key={key}>
                 <a href={to(key)}>{nav[key]}</a>
               </li>

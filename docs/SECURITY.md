@@ -134,7 +134,7 @@ There is **no public admin UI**, and none is planned.
 - **P2 (API and database):** every rejection branch, Turnstile fail-closed, SSRF pre-checks, CORS, staff authentication and the approval gate, the privileges of each role as the real role, the append-only audit log, every retention rule; Playwright against the full stack (5).
 - **P3 (engine):** engine tokens (every claim, replay, revocation, interop vector), the queue (approval, one job per host, leases, shared navigation slots, completion validation, retries, reaping), the engine role's privileges; SSRF against real sockets and in real Chromium (redirects to private addresses, DNS rebinding and pinning, mixed answers, CONNECT, caps); masking in five languages with a pixel check on real screenshots; the worker; the compose end-to-end test (masking, a canary that must receive nothing, container isolation, audit rows, logs).
 - **P4:** staff evidence access (masked only, hash re-checked, audited; the database refuses unmasked screenshots), the staff listener's refusal of Cloudflare-forwarded requests, the production proxy's refusal of the test allowlist, the production guard and its self-test, the backup restore drill, the host configuration checks.
-- **Counts today:** 52 Rust tests, 251 engine tests, 60 web unit tests, 51 site and 5 stack Playwright tests, plus the engine end-to-end run, the restore drill and the guard self-test.
+- **Phase-era counts (historical; not current-HEAD verification):** 52 Rust tests, 251 engine tests, 60 web unit tests, 51 site and 5 stack Playwright tests, plus the engine end-to-end run, the restore drill and the guard self-test.
 
 ## 6. CI security jobs
 
@@ -149,33 +149,62 @@ There is **no public admin UI**, and none is planned.
 | `security`: exceptions | An expired, incomplete or unlisted exception |
 | `deploy` | The restore drill; host configuration (nftables, sshd policy, fail2ban, systemd, cloud-init schema and drift); shellcheck |
 | `images` | A production image that does not build for amd64 and arm64 |
+| `live-check`: `live` (PR proposed build) | A production-build guard failure, draft exposure, or failing default browser checks for routes, headers, accessibility, privacy and draft-artifact 404s on loopback |
+| `live-check`: `production` (manual, after deployment) | Failing live route/artifact status codes, security headers, HTTP-to-HTTPS or www redirect checks, or live browser/privacy checks |
 
 The security and deploy workflows also run weekly, so a new advisory or an expired exception fails without
 a code change.
 
-**Actions usage:** a newer push to the same branch or PR cancels the older run of every workflow. The
-heavy workflows (api, engine, images, security, deploy, web) skip changes that touch only documentation
-(`docs/**`, top-level and component READMEs); guards always run, and release tags always build.
+**Actions usage:** workflows with `cancel-in-progress: true` cancel superseded runs within their
+configured concurrency group. The api, engine, images, security, deploy and web workflows skip
+documentation-only PRs or main pushes according to their existing path filters (`docs/**`, top-level
+Markdown and the specified component READMEs); guards always run, and release tags build images. PR
+path filters use the PR's changed-file set: a documentation-only commit pushed to PR #57 still triggers
+applicable workflows because that PR retains website/workflow changes.
 
-**Light and heavy jobs.** Draft PRs and pushes to main run only the light checks: lint, format and
+**Light and heavy jobs.** In api, engine, images, security, deploy and web, draft PRs and pushes to main
+retain the existing light-check policy: lint, format and
 typecheck, unit tests (the API's against a real PostgreSQL; the engine's without Chromium,
 `-m "not browser"`), the guards, host-config (shellcheck and the configuration checks), and the security
-workflow's prod-guard and exceptions. The heavy jobs (image builds, compose and engine end-to-end runs,
-the engine's browser tests, the web build with its browser suites, the restore drill, dependency audits,
+workflow's prod-guard and exceptions. The web job also runs its existing production-dependency npm
+audit. The heavy jobs (image builds, compose and engine end-to-end runs,
+the engine's browser tests, the web build with its browser suites, the restore drill, full dependency audits,
 Semgrep, CodeQL, the image scans and the SBOM) run:
 
-- on PRs marked ready for review (marking a PR ready starts them);
+- on applicable PRs marked ready for review (`ready_for_review` starts the full security checks and
+  other heavy jobs; later applicable updates to a ready PR run them too);
 - once a night on main, only if main changed in the last 24 hours (`nightly.yml` dispatches every
   workflow with `heavy_only`, so the light jobs are not repeated);
 - on release tags (images) and on the weekly schedules (security, deploy), whether or not anything
   changed, so new advisories and expired exceptions still fail.
 
+**Proposed website build on draft PRs.** Separately, `live-check / live` runs on
+opened/synchronize/reopened/ready-for-review PR events when `web/**` or `.github/workflows/live-check.yml`
+is in the PR diff. It checks the proposed PR merge revision, including on drafts: the production build
+(`npm run build:production`) runs the CSP/content/hreflang, public-placeholder and draft-exposure guards, then the
+default browser suite runs against a fresh loopback static preview with `LIVE_BASE` unset,
+`PUBLIC_ENV__CONTACT_FORM=0`, `PUBLIC_ENV__API_BASE` empty and `E2E_API=0`. No preview is deployed and the
+older production website is not assumed to contain the proposed revision. A successful draft build
+does not clear the full-security review gate; all existing scanner thresholds, exception requirements
+and ready-PR checks remain in force. Review the full results for the exact revision before an
+owner-authorized merge, without bypassing failures.
+
+**Post-deployment production verification.** Only manual `workflow_dispatch` runs
+`live-check / production` against `https://actevidence.tech`; the PR `live` job is skipped on that event.
+After a separately authorized deployment, run the workflow at the deployed source revision and require
+strict terms/direct-artifact 404s, live routes, security headers, redirects and browser/privacy checks.
+PR build checks do not establish live production state. See [DEPLOY.md](DEPLOY.md#13-the-website) and the
+[owner decision register](../PRE_LAUNCH_OWNER_DECISIONS.md); no production operation is authorized by a
+CI pass.
+
 A push to main can therefore break a heavy check that only shows the next morning; the ready-PR run
 before the merge is the main defence. Dependabot's PRs are never drafts, so they get the full run.
-Concurrency groups include the event, so a push to main never cancels the nightly run.
+The api, engine, images, security, deploy and web concurrency groups include the event, so a push to
+main does not cancel their nightly dispatches.
 
 Estimated billed minutes a month, from the job times of 25 to 29 September 2026 (a busy week: about 11
-pushes a day to draft PRs and 3 to main, 20 working days; jobs are billed in whole minutes):
+pushes a day to draft PRs and 3 to main, 20 working days; jobs are billed in whole minutes). These
+historical estimates predate the proposed-build live-check job:
 
 | | Before | Ready-for-review split | Plus nightly main |
 |---|---|---|---|
@@ -237,7 +266,7 @@ not.
 - **No DAST or penetration test** against the deployed system yet; no Cloudflare WAF or edge rate-limit rules beyond the free defaults (the API enforces its own limits).
 - **Availability:** one server, no failover. RPO about 5 minutes (WAL archiving); RTO a manual rebuild (hours: cloud-init, secrets, restore).
 - **The engine machine** is your workstation (`odeux`): its key and its security (disk encryption, updates, screen lock) are outside what this repository can enforce.
-- **Legal texts** (privacy, cookies, terms) still have placeholders pending legal review (`/terms/` stays in `LEGAL_DRAFTS`); the SMTP relay is not chosen yet (deferred to the lead-forms phase).
+- **Legal/privacy approval remains open:** draft terms source and its four unresolved counsel placeholders remain private to the repository and excluded from all generated public output. `/terms/` and direct artifacts must return 404; public placeholders block production builds. Existing notices and all owner/counsel decisions remain subject to approval in the [owner decision register](../PRE_LAUNCH_OWNER_DECISIONS.md). Technical exclusion is not legal approval. The SMTP relay is not chosen yet (deferred to the lead-forms phase).
 - **npm install scripts** are allowed only for `esbuild` and `workerd` (build tools, `allowScripts` in `web/package.json`).
 - **Browser image size:** about 3.5 GB (the official Playwright base, which also ships Firefox and WebKit binaries).
 - **Browser image OpenSSL (tracking):** the production scanning browser (`engine/browser/Dockerfile`) upgrades `openssl` and `libssl3t64` to exactly `3.0.13-0ubuntu3.16` (CVE-2026-84782, USN-8847-1), because `mcr.microsoft.com/playwright:v1.63.0-noble` was built before the fix. When a Playwright image built with that version or later ships, pin its digest and drop the manual upgrade.

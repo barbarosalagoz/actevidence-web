@@ -4,24 +4,29 @@
 //  3. wording rules: banned phrases, the approved disclaimers, and the old price (content-rules.mjs),
 //  4. language links: every hreflang pair is reciprocal and points to a built page (hreflang.mjs),
 //  5. writes sitemap.xml, with the translation of each page,
-//  6. placeholder guard: production builds (DEPLOY_ENV=production) fail while a [TO COMPLETE] marker
-//     remains outside the legal drafts still under review (LEGAL_DRAFTS); other builds only warn. Every
-//     marker is listed by who must resolve it (owner or counsel).
+//  6. rejects draft terms artifacts, route metadata and text in every public build,
+//  7. placeholder guard: production builds (DEPLOY_ENV=production) fail while any [TO COMPLETE] marker
+//     remains; other builds only warn. Every marker is listed by who must resolve it (owner or counsel).
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkPage, hasOldPrice } from './content-rules.mjs';
 import { apiOrigin, contactCsp } from './csp.mjs';
+import { findDraftExposure } from './draft-exposure.mjs';
 import { checkHreflang } from './hreflang.mjs';
 import { auditHtml, trimFontPreloads } from './html-audit.mjs';
 import { fileToRoute, formatByOwner, scanPlaceholders } from './placeholder-scan.mjs';
 
 const SITE = 'https://actevidence.tech';
-// Legal drafts under review: unlisted, and their markers do not block production. Terms leaves this list,
-// and the exemption with it, once counsel has approved the terms; from then on any marker blocks.
-const LEGAL_DRAFTS = ['/terms/'];
-const NOT_IN_SITEMAP = ['/404', '/contact/thanks/', ...LEGAL_DRAFTS];
+// No draft exemptions: terms source is unregistered and cannot enter the public output until approved.
+const NOT_IN_SITEMAP = ['/404', '/contact/thanks/'];
 const root = fileURLToPath(new URL('../dist/client/', import.meta.url));
+
+const draftProblems = await findDraftExposure(root);
+if (draftProblems.length) {
+  console.error(`Public draft exposure blocked:\n  ${draftProblems.join('\n  ')}`);
+  process.exit(1);
+}
 
 const files = (await readdir(root, { recursive: true, withFileTypes: true }))
   .filter((e) => e.isFile() && e.name.endsWith('.html'))
@@ -105,21 +110,18 @@ if (formEnabled && apiBase) {
   console.log(`postbuild: /contact/ CSP allows ${new URL(apiBase).origin} and Turnstile.`);
 }
 
-const { blocking, allowed } = scanPlaceholders(pages, LEGAL_DRAFTS);
+const { blocking } = scanPlaceholders(pages, []);
 console.log(
-  `postbuild: ${pages.length} pages CSP-clean and within the content rules; ${hreflang.pairs.size} with a translation; ${allowed.length} [TO COMPLETE] marker(s) on the legal drafts under review (allowed); ${blocking.length} blocking marker(s).`,
+  `postbuild: ${pages.length} pages CSP-clean and within the content rules; ${hreflang.pairs.size} with a translation; draft terms excluded from public output; ${blocking.length} blocking marker(s).`,
 );
-if (allowed.length) console.log(formatByOwner(allowed));
 if (blocking.length) {
   const list = formatByOwner(blocking);
   if (production) {
-    console.error(
-      `Production build blocked. ${blocking.length} [TO COMPLETE] marker(s) outside the legal drafts:\n${list}`,
-    );
+    console.error(`Production build blocked. ${blocking.length} [TO COMPLETE] marker(s) in public output:\n${list}`);
     process.exit(1);
   }
   console.warn(
-    `WARNING: ${blocking.length} [TO COMPLETE] marker(s) outside the legal drafts (production builds will fail):\n${list}`,
+    `WARNING: ${blocking.length} [TO COMPLETE] marker(s) in public output (production builds will fail):\n${list}`,
   );
 }
 

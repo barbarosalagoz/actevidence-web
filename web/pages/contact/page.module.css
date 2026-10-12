@@ -41,12 +41,13 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   padding: clamp(1.25rem, 4vw, 2rem);
-  max-width: 40rem;
+  background: var(--white);
+  scroll-margin-top: 6rem;
 }
 
 .email-us h2 {
   margin-top: 0;
-  font-size: var(--step-1);
+  font-size: var(--step-2);
 }
 
 .email-us ul {
@@ -60,4 +61,12 @@
 .email-us__address {
   font-size: var(--step-1);
   overflow-wrap: anywhere;
+}
+
+.email-us :global(.btn) {
+  max-width: 100%;
+}
+
+.email-us:target {
+  border-color: var(--accent);
 }

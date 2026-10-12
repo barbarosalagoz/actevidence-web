@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { ENGLISH_ONLY, PAIRS, ROUTES, TURKISH_ROUTES } from './routes';
+import { findDraftExposure } from '../scripts/draft-exposure.mjs';
+import { ENGLISH_ONLY, PAIRS, ROUTES, TURKISH_ROUTES, UNPUBLISHED_PATHS } from './routes';
 
 const formEnabled = process.env.PUBLIC_ENV__CONTACT_FORM === '1';
 const HYDRATED = new Set(formEnabled ? ['/contact/'] : []);
@@ -137,6 +138,28 @@ test('unknown routes return a real 404 page', async ({ page }) => {
   const res = await page.goto('/does-not-exist/');
   expect(res?.status()).toBe(404);
   await expect(page.locator('h1')).toHaveText('This page does not exist.');
+});
+
+test('draft terms and direct artifacts return 404 through Cloudflare static-asset handling', async ({ request }) => {
+  for (const path of UNPUBLISHED_PATHS) {
+    const response = await request.get(path, { maxRedirects: 0 });
+    expect(response.status(), path).toBe(404);
+    expect(await response.text(), path).not.toMatch(/\[TO COMPLETE|data-placeholder|Draft pending legal review/);
+  }
+});
+
+test('Cloudflare duplicate-slash normalization cannot expose draft terms', async ({ request }) => {
+  const redirect = await request.get('/terms//', { maxRedirects: 0 });
+  expect(redirect.status()).toBe(307);
+  expect(redirect.headers().location).toBe('/terms/');
+  const response = await request.get('/terms//');
+  expect(new URL(response.url()).pathname).toBe('/terms/');
+  expect(response.status()).toBe(404);
+  expect(await response.text()).not.toMatch(/\[TO COMPLETE|data-placeholder|Draft pending legal review/);
+});
+
+test('the entire public build excludes draft terms files, routes and text', async () => {
+  expect(await findDraftExposure(new URL('../dist/client/', import.meta.url).pathname)).toEqual([]);
 });
 
 test('security headers and a strict CSP without unsafe-inline', async ({ request }) => {
@@ -285,7 +308,7 @@ test('the pricing pages list every price, with the launch offer on the review on
   for (const text of ['€990', 'from · per system', '+€390', '€2,500–4,900', '€1,500', 'excluding VAT']) {
     await expect(main).toContainText(text);
   }
-  await expect(main.getByText('Launch price for our first 10 clients: €690')).toHaveCount(1);
+  await expect(main).not.toContainText('Launch price for our first 10 clients: €690');
   await page.goto('/tr/fiyatlar/');
   for (const text of [
     '24.900 TL',
@@ -297,7 +320,7 @@ test('the pricing pages list every price, with the launch offer on the review on
   ]) {
     await expect(main).toContainText(text);
   }
-  await expect(main.getByText('İlk 10 müşterimize lansman fiyatı: 19.900 TL + KDV')).toHaveCount(1);
+  await expect(main).not.toContainText('İlk 10 müşterimize lansman fiyatı: 19.900 TL + KDV');
   // The large figure is the amount alone and stays on one line, on a phone too.
   for (const width of [360, 1280]) {
     await page.setViewportSize({ width, height: 800 });

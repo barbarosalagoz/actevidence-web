@@ -2,17 +2,17 @@ export const about = {
   meta: {
     title: 'About',
     description:
-      'ActEvidence is an independent education and review service focused on EU AI Act Article 50 transparency for customer-facing AI.',
+      'Meet ActEvidence: bilingual AI training, learning design and responsible adoption, founded by an experienced educator and AI/technology practitioner.',
   },
   hero: {
     eyebrow: 'About',
-    title: 'An independent education and review service.',
-    lede: 'ActEvidence exists to make AI transparency visible: to the people who meet AI systems, and to the teams responsible for them.',
+    title: 'An educator’s approach to practical AI capability.',
+    lede: 'We bring learning design and hands-on AI practice together to help organizations develop useful, responsible ways of working with AI.',
   },
   independence: {
-    title: 'What we are, and what we are not',
+    title: 'Training and responsible adoption',
     paragraphs: [
-      'ActEvidence teaches teams about EU AI Act transparency obligations and reviews customer-facing AI systems against the relevant Article 50 questions. We document what we observe and recommend practical next steps.',
+      'ActEvidence develops practical learning for business and product teams in English and Turkish. We connect clear explanations, guided practice and evidence of learning. Our Article 50 technical review remains a separate service: one public page, a desktop browser and a supported chat widget’s initial disclosure, with human review before release.',
       'We are not a law firm, a certification body or a notified body, and we are not affiliated with the European Commission. We do not issue compliance certificates or legal opinions. Legal conclusions stay with your legal counsel.',
     ],
   },
@@ -28,10 +28,10 @@ export const about = {
   founder: {
     eyebrow: 'Founder',
     name: 'Barbaros Emre Alagöz',
-    role: 'Forward Deployed AI Engineer',
+    role: 'Educator, learning designer & AI/technology practitioner',
     paragraphs: [
-      'Barbaros brings 16 years of teaching experience to ActEvidence: as an English language teacher from 2006 to 2023, and as an academic coordinator. Barbaros holds the Cambridge Train the Trainer qualification and a Level 7 TESOL Diploma.',
-      'Barbaros trained Rise In’s first Stellar developer cohort and an Internet Computer developer cohort, and built Barkeep Arc, an open-source on-chain spending cap for AI agents on Arc mainnet.',
+      'Barbaros brings 16 years of professional English-language teaching experience, alongside training, learning design and academic coordination experience. He holds the Cambridge Train the Trainer qualification and a Level 7 TESOL Diploma.',
+      'His technology practice includes developer training for Rise In’s first Stellar cohort and an Internet Computer cohort, and building Barkeep Arc, an open-source on-chain spending cap for AI agents. He brings this hands-on AI/software practice into bilingual technical learning and responsible AI education.',
     ],
     languagesLabel: 'Languages',
     languages: 'English, Turkish, French',

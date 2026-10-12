@@ -3,8 +3,8 @@ export const ui = {
   /** BCP 47 tag for dates and og:locale. */
   dateLocale: 'en-GB',
   ogLocale: 'en_GB',
-  ogImageAlt: 'ActEvidence: Make AI transparency visible.',
-  tagline: 'Make AI transparency visible.',
+  ogImageAlt: 'ActEvidence: Build AI capability your teams can actually use.',
+  tagline: 'Practical AI Training, Responsible Adoption & Evidence-Based Learning.',
   skipLink: 'Skip to content',
   homeLabel: 'ActEvidence home',
   nav: {
@@ -12,19 +12,21 @@ export const ui = {
     mobile: 'Main (mobile)',
     footer: 'Footer',
     menu: 'Menu',
-    review: 'Article 50 Review',
+    review: 'AI Transparency Review',
     pricing: 'Pricing',
-    training: 'Team Training',
+    training: 'Corporate Training',
+    partnerships: 'Partnerships',
     sampleReport: 'Sample Report',
     resources: 'Resources',
     about: 'About',
     contact: 'Contact',
-    cta: 'Request a review',
+    cta: 'Get in touch',
   },
   /** The link to the same page in the other language. Written in that language, as a plain link. */
   languageSwitch: { label: 'Türkçe', lang: 'tr' },
   footer: {
-    intro: 'Independent education and technical readiness reviews on EU AI Act transparency.',
+    intro:
+      'Practical AI training and responsible adoption in English and Turkish. Article 50 technical readiness reviews are a separate, scoped service.',
     // Approved wording. scripts/content-rules.mjs requires this exact sentence on every English page.
     disclaimer: 'Not a legal opinion, a formal audit or a compliance certificate.',
     services: 'Services',

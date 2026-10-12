@@ -2,67 +2,113 @@ import type { Copy } from '..';
 
 export const training: Copy['training'] = {
   meta: {
-    title: 'Ekip Eğitimi',
+    title: 'Kurumsal Yapay Zekâ Eğitimi',
     description:
-      'Ürün, mühendislik, UX, müşteri desteği, pazarlama ve uyum ekipleri için uygulamalı AB Yapay Zekâ Yasası Madde 50 atölyesi. Türkçe ya da İngilizce.',
+      'Türkçe ve İngilizce kurumsal yapay zekâ okuryazarlığı, iş ekipleri için uygulama ve LLM değerlendirme program önerileri. Katılımcılar, öğrenme çıktıları ve kapsam teklifle belirlenir.',
   },
   hero: {
-    eyebrow: 'Ekip Eğitimi',
-    title: 'Müşteriyle buluşan yapay zekâyı yayına alan ekipler için uygulamalı Madde 50 atölyesi.',
-    lede: 'AB Yapay Zekâ Yasası’nın şeffaflık yükümlülükleri üzerine uygulamalı, senaryo temelli bir eğitim. Kim neden sorumlu? Kullanıcıya ne söylenmeli? Bunlar ekibinizin planlayabileceği işlere nasıl dönüşür?',
-    cta: 'Ekip atölyesi planlayın',
+    eyebrow: 'Kurumsal eğitim',
+    title: 'Ekibinizin ihtiyaçlarına göre uygulamalı yapay zekâ eğitimi.',
+    lede: 'Ortak bir temel oluşturun, yararlı iş akışlarını deneyin. Çıktıyı sorgulamayı öğrenin. Eğitimi ekibinizin rollerine, mevcut bilgisine ve hedeflerine göre tasarlıyoruz.',
+    cta: 'Eğitim teklifi talep edin',
   },
   audiences: {
-    title: 'Kimler için',
-    items: ['Ürün', 'Mühendislik', 'UX ve tasarım', 'Müşteri desteği', 'Pazarlama ve içerik', 'Uyum'],
+    title: 'Kimler için tasarlanır',
+    items: ['İK ve öğrenme ekipleri', 'Ekip yöneticileri', 'İş ekipleri', 'SaaS ve ürün ekipleri', 'Eğitim kurumları'],
   },
-  curriculum: {
-    title: 'Atölye programı',
-    intro: 'Atölye, Madde 50’nin yapısını izler. Sonunda ekibinizin kullanabileceği bir plan ortaya çıkar.',
-    modules: [
-      {
-        title: 'Sağlayıcı (provider) ve uygulayıcı (deployer) rolleri',
-        text: 'Sisteminizde sağlayıcı kim, uygulayıcı kim? Bunu nasıl belirlersiniz? Bu ayrım, sizi ilgilendiren yükümlülükleri neden değiştirir?',
-      },
-      {
-        title: 'Yapay zekâ etkileşimi bilgilendirmesi',
-        text: 'İnsanlara bir yapay zekâ sistemiyle etkileşimde oldukları ne zaman bildirilmelidir? “Açık ve ayırt edilebilir biçimde, en geç ilk etkileşim anında” ifadesi gerçek arayüzlerde neye benzer?',
-      },
-      {
-        title: 'Sentetik içeriğin işaretlenmesi',
-        text: 'Yapay zekâyla üretilen ses, görüntü, video ve metinlerde makine tarafından okunabilir işaretleme ve tespit edilebilirlik, sağlayıcılar için ne anlama gelir? Bunlar üründe nerede karşınıza çıkar?',
-      },
-      {
-        title: 'Dar kapsamlı durumlar',
-        text: 'Duygu tanıma, biyometrik kategorilendirme, deepfake’ler ve kamu yararını ilgilendiren konularda kamuoyunu bilgilendirmek için yayımlanan metinler. Her biri neyi kapsar, neyi kapsamaz? İstisnalar nelerdir?',
-      },
-      {
-        title: 'Uygulamalı senaryo çalışması',
-        text: 'Ekipler temsili bir ürün senaryosu üzerinde çalışır. Hangi soruların geçerli olduğuna, neyin kontrol edileceğine ve sorumlunun kim olduğuna karar verir.',
-      },
-      {
-        title: 'Eylem planı',
-        text: 'Ekibinize ve avukatınıza götüreceğiniz kısa bir liste: sonraki adımlar, sorumlular ve açık sorular.',
-      },
-    ],
-  },
-  format: {
-    title: 'Format',
+  programs: {
+    title: 'Üç program önerisi',
+    intro:
+      'Bunlar ilk program taslaklarıdır. Müfredat, eğitmen yetkinliği, dil, takvim ve ücret rezervasyondan önce yazılı olarak netleştirilir. İleri teknik eğitimler, uygun uzmanların ya da iş ortaklarının katılımına bağlıdır.',
+    labels: {
+      audience: 'Kimler için',
+      objectives: 'Hedefler',
+      format: 'Önerilen biçim',
+      outcomes: 'Hedeflenen öğrenme çıktıları',
+      deliverables: 'Önerilen materyaller',
+    },
     items: [
-      'Türkçe ya da İngilizce verilir',
-      'Tarihi ve formatı önceden sizinle birlikte belirleriz',
-      'Örnekler temsilidir; birlikte kararlaştırırsak senaryo olarak kendi akışlarınız kullanılabilir',
+      {
+        title: 'Kurumsal Yapay Zekâ Okuryazarlığı ve Güvenli Kullanım',
+        status: 'Öneri · kapsam talebe göre belirlenir',
+        audience: 'Ortak bir yapay zekâ temeli oluşturmak isteyen çalışanlar, yöneticiler ve İK/öğrenme ekipleri.',
+        objectives:
+          'Yaygın yapay zekâ yeteneklerini ve sınırlılıklarını anlamak; hassas bilgileri ve insan kararı gerektiren durumları ayırt etmek.',
+        format:
+          'Rehberli senaryolarla eğitmen eşliğinde giriş atölyesi. Süre ile çevrim içi ya da yüz yüze eğitim seçimi teklifte belirlenir.',
+        outcomes: [
+          'Yararlı kullanım alanlarını ve yaygın hata türlerini sade bir dille açıklamak.',
+          'Herkese açık ya da kurgusal girdileri seçmek, uzman desteği gerektiren görevi ayırt etmek.',
+          'Üretilen yanıtta dayanaksız iddiaları ve eksik bağlamı kontrol etmek.',
+        ],
+        deliverables: [
+          'Katılımcı başvuru rehberi',
+          'Senaryo alıştırmaları ve öğrenme kontrolleri',
+          'Kurum içi değerlendirme için güvenli kullanım kontrol listesi taslağı',
+        ],
+      },
+      {
+        title: 'İş Ekipleri için Uygulamalı Yapay Zekâ',
+        status: 'Öneri · kapsam talebe göre belirlenir',
+        audience: 'Günlük iş akışlarını keşfeden operasyon, destek, pazarlama ve diğer iş ekipleri.',
+        objectives:
+          'Görevleri açık adımlara bölmek, istem yazmayı denemek ve yapay zekâ destekli işlere tekrarlanabilir kontroller eklemek.',
+        format:
+          'Herkese açık ya da kurgusal belgelerle uygulamalı atölye veya kısa eğitim dizisi. Araçlar ve ön koşullar önceden belirlenir.',
+        outcomes: [
+          'Görev, bağlam ve çıktı biçimi açık olan bir istem yazmak, geliştirmek.',
+          'Basit bir kalite kontrol listesiyle çıktıları karşılaştırmak.',
+          'İnsan incelemesi ve açık sınırlar içeren bir iş akışını belgelemek.',
+        ],
+        deliverables: [
+          'Yeniden kullanılabilir istem örnekleri',
+          'İş akışı çalışma sayfası ve çıktı kontrol listesi',
+          'Ekip eylem planı ve kaynak listesi',
+        ],
+      },
+      {
+        title: 'LLM Değerlendirmesi ve Sorumlu Yapay Zekâ Temelleri',
+        status: 'Öneri · uzman/iş ortağı ile eğitim teyit edilecek',
+        audience: 'Değerlendirme kavramlarını keşfeden SaaS, ürün ve teknik eğitim ekipleri.',
+        objectives:
+          'Değerlendirme sorularını, küçük test kümelerini ve model yanıtlarının sınırlarını anlamak; sorumlu kullanımı uygulamalı inceleme alışkanlıklarına bağlamak.',
+        format:
+          'Temel kavram semineri ve rehberli değerlendirme alıştırması. Kodlama laboratuvarları ya da modele özgü çalışmalar uygun bir teknik uzman gerektirir. Teyit edilmiş bir eğitim ortağı yoktur.',
+        outcomes: [
+          'Bir görevi ve çıktısını değerlendirmek için gözlemlenebilir ölçütleri tanımlamak.',
+          'Küçük bir temsili test kümesini ve hata kategorilerini tartışmak.',
+          'Sınırlılıkları, teknik uzman veya avukat gerektiren soruları belirlemek.',
+        ],
+        deliverables: [
+          'Temsili değerlendirme çalışma sayfası',
+          'Değerlendirme ölçütleri taslağı',
+          'Öğrenme yol haritası ve uzmanlara yöneltilecek sorular',
+        ],
+      },
     ],
-    literacy:
-      'Gruba faydası olacaksa genel yapay zekâ okuryazarlığı, isteğe bağlı destekleyici bir bölüm olarak eklenebilir. Odak yine de Madde 50 şeffaflığında kalır.',
-    allPrices: 'Tüm fiyatlar',
   },
-  limitsTitle: 'Eğitimdir, hukuki görüş değildir',
+  approach: {
+    title: 'Öğrenmenin nasıl gözlemleneceğini önceden belirleyelim.',
+    text: 'Kısa başlangıç soruları, rehberli alıştırmalar ve katılımcı değerlendirmeleriyle öğrenenlerin neleri anladığını ve uygulayabildiğini görebiliriz. Dahil olan etkinlikler ve materyaller teklifte belirlenir.',
+    items: [
+      'Türkçe ya da İngilizce eğitim',
+      'Varsayılan olarak herkese açık ya da kurgusal alıştırma materyali',
+      'Katılımcılar, erişilebilirlik ihtiyaçları ve araç erişimi önceden belirlenir',
+      'Her yeni kurumsal program için özel teklif',
+    ],
+  },
+  workshop: {
+    eyebrow: 'Mevcut kapsamı belirli atölye',
+    title: 'Madde 50 ekip atölyesi',
+    text: 'Mevcut eğitim atölyemiz; Madde 50 şeffaflık sorularına, sağlayıcı (provider) ve uygulayıcı (deployer) rollerine, temsili senaryolara ve bir eylem planına odaklanır. Aşağıdaki yarım günlük fiyat yalnızca bu atölye içindir.',
+    pricingLink: 'Madde 50 hizmet fiyatları',
+  },
+  limitsTitle: 'Sınırları açık bir eğitim',
   limits:
-    'Atölye bir eğitimdir, hukuki görüş değildir. Ekiplerin doğru soruları sormasına ve avukatlarıyla ya da hukuk ekipleriyle yapacakları görüşmeye hazırlanmasına yardımcı olur.',
+    'Eğitim amaçlıdır. Program taslakları, doğrulanmış kurumsal sonuçları değil hedeflenen öğrenmeyi anlatır. Hukuki değerlendirme nitelikli bir avukat gerektirir. İleri teknik laboratuvarlar, uygun uzmanlık ve eğitim koşulları teyit edildikten sonra sunulur.',
   final: {
-    title: 'Ekibiniz için bir atölye planlayın.',
-    text: 'Kimlerin katılacağını, hangi ürünlerin ele alınacağını ve tercih ettiğiniz dili bize yazın.',
-    cta: 'Ekip atölyesi planlayın',
+    title: 'Öğrenme ihtiyaçlarınızla başlayın.',
+    text: 'Katılımcıları, yaklaşık kişi sayısını, tercih ettiğiniz dili, konuları ve zamanı paylaşın. Kapsamı ve teklifi görüşelim. Bilgi talebi göndermek rezervasyon oluşturmaz.',
+    cta: 'Eğitim teklifi talep edin',
   },
 };

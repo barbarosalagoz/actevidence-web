@@ -1,15 +1,29 @@
 export const contact = {
   meta: {
-    title: 'Request a review',
+    title: 'Training, Partnerships & Review Inquiries',
     description:
-      'Request an Article 50 scope check or book a team workshop with ActEvidence. Short form, no sensitive data required.',
+      'Discuss corporate AI training, education partnerships or a scoped Article 50 review with ActEvidence. No sensitive data required.',
     emailDescription:
-      'Request an Article 50 scope check or book a team workshop with ActEvidence by email. No sensitive data required.',
+      'Email ActEvidence about corporate AI training, education partnerships or a scoped Article 50 review. Two distinct inquiry journeys, no sensitive data required.',
   },
   hero: {
     eyebrow: 'Contact',
-    title: 'Request a review or a workshop.',
-    lede: 'Tell us about the AI system or the team. We reply by email, usually with a few clarifying questions and a proposed scope.',
+    title: 'Let’s start with what you need.',
+    lede: 'Choose a training or partnership conversation, or ask about an Article 50 review. We reply by email to clarify the scope and next steps.',
+  },
+  journeys: {
+    training: {
+      title: 'Corporate training / partnership inquiry',
+      text: 'Tell us about your audience, learning goals, approximate group size, preferred language and timing. For collaboration, add a short introduction to your organization and the model you have in mind.',
+      subject: 'Corporate training / partnership inquiry',
+      cta: 'Email about training or a partnership',
+    },
+    review: {
+      title: 'Article 50 review inquiry',
+      text: 'Share the public page address, the chat vendor if known and your target markets. We confirm the desktop/public-page/supported-widget scope, availability and price before proceeding. A free scan also starts with this email conversation.',
+      subject: 'Article 50 review / free scan inquiry',
+      cta: 'Email about an Article 50 review',
+    },
   },
   email: {
     title: 'Email us',
@@ -105,7 +119,7 @@ export const contact = {
     title: 'What happens next',
     items: [
       'We read your request and reply by email.',
-      'For a review, we propose the scope and the price.',
+      'We discuss the learning brief or review scope and propose next steps and pricing.',
       'Nothing is booked or charged until you confirm.',
     ],
     privacy: 'How we handle your details:',

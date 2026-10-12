@@ -1,27 +1,16 @@
 import { SampleReportCard } from '@/components/report/SampleReportCard';
 import { ButtonLink } from '@/components/ui/ButtonLink';
-import { Callout } from '@/components/ui/Callout';
 import { Card } from '@/components/ui/Card';
 import { Section } from '@/components/ui/Section';
 import { SectionHeading } from '@/components/ui/SectionHeading';
-import { officialSources, site } from '@/config/site';
-import { useCopy, useLocale, useRoutes } from '@/i18n';
-import { articlePath, articleSlugs } from '@/i18n/routes';
-import { formatDate } from '@/lib/dates';
+import { site } from '@/config/site';
+import { useCopy, useRoutes } from '@/i18n';
 import s from './page.module.css';
 
-// The Commission FAQ behind the timing paragraph, and the article the paragraph links to.
-type Faq = Extract<(typeof officialSources)[number], { id: 'faq-art50' }>;
-const faq = officialSources.find((source): source is Faq => source.id === 'faq-art50')!;
-const inPractice = articleSlugs.find((slugs) => slugs.en === 'article-50-in-practice')!;
-// The deliverables are written for the review page, where they are the first place the role terms appear
-// and so carry "(provider)"/"(deployer)". On the home page the report card above has already glossed them.
-const withoutGlosses = (text: string) => text.replace(/ \((?:provider|deployer)\)/g, '');
-
 export default function Page() {
-  const { home: c, review, ui } = useCopy();
-  const locale = useLocale();
+  const { home: c, training, ui } = useCopy();
   const to = useRoutes();
+  const trainingHref = `${to('contact')}?topic=workshop#training-inquiry`;
   return (
     <>
       <section className={s.hero} aria-labelledby="hero-title">
@@ -31,22 +20,36 @@ export default function Page() {
             <h1 id="hero-title">{c.hero.title}</h1>
             <p className="lede">{c.hero.lede}</p>
             <div className="btn-row">
-              <ButtonLink href={`${to('contact')}?topic=review`}>{c.hero.primaryCta}</ButtonLink>
-              <ButtonLink href={`${to('contact')}?topic=workshop`} variant="secondary">
+              <ButtonLink href={trainingHref}>{c.hero.primaryCta}</ButtonLink>
+              <ButtonLink href={to('review')} variant="secondary">
                 {c.hero.secondaryCta}
               </ButtonLink>
             </div>
             <p className={s.heroNote}>{c.hero.note}</p>
           </div>
-          <div>
-            <SampleReportCard />
-          </div>
+          <aside className={s.learningPath} aria-labelledby="path-title">
+            <p className="eyebrow">{c.path.eyebrow}</p>
+            <h2 id="path-title">{c.path.title}</h2>
+            <ol className="plain-list">
+              {c.path.items.map((item, i) => (
+                <li key={item.title}>
+                  <span className="mono" aria-hidden="true">
+                    0{i + 1}
+                  </span>
+                  <div>
+                    <h3>{item.title}</h3>
+                    <p className="muted">{item.text}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </aside>
         </div>
       </section>
 
       <Section tone="white" labelledby="audiences-title">
         <SectionHeading id="audiences-title" eyebrow={c.audiences.eyebrow} title={c.audiences.title} />
-        <ul className={`grid grid-3 plain-list ${s.audiences}`}>
+        <ul className={`grid grid-4 plain-list ${s.audiences}`}>
           {c.audiences.items.map((a) => (
             <li key={a.title}>
               <h3>{a.title}</h3>
@@ -56,20 +59,30 @@ export default function Page() {
         </ul>
       </Section>
 
-      <Section labelledby="reviewed-title">
-        <div className={s.split}>
-          <SectionHeading
-            id="reviewed-title"
-            eyebrow={c.reviewed.eyebrow}
-            title={c.reviewed.title}
-            intro={c.reviewed.intro}
-          />
-          <ul className={`check-list ${s.reviewedList}`}>
-            {c.reviewed.items.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-        </div>
+      <Section labelledby="programs-title">
+        <SectionHeading
+          id="programs-title"
+          eyebrow={c.programs.eyebrow}
+          title={c.programs.title}
+          intro={c.programs.intro}
+        />
+        <ol className={`grid grid-3 plain-list ${s.programs}`}>
+          {training.programs.items.map((program, i) => (
+            <Card as="li" key={program.title}>
+              <p className="eyebrow" aria-hidden="true">
+                0{i + 1}
+              </p>
+              <h3>
+                <a href={`${to('training')}#program-${i + 1}`}>{program.title}</a>
+              </h3>
+              <p className="muted">{program.objectives}</p>
+              <p className={s.programStatus}>{program.status}</p>
+            </Card>
+          ))}
+        </ol>
+        <p className={s.afterGrid}>
+          <a href={to('training')}>{c.programs.cta} →</a>
+        </p>
       </Section>
 
       <Section tone="ink" labelledby="steps-title">
@@ -77,7 +90,9 @@ export default function Page() {
         <ol className="plain-list grid grid-4">
           {c.steps.items.map((step, i) => (
             <li key={step.name} className={s.step}>
-              <span className={`mono ${s.stepN}`}>0{i + 1}</span>
+              <span className={`mono ${s.stepN}`} aria-hidden="true">
+                0{i + 1}
+              </span>
               <h3>{step.name}</h3>
               <p>{step.text}</p>
             </li>
@@ -85,67 +100,39 @@ export default function Page() {
         </ol>
       </Section>
 
-      <Section labelledby="receive-title">
-        <SectionHeading
-          id="receive-title"
-          eyebrow={c.receive.eyebrow}
-          title={c.receive.title}
-          intro={c.receive.intro}
-        />
-        <ul className="grid grid-3 plain-list">
-          {review.deliverables.map((d) => (
-            <Card as="li" key={d.title}>
-              <h3>{d.title}</h3>
-              <p className="muted">{withoutGlosses(d.text)}</p>
-            </Card>
-          ))}
-        </ul>
-        <p className={s.afterGrid}>
-          <a href={to('sampleReport')}>{c.receive.cta} →</a>
-          <a href={to('pricing')}>{c.receive.pricingCta} →</a>
-        </p>
-        <Callout title={c.receive.limitsTitle} tone="limits">
-          <p>{c.receive.limits}</p>
-        </Callout>
-      </Section>
-
-      <Section tone="white" labelledby="applicability-title">
-        <SectionHeading
-          id="applicability-title"
-          eyebrow={c.applicability.eyebrow}
-          title={c.applicability.title}
-          intro={c.applicability.text}
-        />
-        <ul className={`grid grid-3 plain-list ${s.factors}`}>
-          {c.applicability.factors.map((f, i) => (
-            <li key={f.title}>
-              <span className={`mono ${s.factorsN}`}>{String.fromCharCode(65 + i)}</span>
-              <h3>{f.title}</h3>
-              <p className="muted">{f.text}</p>
-            </li>
-          ))}
-        </ul>
-        <div className={s.timing}>
-          <p>{c.applicability.timing}</p>
-          <p className={`mono ${s.timingSource}`}>
-            {c.applicability.sourceLabel}{' '}
-            <a href={faq.url}>{`${c.applicability.timingSource} ${formatDate(faq.updated, ui.dateLocale)}`}</a>
-          </p>
-          <p>
-            <a href={articlePath(inPractice[locale], locale)}>{c.applicability.link} →</a>
-          </p>
+      <Section tone="white" labelledby="reviewed-title">
+        <div className={s.split}>
+          <div>
+            <SectionHeading
+              id="reviewed-title"
+              eyebrow={c.reviewed.eyebrow}
+              title={c.reviewed.title}
+              intro={c.reviewed.intro}
+            />
+            <ul className="check-list">
+              {c.reviewed.items.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+            <p className={s.afterGrid}>
+              <a href={to('review')}>{c.reviewed.cta} →</a>
+              <a href={to('pricing')}>{c.reviewed.pricingCta} →</a>
+            </p>
+            <p className="muted">{ui.reviewDisclaimer}</p>
+          </div>
+          <SampleReportCard />
         </div>
       </Section>
 
-      <Section labelledby="training-title" tight>
+      <Section labelledby="partnerships-title" tight>
         <div className={s.teaser}>
           <div>
-            <p className="eyebrow">{c.training.eyebrow}</p>
-            <h2 id="training-title">{c.training.title}</h2>
-            <p className="lede">{c.training.text}</p>
+            <p className="eyebrow">{c.partnerships.eyebrow}</p>
+            <h2 id="partnerships-title">{c.partnerships.title}</h2>
+            <p className="lede">{c.partnerships.text}</p>
           </div>
-          <ButtonLink href={to('training')} variant="secondary">
-            {c.training.cta}
+          <ButtonLink href={to('partnerships')} variant="secondary">
+            {c.partnerships.cta}
           </ButtonLink>
         </div>
       </Section>
@@ -155,10 +142,10 @@ export default function Page() {
           <h2 id="final-title">{c.final.title}</h2>
           <p className="lede">{c.final.text}</p>
           <div className="btn-row">
-            <ButtonLink href={`${to('contact')}?topic=review`} onDark>
+            <ButtonLink href={trainingHref} onDark>
               {c.final.primaryCta}
             </ButtonLink>
-            <ButtonLink href={`${to('contact')}?topic=workshop`} variant="secondary" onDark>
+            <ButtonLink href={to('partnerships')} variant="secondary" onDark>
               {c.final.secondaryCta}
             </ButtonLink>
           </div>

@@ -7,27 +7,24 @@ import { canonicalPath } from '@/lib/meta';
 import { LanguageLink } from './LanguageLink';
 import s from './SiteHeader.module.css';
 
-export const NAV: readonly Exclude<RouteKey, 'home' | 'contact' | 'privacy' | 'cookies' | 'imprint'>[] = [
-  'review',
-  'pricing',
-  'training',
-  'sampleReport',
-  'resources',
-  'about',
-];
+type NavKey = Exclude<RouteKey, 'home' | 'contact' | 'privacy' | 'cookies' | 'imprint'>;
+
+export const NAV: readonly NavKey[] = ['training', 'partnerships', 'review', 'pricing', 'about'];
+export const FOOTER_NAV: readonly NavKey[] = [...NAV, 'sampleReport', 'resources'];
 
 export function SiteHeader() {
   const path = canonicalPath(usePageContext().urlPathname);
   const { nav, homeLabel } = useCopy().ui;
   const to = useRoutes();
   const current = (href: string) => (path.startsWith(href) ? 'page' : undefined);
-  const links = NAV.map((key) => (
-    <li key={key}>
-      <a href={to(key)} aria-current={current(to(key))}>
-        {nav[key]}
-      </a>
-    </li>
-  ));
+  const links = (keys: readonly NavKey[]) =>
+    keys.map((key) => (
+      <li key={key}>
+        <a href={to(key)} aria-current={current(to(key))}>
+          {nav[key]}
+        </a>
+      </li>
+    ));
   return (
     <header className={s.siteHeader}>
       <div className={`container ${s.siteHeaderInner}`}>
@@ -35,7 +32,7 @@ export function SiteHeader() {
           <Logo />
         </a>
         <nav className={`${s.siteNav} ${s.siteNavWide}`} aria-label={nav.main}>
-          <ul>{links}</ul>
+          <ul>{links(NAV)}</ul>
           <LanguageLink className={s.siteNavLang} />
           <ButtonLink href={to('contact')}>{nav.cta}</ButtonLink>
         </nav>
@@ -51,7 +48,7 @@ export function SiteHeader() {
           </summary>
           <nav aria-label={nav.mobile}>
             <ul>
-              {links}
+              {links(FOOTER_NAV)}
               <li>
                 <a href={to('contact')} aria-current={current(to('contact'))}>
                   {nav.contact}

@@ -5,7 +5,7 @@ import { Card } from '@/components/ui/Card';
 import { IllustrativeLabel } from '@/components/ui/IllustrativeLabel';
 import { Section } from '@/components/ui/Section';
 import { SectionHeading } from '@/components/ui/SectionHeading';
-import { launchOfferEnabled, priceOf } from '@/config/pricing';
+import { priceOf } from '@/config/pricing';
 import { useCopy, useLocale, usePricing, useRoutes } from '@/i18n';
 import s from './page.module.css';
 
@@ -13,14 +13,14 @@ export default function Page() {
   const { review: c, ui } = useCopy();
   const locale = useLocale();
   const to = useRoutes();
-  const { taxNote, launchOffer } = usePricing();
+  const { taxNote } = usePricing();
   const price = priceOf(locale, 'review');
   const extra = priceOf(locale, 'additionalSystem');
   return (
     <>
       <PageHero eyebrow={c.hero.eyebrow} title={c.hero.title} lede={c.hero.lede}>
         <div className="btn-row">
-          <ButtonLink href={`${to('contact')}?topic=review`}>{c.hero.cta}</ButtonLink>
+          <ButtonLink href={`${to('contact')}?topic=review#review-inquiry`}>{c.hero.cta}</ButtonLink>
           <ButtonLink href={to('sampleReport')} variant="secondary">
             {c.hero.sampleCta}
           </ButtonLink>
@@ -35,7 +35,6 @@ export default function Page() {
             </p>
             <p className={s.priceAmount}>{price.amount}</p>
             {price.label && <p className={s.priceUnit}>{price.label}</p>}
-            {launchOfferEnabled && <p className={s.priceOffer}>{launchOffer}</p>}
             <p className={s.priceExtra}>
               <span>{extra.name}</span>
               <span className={s.priceExtraValue}>{extra.price}</span>
@@ -146,7 +145,7 @@ export default function Page() {
         <h2 id="final-title">{c.final.title}</h2>
         <p className="lede">{c.final.text}</p>
         <div className={`btn-row ${s.finalCta}`}>
-          <ButtonLink href={`${to('contact')}?topic=review`} onDark>
+          <ButtonLink href={`${to('contact')}?topic=review#review-inquiry`} onDark>
             {c.final.cta}
           </ButtonLink>
         </div>

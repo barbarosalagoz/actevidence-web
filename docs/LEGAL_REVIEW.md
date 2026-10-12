@@ -11,7 +11,13 @@ are dated 30 September 2026. They are translations of the English pages (`/priva
 
 **They have NOT yet been reviewed by a lawyer.** A lawyer review follows.
 
-The English Terms page (`/terms/`) is a separate, unlisted draft and is not part of this note.
+The English terms draft source is retained privately in this repository as
+`web/pages/terms/DraftPage.tsx` and `web/pages/terms/draftConfig.ts`. The page is unregistered and excluded
+from generated public output, including HTML, pageContext JSON, route metadata and bundled draft text;
+`/terms/` and direct draft artifacts must return 404. All four existing counsel placeholders remain
+unresolved. This technical exclusion implies no legal approval and resolves none of the questions
+below. Current release decisions, including whether an inquiry-only launch can proceed with terms
+unpublished, remain open in the [owner decision register](../PRE_LAUNCH_OWNER_DECISIONS.md).
 
 ## What changed on 30 September 2026
 

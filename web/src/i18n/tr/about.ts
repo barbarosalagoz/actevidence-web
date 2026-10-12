@@ -4,17 +4,17 @@ export const about: Copy['about'] = {
   meta: {
     title: 'Hakkımızda',
     description:
-      'ActEvidence, müşteriyle buluşan yapay zekâ sistemlerinde AB Yapay Zekâ Yasası Madde 50 şeffaflığına odaklanan bağımsız bir eğitim ve inceleme hizmetidir.',
+      'ActEvidence’i tanıyın: deneyimli bir eğitimcinin kurduğu, iki dilde yapay zekâ eğitimi, öğrenme tasarımı ve sorumlu kullanım hizmeti.',
   },
   hero: {
     eyebrow: 'Hakkımızda',
-    title: 'Bağımsız bir eğitim ve inceleme hizmeti.',
-    lede: 'ActEvidence, yapay zekâ şeffaflığını görünür kılmak için var. Hem yapay zekâ sistemleriyle karşılaşan insanlar hem de bu sistemlerden sorumlu ekipler için.',
+    title: 'Yapay zekâ yetkinliğine eğitimci yaklaşımı.',
+    lede: 'Kurumların yapay zekâyı yararlı ve sorumlu biçimde kullanmasına yardımcı olmak için öğrenme tasarımını uygulamalı yapay zekâ deneyimiyle bir araya getiriyoruz.',
   },
   independence: {
-    title: 'Ne yapıyoruz, ne yapmıyoruz',
+    title: 'Eğitim ve sorumlu kullanım',
     paragraphs: [
-      'ActEvidence, ekiplere AB Yapay Zekâ Yasası’nın şeffaflık yükümlülüklerini anlatır. Müşteriyle buluşan yapay zekâ sistemlerini ilgili Madde 50 sorularına göre inceler. Gözlemlerimizi belgeler, uygulanabilir sonraki adımları öneririz.',
+      'ActEvidence, iş ve ürün ekipleri için Türkçe ve İngilizce uygulamalı eğitim geliştirir. Açık anlatımı, rehberli pratiği ve öğrenme kanıtlarını birleştiririz. Madde 50 teknik incelemesi ayrı bir hizmettir: herkese açık tek sayfa, masaüstü tarayıcı ve desteklenen sohbet aracının ilk bilgilendirmesi; yayından önce insan incelemesi.',
       'Hukuk bürosu, belgelendirme kuruluşu ya da onaylanmış kuruluş değiliz. Avrupa Komisyonu ile bir bağımız yoktur. Uyum sertifikası düzenlemeyiz, hukuki görüş vermeyiz. Hukuki değerlendirme avukatınıza aittir.',
     ],
   },
@@ -30,10 +30,10 @@ export const about: Copy['about'] = {
   founder: {
     eyebrow: 'Kurucu',
     name: 'Barbaros Emre Alagöz',
-    role: 'Forward Deployed AI Engineer',
+    role: 'Eğitimci ve öğrenme tasarımcısı · yapay zekâ ve teknoloji',
     paragraphs: [
-      'Barbaros, ActEvidence’e 16 yıllık öğretmenlik deneyimini taşıyor. 2006–2023 yılları arasında İngilizce öğretmenliği yaptı, akademik koordinatör olarak çalıştı. Cambridge Train the Trainer yeterliliğine ve Level 7 TESOL Diploması’na sahip.',
-      'Barbaros, Rise In’in ilk Stellar geliştirici grubuna ve bir Internet Computer geliştirici grubuna eğitim verdi. Arc ana ağında çalışan Barkeep Arc’ı geliştirdi. Barkeep Arc, yapay zekâ ajanları için açık kaynaklı, zincir üstü bir harcama sınırıdır.',
+      'Barbaros, 16 yıllık profesyonel İngilizce öğretmenliği deneyiminin yanında eğitim, öğrenme tasarımı ve akademik koordinasyon deneyimini ActEvidence’e taşıyor. Cambridge Train the Trainer yeterliliğine ve Level 7 TESOL Diploması’na sahip.',
+      'Teknoloji çalışmaları arasında Rise In’in ilk Stellar geliştirici grubuna ve bir Internet Computer geliştirici grubuna eğitim vermek, yapay zekâ ajanları için açık kaynaklı zincir üstü harcama sınırı Barkeep Arc’ı geliştirmek yer alır. Uygulamalı yapay zekâ/yazılım projelerini iki dilde teknik eğitim ve sorumlu yapay zekâ öğrenimiyle birleştirir.',
     ],
     languagesLabel: 'Diller',
     languages: 'İngilizce, Türkçe, Fransızca',

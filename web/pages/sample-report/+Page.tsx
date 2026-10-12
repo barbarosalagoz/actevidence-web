@@ -127,7 +127,7 @@ export default function Page() {
             {r.cta.lead} {priceLine}
           </p>
           <div className="btn-row">
-            <ButtonLink href={`${to('contact')}?topic=review`}>{r.cta.button}</ButtonLink>
+            <ButtonLink href={`${to('contact')}?topic=review#review-inquiry`}>{r.cta.button}</ButtonLink>
             <ButtonLink href={to('review')} variant="secondary">
               {l.aboutReview}
             </ButtonLink>
