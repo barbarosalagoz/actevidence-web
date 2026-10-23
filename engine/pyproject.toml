@@ -11,7 +11,7 @@ requires-python = ">=3.12,<3.13"
 license = { text = "Proprietary" }
 dependencies = [
     "cryptography==50.0.1",
-    "pillow==12.3.0",
+    "pillow==13.0.0",
     "playwright==1.63.0",
     "pydantic==2.13.5",
     "pyseto==1.10.0",
