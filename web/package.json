@@ -26,7 +26,7 @@
     "vike": "0.4.266",
     "vike-react": "0.6.29",
     "yaml": "2.9.1",
-    "zod": "4.6.5"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.13.0",
