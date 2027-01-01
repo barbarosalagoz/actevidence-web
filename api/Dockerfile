@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # Multi-arch (linux/amd64, linux/arm64). The build stage runs on the build machine's platform and
 # cross-compiles, so arm64 images build without emulation. Build context: the repository root.
-FROM --platform=$BUILDPLATFORM docker.io/library/rust:1.98.1-slim-trixie@sha256:4cd829461bd5c4d511c32e269da9cb8929223b666519d8004e35fc8d1d771ab7 AS build
+FROM --platform=$BUILDPLATFORM docker.io/library/rust:1.101.0-slim-trixie@sha256:80ef3a39857119e38e07dec5b547e64e0834a0454a94786fd3b4addf82d18f97 AS build
 ARG TARGETARCH
 RUN apt-get update \
  && apt-get install -y --no-install-recommends gcc-aarch64-linux-gnu libc6-dev-arm64-cross \
