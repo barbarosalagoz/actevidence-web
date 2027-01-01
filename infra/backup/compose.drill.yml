@@ -5,7 +5,7 @@ name: ae-drill
 
 services:
   s3:
-    image: docker.io/versity/versitygw:v1.8.0@sha256:30292fc2eeacc67a36993b01f7a7a5e3361a19cced0e80c1d71cfa2a4b0a2499
+    image: docker.io/versity/versitygw:v1.12.0@sha256:6c597c8e9f7aa4ea25ebc1c414349949d1b385a08eac84705e1ec2a876bb8158
     command: ["--access", "drill-access-key", "--secret", "${DRILL_S3_SECRET:?}", "--region", "auto", "--cert", "/work/s3.crt",
               "--key", "/work/s3.key", "--port", ":7070", "posix", "/data"]
     volumes: [s3data:/data, "${DRILL_WORK:?}:/work:ro"]

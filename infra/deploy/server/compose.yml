@@ -21,7 +21,7 @@ x-hardening: &hardening
 
 services:
   certs:
-    image: docker.io/library/alpine:3.24@sha256:294b683cb724975bec92580e1e685676bd4b50bda910ddb8c51d4cabeaec77e6
+    image: docker.io/library/alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
     command: ["/bin/sh", "/gen-certs.sh"]
     volumes:
       - ../../postgres/gen-certs.sh:/gen-certs.sh:ro
@@ -144,7 +144,7 @@ services:
 
   cloudflared:
     <<: *hardening
-    image: docker.io/cloudflare/cloudflared:2026.9.3@sha256:072c067d25ccbe61d46e18f0d0723255f2bb5304f7317caa95b27031520ff92c
+    image: docker.io/cloudflare/cloudflared:2026.12.2@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
     command: ["tunnel", "--no-autoupdate", "--config", "/etc/cloudflared/config.yml", "run"]
     depends_on:
       api: { condition: service_healthy }
