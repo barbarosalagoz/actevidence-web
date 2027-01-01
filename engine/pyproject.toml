@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools==84.0.0"]
+requires = ["setuptools==84.2.1"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -12,15 +12,15 @@ license = { text = "Proprietary" }
 dependencies = [
     "cryptography==50.0.1",
     "pillow==12.3.0",
-    "playwright==1.63.0",
-    "pydantic==2.13.5",
+    "playwright==1.66.1",
+    "pydantic==2.14.4",
     "pyseto==1.10.0",
 ]
 
 [project.optional-dependencies]
 dev = [
-    "pytest==9.1.1",
-    "ruff==0.16.9",
+    "pytest==9.2.0",
+    "ruff==0.17.8",
 ]
 
 [project.scripts]
