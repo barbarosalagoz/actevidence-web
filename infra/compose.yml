@@ -18,7 +18,7 @@ x-hardening: &hardening
 
 services:
   certs:
-    image: docker.io/library/alpine:3.24@sha256:294b683cb724975bec92580e1e685676bd4b50bda910ddb8c51d4cabeaec77e6
+    image: docker.io/library/alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
     command: ["/bin/sh", "/gen-certs.sh"]
     volumes:
       - ./postgres/gen-certs.sh:/gen-certs.sh:ro
@@ -124,7 +124,7 @@ services:
 
   mailpit:
     <<: *hardening
-    image: docker.io/axllent/mailpit:v1.31.3@sha256:ed9b00c609e77e99c79b93f1178255ebc271868920f2c69a8d166bd5634ed10d
+    image: docker.io/axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
     ports: ["127.0.0.1:8025:8025"]
     tmpfs: ["/data"]
     environment:
