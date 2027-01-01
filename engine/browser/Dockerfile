@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # Sandboxed Chromium, served over the Playwright protocol (launch-server.mjs). Multi-arch (amd64, arm64).
 # Build context: engine/browser. The image carries no secrets and no engine code.
-FROM mcr.microsoft.com/playwright:v1.63.0-noble@sha256:eff16c30e6f3f4af0a03fa4b706120d5e9b0891c344a27d64559aff5900a4a27
+FROM mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
 # Only Chromium is used. GStreamer's "bad" plugins serve WebKit's media stack, and carry an unfixed
 # H.265 parser vulnerability (CVE-2025-3887): remove them rather than ship them.
 # OpenSSL: this base (built 4 Sep 2026) predates Ubuntu's fix for CVE-2026-84782 (USN-8847-1), so upgrade
